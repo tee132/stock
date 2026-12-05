@@ -236,6 +236,12 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
     if (DEMO) { var b = document.createElement('div'); b.className = 'demo'; b.textContent = 'โหมดตัวอย่าง ข้อมูลไม่ถูกบันทึก'; document.body.appendChild(b); document.body.classList.add('isdemo'); return me(); }
     liff.init({ liffId: LIFF_ID }).then(function () {
       if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+      if (!liff.getIDToken()) {
+        // logged in before openid was granted: sign in once more to get an ID token
+        if (sessionStorage.getItem('relogin')) { view('<p class="empty">LINE ไม่ส่งข้อมูลยืนยันตัวตน<br>ปิดหน้านี้แล้วเปิดลิงก์ใหม่</p>'); return; }
+        sessionStorage.setItem('relogin', '1'); liff.logout(); liff.login({ redirectUri: location.href }); return;
+      }
+      sessionStorage.removeItem('relogin');
       me();
     }).catch(function (e) { view('<p class="empty">เปิดใน LINE ไม่สำเร็จ<br>' + h(e && e.message) + '</p>'); });
   }
