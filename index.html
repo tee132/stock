@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>สต็อก Amazon</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%A6%88%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%90%8B%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -163,33 +163,35 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
   var CAT_IC = { 'เบเกอรี่': '🥐', 'เบเกอรี่แห้ง': '🍪', 'ทัมเบลอร์และพรีเมียม': '🥤', 'บรรจุภัณฑ์': '📦' };
   function ic(cat) { return CAT_IC[cat] || '🧺'; }
 
-  /* ---------------- mascot: Finn, an original friendly shark ---------------- */
+  /* ---------------- mascot: an original friendly orca ---------------- */
   function cup(pose, size) {
     size = size || 96;
-    var K = '#1F2933', B = '#5E9BE0', D = '#3F7CC4';
-    var fin = function (d) { return '<path d="' + d + '" fill="' + D + '" stroke="' + K + '" stroke-width="4" stroke-linejoin="round"/>'; };
+    var K = '#0F1419', B = '#26323D', W = '#FFFFFF';
+    var fin = function (d) { return '<path d="' + d + '" fill="' + B + '" stroke="' + K + '" stroke-width="4" stroke-linejoin="round"/>'; };
     var arms = {
-      hello: fin('M24 74 Q8 70 6 54 Q18 58 28 66 Z') + fin('M92 76 Q104 84 104 96 Q92 92 86 84 Z'),
+      hello: fin('M24 74 Q8 70 6 54 Q18 58 28 66 Z') + fin('M92 80 Q104 88 102 100 Q92 94 86 86 Z'),
       work: fin('M26 80 Q14 88 16 100 Q26 94 32 86 Z') + fin('M90 74 Q102 66 104 54 Q92 58 86 68 Z') +
         '<rect x="96" y="34" width="20" height="24" rx="4" fill="#fff" stroke="' + K + '" stroke-width="4"/><path d="M100 42h12M100 49h8" stroke="#2FA35A" stroke-width="3" stroke-linecap="round"/>',
       cheer: fin('M24 70 Q8 56 10 34 Q24 46 30 62 Z') + fin('M92 70 Q108 56 106 34 Q92 46 86 62 Z'),
       sleep: fin('M26 82 Q16 92 22 102 Q30 94 32 86 Z') + fin('M90 82 Q100 92 94 102 Q86 94 84 86 Z')
     }[pose] || '';
-    var eyes = pose === 'cheer' ? '<path d="M42 62 q6 -8 12 0M64 62 q6 -8 12 0" stroke="' + K + '" stroke-width="4.5" fill="none" stroke-linecap="round"/>'
-      : pose === 'sleep' ? '<path d="M42 62 h12M64 62 h12" stroke="' + K + '" stroke-width="4.5" stroke-linecap="round"/><text x="88" y="26" font-size="16" font-weight="800" fill="#2E90FA">z z</text>'
-      : '<circle cx="48" cy="61" r="6" fill="' + K + '"/><circle cx="70" cy="61" r="6" fill="' + K + '"/><circle cx="50" cy="59" r="2" fill="#fff"/><circle cx="72" cy="59" r="2" fill="#fff"/>';
-    var mouth = pose === 'sleep' ? '<path d="M52 78 q7 4 14 0" stroke="' + K + '" stroke-width="4" fill="none" stroke-linecap="round"/>'
-      : '<path d="M46 74 Q59 90 72 74 Z" fill="' + K + '"/><path d="M50 75 l3 5 l3 -5 M62 75 l3 5 l3 -5" fill="#fff"/>' + (pose === 'cheer' ? '<path d="M54 84 q5 3 10 0" fill="#E5484D"/>' : '');
+    // white eye patches, with the eyes drawn inside them so they read on a black body
+    var patches = '<ellipse cx="44" cy="58" rx="10" ry="7" transform="rotate(-18 44 58)" fill="' + W + '"/><ellipse cx="74" cy="58" rx="10" ry="7" transform="rotate(18 74 58)" fill="' + W + '"/>';
+    var eyes = pose === 'cheer' ? '<path d="M39 60 q5 -7 10 0M69 60 q5 -7 10 0" stroke="' + K + '" stroke-width="4" fill="none" stroke-linecap="round"/>'
+      : pose === 'sleep' ? '<path d="M38 59 h11M69 59 h11" stroke="' + K + '" stroke-width="4" stroke-linecap="round"/><text x="88" y="26" font-size="16" font-weight="800" fill="#2E90FA">z z</text>'
+      : '<circle cx="45" cy="59" r="4.5" fill="' + K + '"/><circle cx="73" cy="59" r="4.5" fill="' + K + '"/><circle cx="46.5" cy="57.5" r="1.6" fill="#fff"/><circle cx="74.5" cy="57.5" r="1.6" fill="#fff"/>';
+    var mouth = pose === 'sleep' ? '<path d="M52 79 q7 4 14 0" stroke="' + K + '" stroke-width="4" fill="none" stroke-linecap="round"/>'
+      : '<path d="M48 76 Q59 90 70 76 Z" fill="' + K + '"/>' + (pose === 'cheer' ? '<path d="M54 83 q5 3 10 0" fill="#E5484D"/>' : '');
     return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 120 120" aria-hidden="true">' +
       '<ellipse cx="59" cy="113" rx="32" ry="4" fill="#E5E8EC"/>' +
-      fin('M48 38 Q56 10 76 14 Q66 26 70 40 Z') +
-      '<path d="M88 78 Q104 64 114 58 Q108 76 114 96 Q102 90 88 86 Z" fill="' + D + '" stroke="' + K + '" stroke-width="4" stroke-linejoin="round"/>' +
+      fin('M50 40 Q54 4 70 6 Q62 22 68 40 Z') +
+      '<path d="M88 78 Q104 64 114 58 Q108 76 114 96 Q102 90 88 86 Z" fill="' + B + '" stroke="' + K + '" stroke-width="4" stroke-linejoin="round"/>' +
       arms +
       '<ellipse cx="59" cy="72" rx="36" ry="36" fill="' + B + '" stroke="' + K + '" stroke-width="5"/>' +
-      '<ellipse cx="59" cy="90" rx="25" ry="15" fill="#fff"/>' +
+      '<path d="M30 82 Q36 70 46 74 Q59 80 72 74 Q82 70 88 82 Q82 104 59 106 Q36 104 30 82 Z" fill="' + W + '"/>' +
       '<path d="M37 100 Q59 112 81 100 L78 105 Q59 114 40 105 Z" fill="#2FA35A"/>' +
-      '<path d="M84 60 v10 M89 62 v8" stroke="' + D + '" stroke-width="3" stroke-linecap="round"/>' +
-      '<circle cx="38" cy="72" r="5" fill="#FFB3B3" opacity=".85"/><circle cx="80" cy="72" r="5" fill="#FFB3B3" opacity=".85"/>' +
+      patches +
+      '<circle cx="36" cy="74" r="4.5" fill="#FF9FA8" opacity=".9"/><circle cx="82" cy="74" r="4.5" fill="#FF9FA8" opacity=".9"/>' +
       eyes + mouth + '</svg>';
   }
 
