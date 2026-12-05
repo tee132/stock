@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>สต็อก Amazon</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%A6%85%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%90%86%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -123,6 +123,11 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
 .isdemo #app{padding-top:30px}
 .demo{position:fixed;top:0;left:0;right:0;background:var(--sky);color:#fff;font-size:12px;text-align:center;padding:2px;z-index:40}
 .note{font-size:15px;color:var(--mute);line-height:1.5}
+.chee{display:block;height:auto;flex:0 0 auto}
+.chee.sleep{filter:grayscale(1);opacity:.45}
+.chee.cheer{animation:sprint .9s cubic-bezier(.2,.9,.3,1)}
+@keyframes sprint{0%{transform:translateX(-120vw) skewX(-12deg)}80%{transform:translateX(12px) skewX(4deg)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.chee.cheer{animation:none}}
 </style>
 </head>
 <body>
@@ -163,40 +168,10 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
   var CAT_IC = { 'เบเกอรี่': '🥐', 'เบเกอรี่แห้ง': '🍪', 'ทัมเบลอร์และพรีเมียม': '🥤', 'บรรจุภัณฑ์': '📦' };
   function ic(cat) { return CAT_IC[cat] || '🧺'; }
 
-  /* ---------------- emblem: an original peregrine falcon in a dive (fastest animal, strong, agile) ---------------- */
+  /* ---------------- mascot: running cheetah, Public Domain (CC0) vector from freesvg.org #20633 ---------------- */
   function cup(pose, size) {
     size = size || 96;
-    var N = '#13202E', G = '#FFC21A', S = '#7890AA', L = '#C3D0DD', W = '#FFFFFF', H = '#2C3E50';
-    var fade = pose === 'sleep' ? ' opacity=".45"' : '';
-    var streaks = '<g stroke="' + G + '" stroke-linecap="round" opacity="' + (pose === 'cheer' ? 1 : .55) + '">' +
-      '<path d="M16 58 L40 74" stroke-width="3"/><path d="M22 74 L44 88" stroke-width="2.5"/><path d="M34 22 L54 36" stroke-width="2.5"/>' +
-      (pose === 'cheer' || pose === 'work' ? '<path d="M12 44 L30 56" stroke-width="2"/><path d="M30 90 L46 100" stroke-width="2"/>' : '') + '</g>';
-    var zz = pose === 'sleep' ? '<text x="84" y="22" font-size="15" font-weight="800" fill="#2E90FA">z z</text>' : '';
-    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 120 120" aria-hidden="true">' +
-      '<circle cx="60" cy="60" r="54" fill="' + N + '"/>' +
-      '<circle cx="60" cy="60" r="50" fill="none" stroke="' + G + '" stroke-width="' + (pose === 'cheer' ? 4 : 2.5) + '"/>' +
-      '<g' + fade + ' transform="translate(-8 -8)">' + streaks +
-      // tail
-      '<path d="M30 32 L16 22 L22 40 Z" fill="' + S + '"/>' +
-      // far wing, swept back
-      '<path d="M26 22 L78 60 L60 64 Z" fill="' + S + '"/>' +
-      // body, a teardrop aimed down and forward
-      '<path d="M28 32 L84 68 Q94 76 90 86 Q84 94 74 86 Z" fill="' + L + '"/>' +
-      // near wing, tucked tight
-      '<path d="M34 30 L82 66 L66 70 Z" fill="' + S + '"/><path d="M40 36 L74 62" stroke="' + N + '" stroke-width="1.6" opacity=".5"/>' +
-      // belly bars
-      '<path d="M58 70 l6 -2 M64 76 l6 -2 M70 81 l5 -2" stroke="' + N + '" stroke-width="1.8" stroke-linecap="round" opacity=".55"/>' +
-      // head (drawn larger): dark hood with a light edge, white cheek, black moustache stripe
-      '<g transform="translate(90 77) scale(1.45) translate(-90 -77)">' +
-      '<path d="M78 70 Q84 62 93 66 Q100 70 99 79 Q97 86 90 87 Q82 86 78 80 Z" fill="' + H + '" stroke="' + L + '" stroke-width="1.2"/>' +
-      '<path d="M86 79 Q90 76 95 79 Q94 86 89 86 Q86 84 86 79 Z" fill="' + W + '"/>' +
-      '<path d="M88 72 Q87 79 90 84" stroke="' + N + '" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
-      // eye: yellow ring, fierce brow
-      '<circle cx="92" cy="72" r="3.6" fill="' + G + '"/><circle cx="92.5" cy="72" r="1.9" fill="' + N + '"/>' +
-      '<path d="M87 68.5 L97 70" stroke="' + N + '" stroke-width="2.4" stroke-linecap="round"/>' +
-      // hooked beak
-      '<path d="M98 74 L106 79 L99 82 Q97 79 98 74 Z" fill="' + G + '"/><path d="M104 79 L101 83" stroke="' + N + '" stroke-width="1.4"/>' +
-      '</g></g>' + zz + '</svg>';
+    return '<img src="cheetah.svg" alt="" class="chee ' + pose + '" style="width:' + Math.round(size * 1.8) + 'px">';
   }
 
   /* ---------------- confetti ---------------- */
