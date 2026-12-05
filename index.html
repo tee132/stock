@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>สต็อก Amazon</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%90%86%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%A6%85%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -163,37 +163,40 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
   var CAT_IC = { 'เบเกอรี่': '🥐', 'เบเกอรี่แห้ง': '🍪', 'ทัมเบลอร์และพรีเมียม': '🥤', 'บรรจุภัณฑ์': '📦' };
   function ic(cat) { return CAT_IC[cat] || '🧺'; }
 
-  /* ---------------- mascot: an original running cheetah, mid leap ---------------- */
+  /* ---------------- emblem: an original peregrine falcon in a dive (fastest animal, strong, agile) ---------------- */
   function cup(pose, size) {
     size = size || 96;
-    var K = '#22180F', Y = '#FFC21A', C = '#FFF1C2';
-    var leg = function (d) { return '<path d="' + d + '" stroke="' + K + '" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="' + d + '" stroke="' + Y + '" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'; };
-    var spots = [[40, 56], [48, 51], [57, 48], [66, 46], [75, 45], [44, 63], [53, 58], [62, 55], [71, 53], [80, 51], [36, 61], [58, 63], [68, 61], [87, 49], [50, 66]]
-      .map(function (q, i) { return '<ellipse cx="' + q[0] + '" cy="' + q[1] + '" rx="' + (i % 3 ? 2.2 : 2.8) + '" ry="1.9" fill="' + K + '"/>'; }).join('');
-    var lines = pose === 'cheer' || pose === 'work' ? '<path d="M2 50h12M0 60h16M4 70h10" stroke="' + Y + '" stroke-width="3.5" stroke-linecap="round"/>' : '';
-    var zz = pose === 'sleep' ? '<text x="88" y="18" font-size="15" font-weight="800" fill="#2E90FA">z z</text>' : '';
-    var eye = pose === 'sleep' ? '<path d="M102 37 h5" stroke="' + K + '" stroke-width="2.5" stroke-linecap="round"/>' : '<circle cx="105" cy="37" r="2.6" fill="' + K + '"/><circle cx="105.8" cy="36.2" r=".9" fill="#fff"/>';
+    var N = '#13202E', G = '#FFC21A', S = '#7890AA', L = '#C3D0DD', W = '#FFFFFF', H = '#2C3E50';
+    var fade = pose === 'sleep' ? ' opacity=".45"' : '';
+    var streaks = '<g stroke="' + G + '" stroke-linecap="round" opacity="' + (pose === 'cheer' ? 1 : .55) + '">' +
+      '<path d="M16 58 L40 74" stroke-width="3"/><path d="M22 74 L44 88" stroke-width="2.5"/><path d="M34 22 L54 36" stroke-width="2.5"/>' +
+      (pose === 'cheer' || pose === 'work' ? '<path d="M12 44 L30 56" stroke-width="2"/><path d="M30 90 L46 100" stroke-width="2"/>' : '') + '</g>';
+    var zz = pose === 'sleep' ? '<text x="84" y="22" font-size="15" font-weight="800" fill="#2E90FA">z z</text>' : '';
     return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 120 120" aria-hidden="true">' +
-      '<ellipse cx="62" cy="94" rx="40" ry="3.5" fill="#E5E8EC"/>' + lines + zz +
-      // tail sweeping back and curling up
-      '<path d="M32 60 C20 58 12 52 10 42 C9 34 15 31 18 36" stroke="' + K + '" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M32 60 C20 58 12 52 10 42 C9 34 15 31 18 36" stroke="' + Y + '" stroke-width="4.5" fill="none" stroke-linecap="round"/>' +
-      // far legs (back and front), stretched out
-      leg('M46 66 L34 82 L24 86') + leg('M84 56 L98 70 L108 72') +
-      // body, long and low
-      '<path d="M30 60 C38 46 66 40 86 42 C94 43 98 48 96 55 C90 66 62 72 42 70 C33 69 28 65 30 60 Z" fill="' + Y + '" stroke="' + K + '" stroke-width="4" stroke-linejoin="round"/>' +
-      '<path d="M40 68 C58 70 82 64 92 56 C86 66 62 72 44 71 Z" fill="' + C + '"/>' +
-      spots +
-      // near legs
-      leg('M40 66 L24 76 L12 74') + leg('M88 54 L104 62 L116 58') +
-      // head
-      '<path d="M86 46 C88 36 96 30 104 31 C110 32 115 36 114 41 C113 45 108 47 102 48 C96 49 90 49 86 46 Z" fill="' + Y + '" stroke="' + K + '" stroke-width="4" stroke-linejoin="round"/>' +
-      '<path d="M96 33 L97 25 L103 31 Z" fill="' + Y + '" stroke="' + K + '" stroke-width="3" stroke-linejoin="round"/>' +
-      '<path d="M108 44 C110 45 113 44 114 41" fill="' + C + '"/>' +
-      eye +
-      '<path d="M104 40 Q103 44 107 46" stroke="' + K + '" stroke-width="2.4" fill="none" stroke-linecap="round"/>' +
-      '<circle cx="113.5" cy="39.5" r="1.8" fill="' + K + '"/>' +
-      '<circle cx="93" cy="40" r="1.4" fill="' + K + '"/><circle cx="97" cy="44" r="1.4" fill="' + K + '"/>' +
-      '</svg>';
+      '<circle cx="60" cy="60" r="54" fill="' + N + '"/>' +
+      '<circle cx="60" cy="60" r="50" fill="none" stroke="' + G + '" stroke-width="' + (pose === 'cheer' ? 4 : 2.5) + '"/>' +
+      '<g' + fade + ' transform="translate(-8 -8)">' + streaks +
+      // tail
+      '<path d="M30 32 L16 22 L22 40 Z" fill="' + S + '"/>' +
+      // far wing, swept back
+      '<path d="M26 22 L78 60 L60 64 Z" fill="' + S + '"/>' +
+      // body, a teardrop aimed down and forward
+      '<path d="M28 32 L84 68 Q94 76 90 86 Q84 94 74 86 Z" fill="' + L + '"/>' +
+      // near wing, tucked tight
+      '<path d="M34 30 L82 66 L66 70 Z" fill="' + S + '"/><path d="M40 36 L74 62" stroke="' + N + '" stroke-width="1.6" opacity=".5"/>' +
+      // belly bars
+      '<path d="M58 70 l6 -2 M64 76 l6 -2 M70 81 l5 -2" stroke="' + N + '" stroke-width="1.8" stroke-linecap="round" opacity=".55"/>' +
+      // head (drawn larger): dark hood with a light edge, white cheek, black moustache stripe
+      '<g transform="translate(90 77) scale(1.45) translate(-90 -77)">' +
+      '<path d="M78 70 Q84 62 93 66 Q100 70 99 79 Q97 86 90 87 Q82 86 78 80 Z" fill="' + H + '" stroke="' + L + '" stroke-width="1.2"/>' +
+      '<path d="M86 79 Q90 76 95 79 Q94 86 89 86 Q86 84 86 79 Z" fill="' + W + '"/>' +
+      '<path d="M88 72 Q87 79 90 84" stroke="' + N + '" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
+      // eye: yellow ring, fierce brow
+      '<circle cx="92" cy="72" r="3.6" fill="' + G + '"/><circle cx="92.5" cy="72" r="1.9" fill="' + N + '"/>' +
+      '<path d="M87 68.5 L97 70" stroke="' + N + '" stroke-width="2.4" stroke-linecap="round"/>' +
+      // hooked beak
+      '<path d="M98 74 L106 79 L99 82 Q97 79 98 74 Z" fill="' + G + '"/><path d="M104 79 L101 83" stroke="' + N + '" stroke-width="1.4"/>' +
+      '</g></g>' + zz + '</svg>';
   }
 
   /* ---------------- confetti ---------------- */
