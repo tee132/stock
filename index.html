@@ -350,9 +350,14 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
           var f = fix[l.sku];
           return '<div class="row' + (f ? ' diff' : '') + '"><div>' + h(l.name) + (f ? '<br><small style="color:var(--red)">' + (f.why === 'damaged' ? 'เสียหาย' : 'ไม่ครบ') + ' ได้ ' + f.got + '</small>' : '') + '</div><div style="display:flex;gap:10px;align-items:center"><span class="q">' + (f ? f.got + '/' : '') + l.qty + '</span><button class="fix" data-s="' + h(l.sku) + '">แก้</button></div></div>';
         }).join('') : '<div class="empty">ไม่มีรายการสินค้าในใบนี้</div>') + '</div>' +
-        '<p class="note">ของมาครบ กดปุ่มเดียวจบ ถ้าบางรายการไม่ครบหรือเสียหาย กด "แก้" ที่รายการนั้น</p>',
-        '<button class="btn" id="ok">' + (anyFix ? 'ยืนยันรับ (มีส่วนต่าง)' : 'ได้ครบทุกรายการ') + '</button>');
+        '<p class="note">ของมาครบ กดปุ่มเดียวจบ ถ้าบางรายการไม่ครบหรือเสียหาย กด "แก้" ที่รายการนั้น ถ้าของยังไม่มา กดข้ามได้ ใบนี้จะรออยู่ในรายการ</p>',
+        '<button class="btn" id="ok">' + (anyFix ? 'ยืนยันรับ (มีส่วนต่าง)' : 'ได้ครบทุกรายการ') + '</button>' +
+        '<button class="btn ghost" id="skip">ของยังไม่มา ข้ามใบนี้</button>');
       onBack(home);
+      document.getElementById('skip').onclick = function () {
+        if (i + 1 < S.recv.length) { toast('ข้ามไว้ก่อน ใบนี้ยังรออยู่ในรายการ'); receiveOne(i + 1); }
+        else { toast('ข้ามไว้ก่อน ของมาแล้วค่อยกดรับ'); home(); }
+      };
       $app.querySelectorAll('.fix').forEach(function (b) { b.onclick = function () { fixLine(d.lines.filter(function (l) { return l.sku === b.getAttribute('data-s'); })[0], fix, draw); }; });
       document.getElementById('ok').onclick = function () {
         var btn = this; btn.disabled = true;
