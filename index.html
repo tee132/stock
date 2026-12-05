@@ -220,7 +220,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
   /* ---------------- API ---------------- */
   function call(action, data, key) {
     if (DEMO) return demoCall(action, data || {});
-    var body = { action: action, idToken: liff.getIDToken(), data: data || {}, key: key || '' };
+    var body = { action: action, idToken: liff.getIDToken(), data: data || {}, key: key || '', as: store('as') || '' };
     return fetch(API_URL, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' } })
       .then(function (r) { return r.json(); })
       .then(function (res) {
@@ -298,6 +298,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
       var msg = done ? 'วันนี้เสร็จแล้ว เจอกันพรุ่งนี้!' : r.receive ? 'มีของรอรับ ' + r.receive + ' ใบ เริ่มที่รับของก่อนนะ' : c.open ? 'ได้เวลาปิดร้านแล้ว ทำทีละรายการ ง่ายมาก' : 'ตอนนี้ไม่มีงานค้าง ขายให้สนุก!';
       var html =
         '<div class="hero">' + cup(done ? 'cheer' : 'hello', 92) + '<div><div class="bubble">' + msg + '</div></div></div>' +
+        (r.user.admin ? '<div class="card soft" style="padding:10px 12px"><div class="note" style="margin-bottom:6px">มุมมองเจ้าของ: ดูสาขา</div><div class="chips">' + r.user.branches.map(function (b) { return '<button class="chip' + (b === r.user.branch ? ' on' : '') + '" data-as="' + h(b) + '">' + h(b) + '</button>'; }).join('') + '</div></div>' : '') +
         '<h1>สวัสดี คุณ' + h(r.user.name) + '</h1>' +
         '<p class="sub">สาขา' + h(r.user.branch) + (r.streak ? ' &nbsp;<span class="streak">🔥 ปิดร้านต่อเนื่อง ' + r.streak + ' วัน</span>' : '') + '</p>' +
         '<h2>งานวันนี้</h2>' +
@@ -310,6 +311,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
         '<button class="tile" data-go="product"><div>✨</div>สินค้าใหม่</button>' +
         '<button class="tile" data-go="return"><div>↩️</div>คืนผู้ขาย</button></div>';
       view(html);
+      $app.querySelectorAll('[data-as]').forEach(function (b) { b.onclick = function () { store('as', b.getAttribute('data-as')); S.cat = null; home(); }; });
       $app.querySelectorAll('[data-go]').forEach(function (b) {
         b.onclick = function () {
           var g = b.getAttribute('data-go');
@@ -622,7 +624,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
     var r;
     if (a === 'me') r = D.reg ? { ok: true, registered: true, user: { name: 'ส้ม', branch: 'หนองกี่', manager: true } } : { ok: true, registered: false, lineName: 'Som', branches: ['หนองกี่', 'ชุมชนหนองกี่'], staff: { 'หนองกี่': [{ id: 'E0040', name: 'ส้ม (สมใจ ใจดี)' }, { id: 'E0041', name: 'น้ำ (น้ำฝน ทองดี)' }], 'ชุมชนหนองกี่': [{ id: 'E0030', name: 'ฟิล์ม (ศุภณัฐ)' }] } };
     else if (a === 'register') { D.reg = true; r = { ok: true, registered: true, user: { name: 'ส้ม', branch: 'หนองกี่', manager: true } }; }
-    else if (a === 'home') r = { ok: true, day: '2026-12-07', user: { name: 'ส้ม', branch: 'หนองกี่', manager: true }, receive: D.recv.length, close: { open: true, opensAt: 17, done: D.closed, by: D.closed ? 'ส้ม' : '' }, streak: D.closed ? 7 : 6, card: { day: '2026-12-06', matched: 13, recount: 1, loss: 64 } };
+    else if (a === 'home') r = { ok: true, day: '2026-12-07', user: { name: 'ส้ม', branch: store('as') || 'หนองกี่', manager: true, admin: true, branches: ['โนนดินแดง', 'โนนดินแดง2', 'หนองกี่', 'ชุมชนหนองกี่', 'เฉลิมพระเกียรติ'] }, receive: D.recv.length, close: { open: true, opensAt: 17, done: D.closed, by: D.closed ? 'ส้ม' : '' }, streak: D.closed ? 7 : 6, card: { day: '2026-12-06', matched: 13, recount: 1, loss: 64 } };
     else if (a === 'receive.list') r = { ok: true, list: D.recv.slice() };
     else if (a === 'receive.confirm') { D.recv = D.recv.filter(function (x) { return x.no !== d.no; }); r = { ok: true }; }
     else if (a === 'close.list') r = { ok: true, day: '2026-12-07', items: D.items, already: D.closed ? { by: 'ส้ม' } : null };
