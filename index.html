@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>สต็อก Amazon</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%90%86%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%98%95%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -123,11 +123,6 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
 .isdemo #app{padding-top:30px}
 .demo{position:fixed;top:0;left:0;right:0;background:var(--sky);color:#fff;font-size:12px;text-align:center;padding:2px;z-index:40}
 .note{font-size:15px;color:var(--mute);line-height:1.5}
-.chee{display:block;height:auto;flex:0 0 auto}
-.chee.sleep{filter:grayscale(1);opacity:.45}
-.chee.cheer{animation:sprint .9s cubic-bezier(.2,.9,.3,1)}
-@keyframes sprint{0%{transform:translateX(-120vw) skewX(-12deg)}80%{transform:translateX(12px) skewX(4deg)}100%{transform:none}}
-@media (prefers-reduced-motion:reduce){.chee.cheer{animation:none}}
 </style>
 </head>
 <body>
@@ -168,10 +163,27 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
   var CAT_IC = { 'เบเกอรี่': '🥐', 'เบเกอรี่แห้ง': '🍪', 'ทัมเบลอร์และพรีเมียม': '🥤', 'บรรจุภัณฑ์': '📦' };
   function ic(cat) { return CAT_IC[cat] || '🧺'; }
 
-  /* ---------------- mascot: running cheetah, Public Domain (CC0) vector from freesvg.org #20633 ---------------- */
+  /* ---------------- mascot: Cuppy, an original paper cup ---------------- */
   function cup(pose, size) {
     size = size || 96;
-    return '<img src="cheetah.svg" alt="" class="chee ' + pose + '" style="width:' + Math.round(size * 1.8) + 'px">';
+    var arms = {
+      hello: '<path d="M30 70 Q14 58 16 40" stroke="#1F2933" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M90 70 Q104 72 106 84" stroke="#1F2933" stroke-width="5" fill="none" stroke-linecap="round"/>',
+      work: '<path d="M30 72 Q18 80 22 92" stroke="#1F2933" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M90 72 Q104 66 104 54" stroke="#1F2933" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="96" y="34" width="20" height="24" rx="4" fill="#fff" stroke="#1F2933" stroke-width="4"/><path d="M100 42h12M100 49h8" stroke="#2FA35A" stroke-width="3" stroke-linecap="round"/>',
+      cheer: '<path d="M30 68 Q12 52 14 30" stroke="#1F2933" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M90 68 Q108 52 106 30" stroke="#1F2933" stroke-width="5" fill="none" stroke-linecap="round"/>',
+      sleep: '<path d="M30 76 Q20 86 26 96" stroke="#1F2933" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M90 76 Q100 86 94 96" stroke="#1F2933" stroke-width="5" fill="none" stroke-linecap="round"/>'
+    }[pose] || '';
+    var eyes = pose === 'cheer' ? '<path d="M44 64 q6 -8 12 0M66 64 q6 -8 12 0" stroke="#1F2933" stroke-width="4.5" fill="none" stroke-linecap="round"/>'
+      : pose === 'sleep' ? '<path d="M44 64 h12M66 64 h12" stroke="#1F2933" stroke-width="4.5" stroke-linecap="round"/><text x="92" y="30" font-size="16" font-weight="800" fill="#2E90FA">z z</text>'
+      : '<circle cx="50" cy="63" r="5.5" fill="#1F2933"/><circle cx="72" cy="63" r="5.5" fill="#1F2933"/><circle cx="52" cy="61" r="1.8" fill="#fff"/><circle cx="74" cy="61" r="1.8" fill="#fff"/>';
+    var mouth = pose === 'cheer' ? '<path d="M50 76 q11 14 22 0 z" fill="#1F2933"/><path d="M55 81 q6 5 12 0" fill="#E5484D"/>' : pose === 'sleep' ? '<path d="M56 80 q5 3 10 0" stroke="#1F2933" stroke-width="4" fill="none" stroke-linecap="round"/>' : '<path d="M52 76 q9 9 18 0" stroke="#1F2933" stroke-width="4.5" fill="none" stroke-linecap="round"/>';
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 120 120" aria-hidden="true">' +
+      '<ellipse cx="61" cy="114" rx="30" ry="4" fill="#E5E8EC"/>' + arms +
+      '<path d="M28 34 L94 34 L86 110 L36 110 Z" fill="#fff" stroke="#1F2933" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="M32 84 L90 84 L87 102 L35 102 Z" fill="#2FA35A"/>' +
+      '<rect x="22" y="22" width="78" height="14" rx="7" fill="#7A4A2A" stroke="#1F2933" stroke-width="5"/>' +
+      '<path d="M58 22 Q60 12 72 8" stroke="#1F2933" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="42" cy="73" r="5" fill="#FFB3B3" opacity=".8"/><circle cx="80" cy="73" r="5" fill="#FFB3B3" opacity=".8"/>' +
+      eyes + mouth + '</svg>';
   }
 
   /* ---------------- confetti ---------------- */
