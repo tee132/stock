@@ -308,6 +308,18 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
         jobBtn('close', '🌙', 'var(--go-soft)', 'ปิดร้าน', done ? 'ส่งแล้ว' + (c.by ? ' โดย ' + h(c.by) : '') : c.open ? 'นับของที่เหลือ และของที่ทิ้ง' : 'เปิดให้ทำตอน ' + c.opensAt + ':00 น.', done ? 'done' : c.open ? '' : 'wait');
       if (r.card) html += '<h2>ผลเมื่อวาน (ผู้จัดการ)</h2><div class="card soft kpis"><div><b style="color:var(--go)">' + r.card.matched + '</b><span>ตรง</span></div><div><b style="color:var(--amber-dark)">' + r.card.recount + '</b><span>ต้องนับซ้ำ</span></div><div><b style="color:var(--red)">฿' + r.card.loss.toLocaleString() + '</b><span>ขาดจริง</span></div></div>';
       else if (r.user.manager) html += '<h2>ผลเมื่อวาน (ผู้จัดการ)</h2><div class="card soft note">ยังไม่มีผล ระบบจะสรุปให้หลังยอดขาย POS เข้า</div>';
+      if (r.miss && r.miss.counted) {
+        var dm = r.miss.day.slice(8) + '/' + r.miss.day.slice(5, 7);
+        html += '<h2>เมื่อวานนับไม่ตรง (' + h(dm) + ')</h2>';
+        if (!r.miss.total) html += '<div class="card soft note">🎉 นับตรงทุกรายการ เก่งมาก</div>';
+        else html += '<div class="card soft" style="padding:6px 14px">' + r.miss.items.map(function (x, i) {
+          var short = x.gap < 0, n = Math.abs(x.gap);
+          return '<div style="display:flex;align-items:center;gap:10px;padding:9px 0' + (i ? ';border-top:1px solid var(--line)' : '') + '"><div style="flex:1;min-width:0"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + h(x.name) + '</div>' + (x.expected != null ? '<div class="note">ควรเหลือ ' + x.expected + ' · นับได้ ' + x.counted + '</div>' : '') + '</div><b style="white-space:nowrap;color:' + (short ? 'var(--red)' : 'var(--amber-dark)') + '">' + (short ? 'ขาด ' : 'เกิน ') + n + '</b></div>';
+        }).join('') + '<div class="note" style="padding:6px 0 8px">' + (r.miss.total > r.miss.items.length ? 'และอีก ' + (r.miss.total - r.miss.items.length) + ' รายการ · ' : '') + 'เกิน มักเกิดจากยังไม่ได้กดรับของ · ขาด ลองเช็กของเสียที่ยังไม่ได้บันทึก</div></div>';
+      }
+      if (r.top && r.top.items.length) html += '<h2>เบเกอรี่ขายดี 🏆</h2><div class="card soft" style="padding:6px 14px">' + r.top.items.map(function (x, i) {
+        return '<div style="display:flex;align-items:center;gap:10px;padding:9px 0' + (i ? ';border-top:1px solid var(--line,#eee)' : '') + '"><b style="width:22px;text-align:center;color:' + (i < 3 ? 'var(--amber-dark)' : 'var(--mute)') + '">' + (i + 1) + '</b><div style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + h(x.name) + '</div><div style="text-align:right;white-space:nowrap">' + (x.baht != null ? '<b>฿' + x.baht.toLocaleString() + '</b> ' : '') + '<span class="note">' + x.qty + ' ชิ้น</span></div></div>';
+      }).join('') + '<div class="note" style="padding:6px 0 8px">ยอดขาย ' + h(r.top.from.slice(8) + '/' + r.top.from.slice(5, 7)) + ' ถึง ' + h(r.top.to.slice(8) + '/' + r.top.to.slice(5, 7)) + ' เรียงตามยอดเงิน</div></div>';
       html += '<h2>อื่น ๆ</h2><div class="tiles">' +
         '<button class="tile" data-go="transfer"><div>🚚</div>โอนออก</button>' +
         '<button class="tile" data-go="product"><div>✨</div>สินค้าใหม่</button>' +
@@ -631,7 +643,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
     var r;
     if (a === 'me') r = D.reg ? { ok: true, registered: true, user: { name: 'ส้ม', branch: 'หนองกี่', manager: true } } : { ok: true, registered: false, lineName: 'Som', branches: ['หนองกี่', 'ชุมชนหนองกี่'], staff: { 'หนองกี่': [{ id: 'E0040', name: 'ส้ม (สมใจ ใจดี)' }, { id: 'E0041', name: 'น้ำ (น้ำฝน ทองดี)' }], 'ชุมชนหนองกี่': [{ id: 'E0030', name: 'ฟิล์ม (ศุภณัฐ)' }] } };
     else if (a === 'register') { D.reg = true; r = { ok: true, registered: true, user: { name: 'ส้ม', branch: 'หนองกี่', manager: true } }; }
-    else if (a === 'home') r = { ok: true, day: '2026-12-07', user: { name: 'ส้ม', branch: store('as') || 'หนองกี่', manager: true, admin: true, branches: ['โนนดินแดง', 'โนนดินแดง2', 'หนองกี่', 'ชุมชนหนองกี่', 'เฉลิมพระเกียรติ'] }, receive: D.recv.length, close: { open: true, opensAt: 17, done: D.closed, by: D.closed ? 'ส้ม' : '' }, streak: D.closed ? 7 : 6, card: { day: '2026-12-06', matched: 13, recount: 1, loss: 64 } };
+    else if (a === 'home') r = { ok: true, day: '2026-12-07', user: { name: 'ส้ม', branch: store('as') || 'หนองกี่', manager: true, admin: true, branches: ['โนนดินแดง', 'โนนดินแดง2', 'หนองกี่', 'ชุมชนหนองกี่', 'เฉลิมพระเกียรติ'] }, receive: D.recv.length, close: { open: true, opensAt: 17, done: D.closed, by: D.closed ? 'ส้ม' : '' }, streak: D.closed ? 7 : 6, card: { day: '2026-12-06', matched: 13, recount: 1, loss: 64 }, miss: { day: '2026-12-06', counted: 14, total: 2, items: [{ name: 'เอแคลร์วานิลลา BAAN', gap: -3, expected: 8, counted: 5 }, { name: 'ครอฟเฟิลชูการ์ AMZ', gap: 2, expected: 4, counted: 6 }] }, top: { from: '2026-12-01', to: '2026-12-05', items: [{ name: 'แซนวิชไส้ทูน่า VEE', qty: 10, baht: 600 }, { name: 'เปี๊ยะนมสดไข่เค็ม PAT', qty: 13, baht: 520 }, { name: 'เค้กมะพร้าวอ่อน BAAN', qty: 10, baht: 495 }] } };
     else if (a === 'receive.list') r = { ok: true, list: D.recv.slice() };
     else if (a === 'receive.confirm') { D.recv = D.recv.filter(function (x) { return x.no !== d.no; }); r = { ok: true }; }
     else if (a === 'close.list') r = { ok: true, day: '2026-12-07', items: D.items, already: D.closed ? { by: 'ส้ม' } : null };
