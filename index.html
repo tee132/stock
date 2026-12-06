@@ -304,7 +304,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
         '<h1>สวัสดี คุณ' + h(r.user.name) + '</h1>' +
         '<p class="sub">สาขา' + h(r.user.branch) + (r.streak ? ' &nbsp;<span class="streak">🔥 นับต่อเนื่อง ' + r.streak + ' วัน</span>' : '') + '</p>' +
         '<h2>งานวันนี้</h2>' +
-        jobBtn('recv', '📦', 'var(--sky-soft)', 'รับของ', r.receive ? r.receive + ' ใบรอรับ' : 'วันนี้ไม่มีของเข้า', r.receive ? '' : 'done') +
+        jobBtn('recv', '📦', 'var(--sky-soft)', 'รับของ', r.receive ? r.receive + ' ใบรอรับ' : r.receiveSoon ? 'กำลังจะมา ' + r.receiveSoon + ' ใบ มาถึงแล้วกดรับได้' : 'วันนี้ไม่มีของเข้า', r.receive || r.receiveSoon ? '' : 'done') +
         jobBtn('close', '🌙', 'var(--go-soft)', 'ปิดร้าน', done ? 'ส่งแล้ว' + (c.by ? ' โดย ' + h(c.by) : '') : c.open ? 'นับของที่เหลือ และของที่ทิ้ง' : 'เปิดให้ทำตอน ' + c.opensAt + ':00 น.', done ? 'done' : c.open ? '' : 'wait');
       if (r.card) html += '<h2>ผลเมื่อวาน (ผู้จัดการ)</h2><div class="card soft kpis"><div><b style="color:var(--go)">' + r.card.matched + '</b><span>ตรง</span></div><div><b style="color:var(--amber-dark)">' + r.card.recount + '</b><span>ต้องนับซ้ำ</span></div><div><b style="color:var(--red)">฿' + r.card.loss.toLocaleString() + '</b><span>ขาดจริง</span></div></div>';
       else if (r.user.manager) html += '<h2>ผลเมื่อวาน (ผู้จัดการ)</h2><div class="card soft note">ยังไม่มีผล ระบบจะสรุปให้หลังยอดขาย POS เข้า</div>';
@@ -376,9 +376,10 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
     spinner();
     call('receive.list').then(function (r) {
       if (!r.ok) return toast(r.message, true);
-      S.recv = r.list;
+      S.recv = r.list.filter(function (x) { return !x.early; });
+      S.soon = r.list.filter(function (x) { return x.early; });
       if (!r.list.length) { full('green', 'cheer', 'รับของครบแล้ว', 'ไม่มีใบค้างรับ', 'กลับหน้าแรก', home); return; }
-      receiveOne(0);
+      if (S.recv.length) receiveOne(0); else soonList();
     }).catch(net);
   }
   function receiveOne(i) {
@@ -387,7 +388,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
       var anyFix = Object.keys(fix).length > 0;
       view(topBar(true, (i / S.recv.length) * 100, 'ใบที่ ' + (i + 1) + ' / ' + S.recv.length) +
         '<h1>' + (d.kind === 'transfer' ? '🚚 ของโอนจาก' + h(d.from) : '📦 ใบส่งของ') + '</h1>' +
-        '<p class="sub">' + h(d.no) + ' · ครบกำหนด ' + thDate(d.due) + '</p>' +
+        '<p class="sub">' + h(d.no) + ' · ' + (d.early ? 'กำหนดส่ง ' : 'ครบกำหนด ') + thDate(d.due) + (d.early ? ' (มาก่อนกำหนด)' : '') + '</p>' +
         '<div class="card">' + (d.lines.length ? d.lines.map(function (l) {
           var f = fix[l.sku];
           return '<div class="row' + (f ? ' diff' : '') + '"><div>' + h(l.name) + (f ? '<br><small style="color:var(--red)">' + (f.why === 'damaged' ? 'เสียหาย' : 'ไม่ครบ') + ' ได้ ' + f.got + '</small>' : '') + '</div><div style="display:flex;gap:10px;align-items:center"><span class="q">' + (f ? f.got + '/' : '') + l.qty + '</span><button class="fix" data-s="' + h(l.sku) + '">แก้</button></div></div>';
@@ -398,7 +399,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
       onBack(home);
       document.getElementById('skip').onclick = function () {
         if (i + 1 < S.recv.length) { toast('ข้ามไว้ก่อน ใบนี้ยังรออยู่ในรายการ'); receiveOne(i + 1); }
-        else { toast('ข้ามไว้ก่อน ของมาแล้วค่อยกดรับ'); home(); }
+        else { toast('ข้ามไว้ก่อน ของมาแล้วค่อยกดรับ'); if (S.soon && S.soon.length) soonList(); else home(); }
       };
       $app.querySelectorAll('.fix').forEach(function (b) { b.onclick = function () { fixLine(d.lines.filter(function (l) { return l.sku === b.getAttribute('data-s'); })[0], fix, draw); }; });
       document.getElementById('ok').onclick = function () {
@@ -409,12 +410,24 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
           btn.disabled = false;
           if (!x.ok && !x.gone) return toast(x.message, true);
           store('rk:' + d.no, null);
+          S.soon = (S.soon || []).filter(function (x) { return x.no !== d.no; });
           if (i + 1 < S.recv.length) { toast('รับแล้ว ✓'); receiveOne(i + 1); }
+          else if (S.soon.length) { toast('รับแล้ว ✓'); soonList(); }
           else { full('green', 'cheer', 'รับของครบแล้ว!', S.recv.length + ' ใบ เข้าสต็อกเรียบร้อย', 'กลับหน้าแรก', home); confetti(); }
         }).catch(function (e) { btn.disabled = false; net(e); });
       };
     }
     draw();
+  }
+  /* Deliveries not due yet: listed so goods that arrive early can still be received today. */
+  function soonList() {
+    view(topBar(true) + '<h1>📦 ของที่กำลังจะมา</h1><p class="sub">ยังไม่ถึงกำหนดส่ง ถ้าของมาถึงแล้ว กดรับได้เลย</p>' +
+      S.soon.map(function (d, i) {
+        return '<div class="card"><div class="row"><div><b>' + h(d.no) + '</b><br><small>กำหนดส่ง ' + thDate(d.due) + ' · ' + d.lines.length + ' รายการ</small></div><button class="fix" data-i="' + i + '">มาแล้ว รับเลย</button></div></div>';
+      }).join(''), '<button class="btn ghost" id="hm">กลับหน้าแรก</button>');
+    onBack(home);
+    document.getElementById('hm').onclick = home;
+    $app.querySelectorAll('[data-i]').forEach(function (b) { b.onclick = function () { S.recv = [S.soon[+b.getAttribute('data-i')]]; receiveOne(0); }; });
   }
   function fixLine(l, fix, done) {
     var f = fix[l.sku] || { got: l.qty, why: 'short', photo: '' };
