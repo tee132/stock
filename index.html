@@ -305,7 +305,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
         '<p class="sub">สาขา' + h(r.user.branch) + (r.streak ? ' &nbsp;<span class="streak">🔥 นับต่อเนื่อง ' + r.streak + ' วัน</span>' : '') + '</p>' +
         '<h2>งานวันนี้</h2>' +
         jobBtn('recv', '📦', 'var(--sky-soft)', 'รับของ', r.receive ? r.receive + ' ใบรอรับ' : 'วันนี้ไม่มีของเข้า', r.receive ? '' : 'done') +
-        jobBtn('close', '🌙', 'var(--go-soft)', 'ปิดร้าน', done ? 'ส่งแล้ว' + (c.by ? ' โดย ' + h(c.by) : '') : c.open ? 'นับของที่เหลือ และของที่ทิ้ง' : 'เปิดให้ทำตอน ' + c.opensAt + ':00 น.', done ? 'done' : c.open ? '' : 'wait');
+        jobBtn('close', '🌙', 'var(--go-soft)', 'ปิดร้าน', done ? 'ส่งแล้ว' + (c.by ? ' โดย ' + h(c.by) : '') + ' · แตะเพื่อส่งใหม่' : c.open ? 'นับของที่เหลือ และของที่ทิ้ง' : 'เปิดให้ทำตอน ' + c.opensAt + ':00 น.', done ? 'done' : c.open ? '' : 'wait');
       if (r.card) html += '<h2>ผลเมื่อวาน (ผู้จัดการ)</h2><div class="card soft kpis"><div><b style="color:var(--go)">' + r.card.matched + '</b><span>ตรง</span></div><div><b style="color:var(--amber-dark)">' + r.card.recount + '</b><span>ต้องนับซ้ำ</span></div><div><b style="color:var(--red)">฿' + r.card.loss.toLocaleString() + '</b><span>ขาดจริง</span></div></div>';
       else if (r.user.manager) html += '<h2>ผลเมื่อวาน (ผู้จัดการ)</h2><div class="card soft note">ยังไม่มีผล ระบบจะสรุปให้หลังยอดขาย POS เข้า</div>';
       if (r.miss && r.miss.counted) {
@@ -329,7 +329,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
       $app.querySelectorAll('[data-go]').forEach(function (b) {
         b.onclick = function () {
           var g = b.getAttribute('data-go');
-          if (b.classList.contains('done') || b.classList.contains('wait')) { tap(b); return; }
+          if ((b.classList.contains('done') && g !== 'close') || b.classList.contains('wait')) { tap(b); return; }
           ({ recv: receiveList, close: closeStart, transfer: transfer, product: product, 'return': giveBack })[g]();
         };
       });
