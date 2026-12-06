@@ -302,7 +302,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
         (r.user.admin ? '<div class="card soft" style="padding:10px 12px"><div class="note" style="margin-bottom:6px">มุมมองเจ้าของ: ดูสาขา</div><div class="chips">' + r.user.branches.map(function (b) { return '<button class="chip' + (b === r.user.branch ? ' on' : '') + '" data-as="' + h(b) + '">' + h(b) + '</button>'; }).join('') + '</div></div>' : '') +
         (r.readOnly ? '<div class="card soft note" style="padding:10px 14px;margin:0 0 10px">👀 โหมดดูข้อมูลจริง: เห็นข้อมูลสาขาจริงแบบสด ยังกดบันทึกไม่ได้</div>' : '') +
         '<h1>สวัสดี คุณ' + h(r.user.name) + '</h1>' +
-        '<p class="sub">สาขา' + h(r.user.branch) + (r.streak ? ' &nbsp;<span class="streak">🔥 ปิดร้านต่อเนื่อง ' + r.streak + ' วัน</span>' : '') + '</p>' +
+        '<p class="sub">สาขา' + h(r.user.branch) + (r.streak ? ' &nbsp;<span class="streak">🔥 นับต่อเนื่อง ' + r.streak + ' วัน</span>' : '') + '</p>' +
         '<h2>งานวันนี้</h2>' +
         jobBtn('recv', '📦', 'var(--sky-soft)', 'รับของ', r.receive ? r.receive + ' ใบรอรับ' : 'วันนี้ไม่มีของเข้า', r.receive ? '' : 'done') +
         jobBtn('close', '🌙', 'var(--go-soft)', 'ปิดร้าน', done ? 'ส่งแล้ว' + (c.by ? ' โดย ' + h(c.by) : '') : c.open ? 'นับของที่เหลือ และของที่ทิ้ง' : 'เปิดให้ทำตอน ' + c.opensAt + ':00 น.', done ? 'done' : c.open ? '' : 'wait');
@@ -494,7 +494,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
       call('close.submit', { items: items, soldOut: true, photo: wasteAny ? dr.photo : '' }, dr.id).then(function (x) {
         if (!x.ok) { btn.disabled = false; btn.textContent = 'ส่งปิดร้าน'; return toast(x.message, true); }
         store(C.dk, null);
-        full('green', 'cheer', 'ปิดร้านเรียบร้อย!', x.streak ? '🔥 ปิดร้านต่อเนื่อง ' + x.streak + ' วัน' : 'ขอบคุณที่ช่วยกันนะ', 'เสร็จแล้ว', home);
+        full('green', 'cheer', 'ปิดร้านเรียบร้อย!', x.streak ? '🔥 นับต่อเนื่อง ' + x.streak + ' วัน' : 'ขอบคุณที่ช่วยกันนะ', 'เสร็จแล้ว', home);
         confetti();
       }).catch(function (e) { btn.disabled = false; btn.textContent = 'ส่งปิดร้าน'; net(e); });
     }
