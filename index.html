@@ -234,6 +234,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
   function net(err) { toast('สัญญาณหลุด ข้อมูลยังอยู่ในเครื่อง กดส่งอีกครั้ง', true); console.log(err); }
 
   /* ---------------- start ---------------- */
+  try { if (/[?&]p=score|p%3Dscore/.test(location.href)) sessionStorage.setItem('goScore', '1'); } catch (e) {}
   function start() {
     if (DEMO) { var b = document.createElement('div'); b.className = 'demo'; b.textContent = 'โหมดตัวอย่าง ข้อมูลไม่ถูกบันทึก'; document.body.appendChild(b); document.body.classList.add('isdemo'); return me(); }
     liff.init({ liffId: LIFF_ID }).then(function () {
@@ -309,6 +310,13 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
         jobBtn('close', '🌙', 'var(--go-soft)', 'ปิดร้าน', done ? 'ส่งแล้ว' + (c.by ? ' โดย ' + h(c.by) : '') : c.open ? 'นับของที่เหลือ และของที่ทิ้ง' : 'เปิดให้ทำตอน ' + c.opensAt + ':00 น.', done ? 'done' : c.open ? '' : 'wait');
       if (r.card) html += '<h2>ผลเมื่อวาน (ผู้จัดการ)</h2><div class="card soft kpis"><div><b style="color:var(--go)">' + r.card.matched + '</b><span>ตรง</span></div><div><b style="color:var(--amber-dark)">' + r.card.recount + '</b><span>ต้องนับซ้ำ</span></div><div><b style="color:var(--red)">฿' + r.card.loss.toLocaleString() + '</b><span>ขาดจริง</span></div></div>';
       else if (r.user.manager) html += '<h2>ผลเมื่อวาน (ผู้จัดการ)</h2><div class="card soft note">ยังไม่มีผล ระบบจะสรุปให้หลังยอดขาย POS เข้า</div>';
+      if (r.score && r.score.score != null) {
+        var sc = r.score, scol = sc.score >= 90 ? 'var(--go)' : sc.score >= 75 ? 'var(--go)' : 'var(--red)';
+        html += '<h2 id="score">คะแนนนับของ (' + h(sc.day.slice(8) + '/' + sc.day.slice(5, 7)) + ')</h2><div class="card soft" style="padding:12px 14px"><div style="display:flex;align-items:center;gap:14px"><b style="font-size:44px;line-height:1;color:' + scol + '">' + sc.score + '</b><div><b style="color:' + scol + '">' + h(sc.grade) + '</b><div class="note">อันดับ ' + sc.rank + ' จาก ' + sc.of + ' สาขา</div></div></div>' +
+          (sc.closed ? '<div class="kpis" style="margin-top:10px"><div><b style="color:var(--go)">' + sc.matched + '/' + sc.compared + '</b><span>ตรง</span></div><div><b style="color:var(--red)">' + sc.short + '</b><span>ขาด (ชิ้น)</span></div><div><b>' + sc.waste + '</b><span>ทิ้ง (ชิ้น)</span></div></div>' +
+          (sc.oversold && sc.oversold.length ? '<div class="note" style="margin-top:8px">⚠️ ขายได้ทั้งที่คืนก่อนนับว่าหมด: ' + sc.oversold.map(function (x) { return h(x.name) + ' ' + x.n + ' ชิ้น'; }).join(', ') + '</div>' : '') : '<div class="note" style="margin-top:8px;color:var(--red)">คืนนั้นไม่ได้ส่งปิดร้าน</div>') +
+          '<div class="note" style="margin-top:8px">นับตรง 70 · ของไม่ขาด 20 · ส่งปิดร้าน 10</div></div>';
+      }
       if (r.miss && r.miss.counted) {
         var dm = r.miss.day.slice(8) + '/' + r.miss.day.slice(5, 7);
         html += '<h2>เมื่อวานนับไม่ตรง (' + h(dm) + ')</h2>';
@@ -326,6 +334,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
         '<button class="tile" data-go="product"><div>✨</div>สินค้าใหม่</button>' +
         '<button class="tile" data-go="return"><div>↩️</div>คืนผู้ขาย</button></div>';
       view(html);
+      try { if (sessionStorage.getItem('goScore')) { sessionStorage.removeItem('goScore'); var se = document.getElementById('score'); if (se) se.scrollIntoView(); } } catch (e) {}
       $app.querySelectorAll('[data-as]').forEach(function (b) { b.onclick = function () { store('as', b.getAttribute('data-as')); S.cat = null; home(); }; });
       $app.querySelectorAll('[data-mv]').forEach(function (b) { b.onclick = function () { moves(b.getAttribute('data-mv')); }; });
       $app.querySelectorAll('[data-go]').forEach(function (b) {
