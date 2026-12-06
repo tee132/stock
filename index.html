@@ -305,7 +305,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
         '<p class="sub">สาขา' + h(r.user.branch) + (r.streak ? ' &nbsp;<span class="streak">🔥 นับต่อเนื่อง ' + r.streak + ' วัน</span>' : '') + '</p>' +
         '<h2>งานวันนี้</h2>' +
         jobBtn('recv', '📦', 'var(--sky-soft)', 'รับของ', r.receive ? r.receive + ' ใบรอรับ' : 'วันนี้ไม่มีของเข้า', r.receive ? '' : 'done') +
-        jobBtn('close', '🌙', 'var(--go-soft)', 'ปิดร้าน', done ? 'ส่งแล้ว' + (c.by ? ' โดย ' + h(c.by) : '') + ' · แตะเพื่อส่งใหม่' : c.open ? 'นับของที่เหลือ และของที่ทิ้ง' : 'เปิดให้ทำตอน ' + c.opensAt + ':00 น.', done ? 'done' : c.open ? '' : 'wait');
+        jobBtn('close', '🌙', 'var(--go-soft)', 'ปิดร้าน', done ? 'ส่งแล้ว' + (c.by ? ' โดย ' + h(c.by) : '') : c.open ? 'นับของที่เหลือ และของที่ทิ้ง' : 'เปิดให้ทำตอน ' + c.opensAt + ':00 น.', done ? 'done' : c.open ? '' : 'wait');
       if (r.card) html += '<h2>ผลเมื่อวาน (ผู้จัดการ)</h2><div class="card soft kpis"><div><b style="color:var(--go)">' + r.card.matched + '</b><span>ตรง</span></div><div><b style="color:var(--amber-dark)">' + r.card.recount + '</b><span>ต้องนับซ้ำ</span></div><div><b style="color:var(--red)">฿' + r.card.loss.toLocaleString() + '</b><span>ขาดจริง</span></div></div>';
       else if (r.user.manager) html += '<h2>ผลเมื่อวาน (ผู้จัดการ)</h2><div class="card soft note">ยังไม่มีผล ระบบจะสรุปให้หลังยอดขาย POS เข้า</div>';
       if (r.miss && r.miss.counted) {
@@ -329,7 +329,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
       $app.querySelectorAll('[data-go]').forEach(function (b) {
         b.onclick = function () {
           var g = b.getAttribute('data-go');
-          if ((b.classList.contains('done') && g !== 'close') || b.classList.contains('wait')) { tap(b); return; }
+          if (b.classList.contains('done') || b.classList.contains('wait')) { tap(b); return; }
           ({ recv: receiveList, close: closeStart, transfer: transfer, product: product, 'return': giveBack })[g]();
         };
       });
@@ -418,7 +418,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
       var dk = 'close:' + r.day + ':' + S.me.branch, dr = store(dk);
       if (!dr || dr.v !== 1) dr = { v: 1, id: rid('c-'), pick: {}, left: {}, waste: {}, sold: false, photo: '' };
       r.items.forEach(function (it) { if (it.recount) dr.pick[it.sku] = true; });
-      S.close = { day: r.day, items: r.items, dr: dr, dk: dk };
+      S.close = { day: r.day, items: r.items, dr: dr, dk: dk, opening: !!r.opening };
       if (r.already && !dr.ack) {
         view('<div class="hero">' + cup('work', 92) + '<div class="bubble">วันนี้ คุณ' + h(r.already.by) + ' ส่งปิดร้านไปแล้ว</div></div><h1>ส่งปิดร้านใหม่?</h1><p class="sub">ถ้าส่งใหม่ ระบบจะใช้รอบล่าสุดแทนรอบเดิม</p>',
           '<button class="btn amber" id="y">ส่งใหม่แทนรอบเดิม</button><button class="btn ghost" id="n">กลับหน้าแรก</button>');
@@ -435,7 +435,8 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
 
   function pick() {
     var C = S.close, dr = C.dr, cat = '', html = topBar(true, 10, 'ขั้น 1/3') +
-      '<div class="hero">' + cup('work', 76) + '<div class="bubble">แตะสินค้าที่ <b>ยังเหลือบนชั้น</b> หรือ <b>มีของทิ้ง</b><br>ที่ไม่แตะ = ขายหมด</div></div>';
+      '<div class="hero">' + cup('work', 76) + '<div class="bubble">แตะสินค้าที่ <b>ยังเหลือบนชั้น</b> หรือ <b>มีของทิ้ง</b><br>ที่ไม่แตะ = ขายหมด</div></div>' +
+      (C.opening ? '<div class="card soft note" style="padding:10px 14px;margin:0 0 10px">🌟 <b>คืนแรกของสาขา นับทุกรายการ</b> รวมแก้วและของแห้ง เพื่อเริ่มยอดสต็อกจากของจริง คืนต่อไปจะเหลือเฉพาะรายการประจำวัน</div>' : '');
     C.items.forEach(function (it) {
       if (it.cat !== cat && !it.recount) { html += (cat ? '</div>' : '') + '<div class="cat">' + ic(it.cat) + ' ' + h(it.cat) + '</div><div class="chips">'; cat = it.cat; }
       else if (!cat && it.recount) { html += '<div class="cat">⚠️ ต้องนับซ้ำ</div><div class="chips">'; cat = '__rc'; }
