@@ -449,7 +449,12 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
       b.onclick = function () {
         var s = b.getAttribute('data-s'), it = C.items.filter(function (x) { return x.sku === s; })[0];
         if (it.recount) { tap(b); return toast('รายการนับซ้ำต้องนับทุกครั้ง'); }
-        dr.pick[s] = !dr.pick[s]; save(); pick();
+        dr.pick[s] = !dr.pick[s]; save();
+        // update only this chip and the button: re-drawing the whole page jumped back to the top
+        b.classList.toggle('on', !!dr.pick[s]);
+        b.innerHTML = (dr.pick[s] ? '✓ ' : '') + h(it.name);
+        var n = picked().length;
+        document.getElementById('nx').textContent = n ? 'ถัดไป · เลือก ' + n + ' รายการ' : 'ขายหมดทุกรายการ';
       };
     });
     document.getElementById('nx').onclick = function () {
