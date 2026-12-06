@@ -418,6 +418,8 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
       var dk = 'close:' + r.day + ':' + S.me.branch, dr = store(dk);
       if (!dr || dr.v !== 1) dr = { v: 1, id: rid('c-'), pick: {}, left: {}, waste: {}, sold: false, photo: '' };
       r.items.forEach(function (it) { if (it.recount) dr.pick[it.sku] = true; });
+      var have = {}; r.items.forEach(function (it) { have[it.sku] = true; });
+      (dr.extra || []).forEach(function (x) { if (!have[x.sku]) { r.items.push(x); have[x.sku] = true; } });
       S.close = { day: r.day, items: r.items, dr: dr, dk: dk, opening: !!r.opening };
       if (r.already && !dr.ack) {
         view('<div class="hero">' + cup('work', 92) + '<div class="bubble">วันนี้ คุณ' + h(r.already.by) + ' ส่งปิดร้านไปแล้ว</div></div><h1>ส่งปิดร้านใหม่?</h1><p class="sub">ถ้าส่งใหม่ ระบบจะใช้รอบล่าสุดแทนรอบเดิม</p>',
@@ -443,10 +445,11 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
       html += '<button class="chip' + (dr.pick[it.sku] ? ' on' : '') + (it.recount ? ' rc' : '') + '" data-s="' + h(it.sku) + '">' + (dr.pick[it.sku] ? '✓ ' : '') + h(it.name) + (it.recount ? '<span class="badge amber">นับซ้ำ</span>' : '') + '</button>';
     });
     html += '</div>';
+    html += '<div class="cat">➕ ไม่เจอสินค้าในรายการ</div><div class="chips"><button class="chip" id="addx">ค้นหาแล้วเพิ่มรายการ</button></div>';
     var n = picked().length;
     view(html, '<button class="btn" id="nx">' + (n ? 'ถัดไป · เลือก ' + n + ' รายการ' : 'ขายหมดทุกรายการ') + '</button>');
     onBack(home);
-    $app.querySelectorAll('.chip').forEach(function (b) {
+    $app.querySelectorAll('.chip[data-s]').forEach(function (b) {
       b.onclick = function () {
         var s = b.getAttribute('data-s'), it = C.items.filter(function (x) { return x.sku === s; })[0];
         if (it.recount) { tap(b); return toast('รายการนับซ้ำต้องนับทุกครั้ง'); }
@@ -458,11 +461,44 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
         document.getElementById('nx').textContent = n ? 'ถัดไป · เลือก ' + n + ' รายการ' : 'ขายหมดทุกรายการ';
       };
     });
+    document.getElementById('addx').onclick = addExtra;
     document.getElementById('nx').onclick = function () {
       var rc = C.items.filter(function (x) { return x.recount && x.sameUser; });
       if (rc.length && !dr.alone) return sameUser(rc);
       picked().length ? enter(0) : confirmClose();
     };
+  }
+  /* Add an item that is on the shelf but not in tonight's list: search the full catalogue. */
+  function addExtra() {
+    var C = S.close;
+    function draw(all) {
+      var have = {}; C.items.forEach(function (it) { have[it.sku] = true; });
+      view(topBar(true, 10, 'เพิ่มรายการ') + '<h1>เพิ่มสินค้าที่ไม่อยู่ในรายการ</h1><p class="note">พิมพ์ชื่อหรือรหัสสินค้า แล้วแตะเพื่อเพิ่ม ถ้าค้นไม่เจอเลย ให้ใช้เมนู สินค้าใหม่ ที่หน้าแรก</p>' +
+        '<div class="field"><input id="q" placeholder="เช่น ครัวซอง หรือ 1005122" autocomplete="off"></div><div id="res"></div>',
+        '<button class="btn ghost" id="bk">กลับไปเลือกรายการ</button>');
+      onBack(pick);
+      document.getElementById('bk').onclick = pick;
+      var q = document.getElementById('q'), res = document.getElementById('res');
+      function list() {
+        var t = q.value.trim().toLowerCase();
+        if (t.length < 2) { res.innerHTML = '<p class="note">พิมพ์อย่างน้อย 2 ตัวอักษร</p>'; return; }
+        var hit = all.filter(function (x) { return !have[x[0]] && (String(x[1]).toLowerCase().indexOf(t) >= 0 || String(x[0]).indexOf(t) === 0); }).slice(0, 30);
+        res.innerHTML = hit.length ? '<div class="chips">' + hit.map(function (x) { return '<button class="chip" data-a="' + h(x[0]) + '">' + ic(x[2]) + ' ' + h(x[1]) + '</button>'; }).join('') + '</div>' : '<p class="note">ไม่เจอ ลองคำอื่น หรือใช้เมนู สินค้าใหม่</p>';
+        res.querySelectorAll('[data-a]').forEach(function (b) {
+          b.onclick = function () {
+            var x = all.filter(function (y) { return y[0] === b.getAttribute('data-a'); })[0];
+            var it = { sku: x[0], name: x[1], cat: x[2], recount: false, extra: true };
+            C.items.push(it); C.dr.extra = (C.dr.extra || []).concat([it]); C.dr.pick[it.sku] = true; save();
+            toast('เพิ่ม ' + x[1] + ' แล้ว');
+            pick();
+          };
+        });
+      }
+      q.oninput = list; list(); q.focus();
+    }
+    if (S.catalog) return draw(S.catalog);
+    spinner();
+    call('catalog').then(function (r) { if (!r.ok) return toast(r.message, true); S.catalog = r.items; draw(r.items); }).catch(net);
   }
   function sameUser(rc) {
     view(topBar(true, 15, 'ขั้น 1/3', true) + '<div class="hero">' + cup('work', 92) + '<div class="bubble">' + rc.map(function (x) { return h(x.name); }).join(', ') + ' ต้องนับซ้ำ โดยเพื่อนอีกคน</div></div>' +
@@ -496,7 +532,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
         (list.length ? '<div class="card">' + list.map(function (x) {
           return '<div class="row"><div>' + h(x.name) + '</div><div class="q">เหลือ ' + (dr.left[x.sku] || 0) + (dr.waste[x.sku] ? ' · <span style="color:var(--red)">ทิ้ง ' + dr.waste[x.sku] + '</span>' : '') + '</div></div>';
         }).join('') + '</div>' : '') +
-        (rest ? '<div class="tick' + (dr.sold ? ' on' : '') + '" id="sold"><div class="box">' + (dr.sold ? '✓' : '') + '</div><div>อีก <b>' + rest + ' รายการ</b> ที่ไม่ได้เลือก <b>ขายหมดแล้ว</b></div></div>' : '') +
+        (rest ? '<div class="tick' + (dr.sold ? ' on' : '') + '" id="sold"><div class="box">' + (dr.sold ? '✓' : '') + '</div><div>อีก <b>' + rest + ' รายการ</b> ที่ไม่ได้เลือก <b>ขายหมดแล้ว</b><div class="note">ของรายสัปดาห์ รายเดือน และของที่เพิ่งรับวันนี้ ระบบใช้ยอดเดิม</div></div></div>' : '') +
         (wasteAny ? photoBox(dr.photo, 'ถ่ายรูปของที่ทิ้ง (รูปเดียวพอ)') : ''),
         '<button class="btn" id="send"' + (ready() ? '' : ' disabled') + '>ส่งปิดร้าน</button>');
       onBack(function () { list.length ? enter(list.length - 1) : pick(); });
