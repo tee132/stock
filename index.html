@@ -490,11 +490,11 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
           ['สินค้า', 'ต่าง', 'ควรเหลือ', 'นับได้', 'ต้นเดือน', 'รับ', 'ขาย', 'ทิ้ง', 'โอน/คืน'].map(function (x, i) { return '<th style="padding:8px 6px;font-weight:700;text-align:' + (i ? 'right' : 'left') + (i ? '' : ';position:sticky;left:0;background:var(--card);padding-left:10px') + '">' + x + '</th>'; }).join('') + '</tr></thead><tbody>' +
           list.map(function (x) {
             var bg = x.gap < 0 ? 'var(--red-soft)' : x.gap > 0 ? 'var(--amber-soft)' : 'var(--card)';
-            var gap = x.gap == null ? '<span style="color:var(--mute)">·</span>' : x.gap < 0 ? '<b style="color:var(--red-dark)">ขาด ' + (-x.gap) + '</b>' : x.gap > 0 ? '<b style="color:#8A5A00">เกิน ' + x.gap + '</b>' : '<b style="color:var(--go)">✓</b>';
+            var gap = x.gap == null ? '<span style="color:var(--mute)">·</span>' : x.gap < 0 ? '<b style="color:var(--red-dark)">ขาด ' + (-x.gap) + '</b>' + (x.waste ? '<div style="font-size:11px;color:var(--mute)">ทิ้ง ' + Math.min(x.waste, -x.gap) + '</div>' : '') : x.gap > 0 ? '<b style="color:#8A5A00">เกิน ' + x.gap + '</b>' : '<b style="color:var(--go)">✓</b>';
             var n = function (v, c, sign) { return v ? '<span style="color:' + c + '">' + (sign === '−' ? '−' + v : (v > 0 && sign ? sign : '') + v) + '</span>' : '<span style="color:var(--mute)">·</span>'; };
             return '<tr data-sku="' + h(x.sku) + '" style="background:' + bg + ';cursor:pointer"><td style="' + nm + bg + '">' + h(x.name) + '</td><td style="' + td + '">' + gap + '</td><td style="' + td + '"><b>' + x.should + '</b></td><td style="' + td + '">' + (x.counted == null ? '<span style="color:var(--mute)">·</span>' : x.counted) + '</td><td style="' + td + '">' + x.start + '</td><td style="' + td + '">' + n(x.inn, 'var(--go)', '+') + '</td><td style="' + td + '">' + n(x.sold, 'var(--red)', '−') + '</td><td style="' + td + '">' + n(x.waste, 'var(--red)', '−') + '</td><td style="' + td + '">' + n(x.other, 'var(--ink)', '+') + '</td></tr>';
           }).join('') + '</tbody></table></div>' : '<div class="card soft note">🎉 นับตรงทุกรายการ</div>') +
-        '<p class="note" style="margin-top:8px;font-size:14px">เลื่อนตารางไปทางซ้ายเพื่อดู ต้นเดือน รับ ขาย ทิ้ง · แตะแถวเพื่อดูทีละวัน<br>ควรเหลือ = ต้นเดือน + รับ − ขาย − ทิ้ง ± โอน/คืน (ถึงวันที่นับล่าสุด) · การนับไม่เปลี่ยนตัวเลขนี้ · ดูได้อย่างเดียว</p>';
+        '<p class="note" style="margin-top:8px;font-size:14px">เลื่อนตารางไปทางซ้ายเพื่อดู ต้นเดือน รับ ขาย ทิ้ง · แตะแถวเพื่อดูทีละวัน<br>ควรเหลือ = ต้นเดือน + รับ − ขาย ± โอน/คืน (ถึงวันที่นับล่าสุด) · ของที่ทิ้งไม่หักออก ถือเป็นของขาด เพราะควรขายได้ · การนับไม่เปลี่ยนตัวเลขนี้ · ดูได้อย่างเดียว' + (r.blind ? '<br>แสดงเฉพาะสินค้าที่นับแล้ว ถึงวันที่นับล่าสุด' : '') + '</p>';
       view(html);
       onBack(home);
       document.getElementById('fOff').onclick = function () { bookView(month, false); };
@@ -509,13 +509,13 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
       var td = 'padding:9px 5px;text-align:right;border-top:1px solid var(--line);white-space:nowrap';
       var html = topBar(true, null, '') + '<h1>' + h(r.name) + '</h1><p class="sub">ทีละวัน · ' + h(r.label) + '</p>' +
         '<div style="overflow-x:auto;border-radius:12px;background:var(--card)"><table style="border-collapse:collapse;font-size:14px;width:100%"><thead><tr style="font-size:12px;color:var(--mute)">' +
-        ['วันที่', 'รับ', 'ขาย', 'ทิ้ง', 'ควรเหลือ', 'นับได้'].map(function (x, i) { return '<th style="padding:8px 5px;text-align:' + (i ? 'right' : 'left;padding-left:10px') + '">' + x + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        ['วันที่', 'รับ/คืน', 'ขาย', 'ทิ้ง', 'ควรเหลือ', 'นับได้'].map(function (x, i) { return '<th style="padding:8px 5px;text-align:' + (i ? 'right' : 'left;padding-left:10px') + '">' + x + '</th>'; }).join('') + '</tr></thead><tbody>' +
         r.days.map(function (x) {
           var gap = x.counted == null ? null : x.counted - x.book, bg = gap < 0 ? 'var(--red-soft)' : gap > 0 ? 'var(--amber-soft)' : 'transparent';
           var c = x.counted == null ? '<span style="color:var(--mute)">·</span>' : gap === 0 ? '<b style="color:var(--go)">' + x.counted + ' ✓</b>' : '<b style="color:' + (gap < 0 ? 'var(--red-dark)' : '#8A5A00') + '">' + x.counted + ' ✗</b>';
           var n = function (v, col, sg) { return v ? '<span style="color:' + col + '">' + sg + v + '</span>' : '<span style="color:var(--mute)">·</span>'; };
-          return '<tr style="background:' + bg + '"><td style="' + td + ';text-align:left;padding-left:10px">' + h(dTh(x.d)) + (x.open ? '<div class="note" style="font-size:12px">ต้นเดือน ' + x.open + '</div>' : '') + (x.refs.length ? '<div class="note" style="font-size:12px;white-space:normal">' + x.refs.map(h).join('<br>') + '</div>' : '') + '</td><td style="' + td + '">' + n(x.inn + Math.max(0, x.other), 'var(--go)', '+') + '</td><td style="' + td + '">' + n(x.sold, 'var(--red)', '−') + '</td><td style="' + td + '">' + n(x.waste - Math.min(0, x.other), 'var(--red)', '−') + '</td><td style="' + td + '"><b>' + x.book + '</b></td><td style="' + td + '">' + c + '</td></tr>';
-        }).join('') + '</tbody></table></div><p class="note" style="margin-top:8px;font-size:14px">นับได้ ✓ ตรง · ✗ ไม่ตรง (การนับไม่เปลี่ยนควรเหลือ) · โอนเข้ารวมในรับ โอนออก/คืนผู้ขายรวมในทิ้ง</p>';
+          return '<tr style="background:' + bg + '"><td style="' + td + ';text-align:left;padding-left:10px">' + h(dTh(x.d)) + (x.open ? '<div class="note" style="font-size:12px">ต้นเดือน ' + x.open + '</div>' : '') + (x.refs.length ? '<div class="note" style="font-size:12px;white-space:normal">' + x.refs.map(h).join('<br>') + '</div>' : '') + '</td><td style="' + td + '">' + (x.inn + x.other < 0 ? n(-(x.inn + x.other), 'var(--red)', '−') : n(x.inn + x.other, 'var(--go)', '+')) + '</td><td style="' + td + '">' + n(x.sold, 'var(--red)', '−') + '</td><td style="' + td + '">' + n(x.waste, 'var(--red)', '−') + '</td><td style="' + td + '"><b>' + x.book + '</b></td><td style="' + td + '">' + c + '</td></tr>';
+        }).join('') + '</tbody></table></div><p class="note" style="margin-top:8px;font-size:14px">นับได้ ✓ ตรง · ✗ ไม่ตรง (การนับไม่เปลี่ยนควรเหลือ) · รับ/คืน = รับเข้า โอนเข้า หักคืนผู้ขาย/โอนออก · ทิ้งไม่หักจากควรเหลือ จึงขึ้นเป็นของขาด</p>';
       view(html);
       onBack(function () { bookView(month, all); });
     }).catch(function (e) { view('<p class="empty">เชื่อมต่อไม่ได้</p>'); console.log(e); });
@@ -994,7 +994,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = '20261207i';
+  var BUILD = '20261207j';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
