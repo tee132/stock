@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>สต็อก Amazon</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%98%95%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,6 +17,7 @@
   --r:16px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{touch-action:manipulation}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Prompt','Noto Sans Thai',system-ui,sans-serif;font-size:18px}
 button{font-family:inherit}
 #app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:16px 16px calc(96px + env(safe-area-inset-bottom))}
@@ -514,6 +515,14 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
       if (a.cat !== b.cat) return a.cat < b.cat ? -1 : 1;
       return String(a.name).localeCompare(String(b.name), 'th');
     });
+    // items added from the catalogue arrive without a supplier: read it from the name (… PAT, … VEE, AMZ) so the filter can place them
+    var known = {}; C.items.forEach(function (it) { if (it.vendor) known[it.vendor] = 1; });
+    C.items.forEach(function (it) {
+      if (it.vendor) return;
+      var n = ' ' + String(it.name).toUpperCase().replace(/_/g, ' ') + ' ';
+      Object.keys(known).forEach(function (v) { if (v !== 'OR' && n.indexOf(' ' + String(v).toUpperCase() + ' ') >= 0) it.vendor = v; });
+      if (!it.vendor && known.OR && /( AMZ |อเมซอน)/.test(n)) it.vendor = 'OR';
+    });
     var vs = {}; C.items.forEach(function (it) { if (it.vendor) vs[it.vendor] = (vs[it.vendor] || 0) + 1; });
     var vk = Object.keys(vs).sort(function (a, b) { return vs[b] - vs[a]; });
     var vf = C.vf && vs[C.vf] ? C.vf : '';
@@ -827,7 +836,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = '20261207f';
+  var BUILD = '20261207g';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
