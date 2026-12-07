@@ -151,6 +151,8 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
   }
   function view(html, cta) {
     $app.innerHTML = html + (cta ? '<div class="cta"><div>' + cta + '</div></div>' : '');
+    // keep the last items clear of the fixed bottom bar, however tall it is
+    var bar = $app.querySelector('.cta'); $app.style.paddingBottom = bar ? (bar.offsetHeight + 20) + 'px' : '';
     window.scrollTo(0, 0);
   }
   function spinner() { view('<div class="spin"></div>'); }
@@ -825,7 +827,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = '20261207e';
+  var BUILD = '20261207f';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
