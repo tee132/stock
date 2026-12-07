@@ -531,7 +531,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
     html += '</div>';
     html += '<div class="cat">➕ ไม่เจอสินค้าในรายการ</div><div class="chips"><button class="chip" id="addx">ค้นหาแล้วเพิ่มรายการ</button></div>';
     function nxText() { var n = picked().length; return unseen.length ? 'ผู้ส่งถัดไป: ' + vName(unseen[0]) + ' →' : (n ? 'ถัดไป · เลือก ' + n + ' รายการ' : 'ขายหมดทุกรายการ'); }
-    view(html, (unseen.length ? '<p class="note" style="margin:0 0 8px;text-align:center">เลือกของให้ครบทุกผู้ส่งก่อน (เหลืออีก ' + unseen.length + ' เจ้า) แล้วค่อยใส่จำนวนทีเดียวตอนท้าย</p>' : (vf ? '<p class="note" style="margin:0 0 8px;text-align:center">ครบทุกผู้ส่งแล้ว กดถัดไปเพื่อใส่จำนวน</p>' : '')) + '<button class="btn" id="nx">' + h(nxText()) + '</button>');
+    view(html, (unseen.length ? '<p class="note" style="margin:0 0 8px;text-align:center">เลือกของให้ครบทุกผู้ส่งก่อน (เหลืออีก ' + unseen.length + ' เจ้า) แล้วค่อยใส่จำนวนทีเดียวตอนท้าย</p>' : (vf ? '<p class="note" style="margin:0 0 8px;text-align:center">ครบทุกผู้ส่งแล้ว กดถัดไปเพื่อใส่จำนวน</p>' : '')) + '<button class="btn" id="nx">' + h(nxText()) + '</button>' + (unseen.length ? '<button id="skipv" style="display:block;width:100%;margin:8px 0 0;padding:8px;border:0;background:none;color:#1a7f4b;font:inherit;font-size:16px;font-weight:600;text-decoration:underline;cursor:pointer">เลือกครบแล้ว ไปใส่จำนวนเลย</button>' : ''));
     onBack(home);
     $app.querySelectorAll('.vfb[data-v]').forEach(function (b) { b.onclick = function () { C.vf = b.getAttribute('data-v'); pick(); }; });
     $app.querySelectorAll('.chip[data-s]').forEach(function (b) {
@@ -550,10 +550,14 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
       // a filter hides items and unpicked items count as sold out, so step through every supplier before moving on
       // (the old version jumped back to "all" with a toast, which looked like the app lost the staff's place)
       if (unseen.length) { var nv = unseen[0]; C.vf = nv; pick(); window.scrollTo(0, 0); toast('ต่อด้วยของจากผู้ส่ง ' + vName(nv) + ' ของที่เลือกไว้ยังอยู่ครบ'); return; }
+      goNext();
+      };
+    function goNext() {
       var rc = C.items.filter(function (x) { return x.recount && x.sameUser; });
       if (rc.length && !dr.alone) return sameUser(rc);
       picked().length ? enter(0) : confirmClose();
-    };
+    }
+    var skv = document.getElementById('skipv'); if (skv) skv.onclick = goNext;
   }
   /* Add an item that is on the shelf but not in tonight's list: search the full catalogue. */
   function addExtra() {
@@ -821,7 +825,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = '20261207d';
+  var BUILD = '20261207e';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
