@@ -398,15 +398,16 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
       var c = r.close, done = c.done;
       var msg = done ? 'วันนี้เสร็จแล้ว เจอกันพรุ่งนี้!' : r.receive ? 'มีของรอรับ ' + r.receive + ' ใบ เริ่มที่รับของก่อนนะ' : c.open ? 'ได้เวลาปิดร้านแล้ว ทำทีละรายการ ง่ายมาก' : 'ตอนนี้ไม่มีงานค้าง ขายให้สนุก!';
       var g = r.game;
-      var html = (g ? gameTop(g, r.day) : '<div class="hero">' + cup(done ? 'cheer' : 'hello', 92) + '<div><div class="bubble">' + msg + '</div></div></div>') +
-        (r.user.admin ? '<div class="card soft" style="padding:10px 12px"><div class="note" style="margin-bottom:6px">มุมมองเจ้าของ: ดูสาขา</div><div class="chips">' + r.user.branches.map(function (b) { return '<button class="chip' + (b === r.user.branch ? ' on' : '') + '" data-as="' + h(b) + '">' + h(b) + '</button>'; }).join('') + '</div></div>' : '') +
+      // Tee 8 Dec: today's jobs first, then the game
+      var html = (r.user.admin ? '<div class="card soft" style="padding:10px 12px"><div class="note" style="margin-bottom:6px">มุมมองเจ้าของ: ดูสาขา</div><div class="chips">' + r.user.branches.map(function (b) { return '<button class="chip' + (b === r.user.branch ? ' on' : '') + '" data-as="' + h(b) + '">' + h(b) + '</button>'; }).join('') + '</div></div>' : '') +
         (r.readOnly ? '<div class="card soft note" style="padding:10px 14px;margin:0 0 10px">👀 โหมดดูข้อมูลจริง: เห็นข้อมูลสาขาจริงแบบสด ยังกดบันทึกไม่ได้</div>' : '') +
         '<h1>สวัสดี คุณ' + h(r.user.name) + '</h1>' +
         '<p class="sub">สาขา' + h(r.user.branch) + (r.streak ? ' &nbsp;<span class="streak">🔥 นับต่อเนื่อง ' + r.streak + ' วัน</span>' : '') + '</p>' +
-        (g ? '<p class="note" style="margin:0 0 4px">' + msg + '</p>' + gameCards(g) : '') +
+        (g ? '<p class="note" style="margin:0 0 4px">' + msg + '</p>' : '<div class="hero">' + cup(done ? 'cheer' : 'hello', 92) + '<div><div class="bubble">' + msg + '</div></div></div>') +
         '<h2>งานวันนี้</h2>' +
         jobBtn('recv', '📦', 'var(--sky-soft)', 'รับของ', r.receive ? r.receive + ' ใบรอรับ' : r.receiveSoon ? 'กำลังจะมา ' + r.receiveSoon + ' ใบ มาถึงแล้วกดรับได้' : 'วันนี้ไม่มีของเข้า', r.receive || r.receiveSoon ? '' : 'done') +
-        jobBtn('close', '🌙', 'var(--go-soft)', 'ปิดร้าน', done ? 'ส่งแล้ว' + (c.by ? ' โดย ' + h(c.by) : '') : c.open ? 'นับของที่เหลือ และของที่ทิ้ง' : 'เปิดให้ทำตอน ' + c.opensAt + ':00 น.', done ? 'done' : c.open ? '' : 'wait');
+        jobBtn('close', '🌙', 'var(--go-soft)', 'ปิดร้าน', done ? 'ส่งแล้ว' + (c.by ? ' โดย ' + h(c.by) : '') : c.open ? 'นับของที่เหลือ และของที่ทิ้ง' : 'เปิดให้ทำตอน ' + c.opensAt + ':00 น.', done ? 'done' : c.open ? '' : 'wait') +
+        (g ? '<h2>เป้าสาขา</h2>' + gameTop(g, r.day) + gameCards(g) : '');
       if (r.book && r.book.pending && r.book.pending.length) html += bookPending(r.book.pending, r.user.admin);
       if (r.risk) html += riskCard(r.risk, r.user.manager || r.user.admin);
       if (r.card) html += '<h2>ผลเมื่อวาน (ผู้จัดการ)</h2><div class="card soft kpis"><div><b style="color:var(--go)">' + r.card.matched + '</b><span>ตรง</span></div><div><b style="color:var(--amber-dark)">' + r.card.recount + '</b><span>ต้องนับซ้ำ</span></div><div><b style="color:var(--red)">฿' + r.card.loss.toLocaleString() + '</b><span>ขาดจริง</span></div></div>';
@@ -1073,7 +1074,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = '20261208b';
+  var BUILD = '20261208c';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
