@@ -514,10 +514,13 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
     var vs = {}; C.items.forEach(function (it) { if (it.vendor) vs[it.vendor] = (vs[it.vendor] || 0) + 1; });
     var vk = Object.keys(vs).sort(function (a, b) { return vs[b] - vs[a]; });
     var vf = C.vf && vs[C.vf] ? C.vf : '';
+    // walking supplier by supplier: remember which suppliers have been shown, so Next can go to the next one
+    C.seen = C.seen || {}; if (vf) C.seen[vf] = true;
+    var unseen = vf ? vk.filter(function (v) { return !C.seen[v]; }) : [];
     var html = topBar(true, 10, 'ขั้น 1/3') +
       '<div class="hero">' + cup('work', 76) + '<div class="bubble">แตะสินค้าที่ <b>ยังเหลือบนชั้น</b> หรือ <b>มีของทิ้ง</b><br>ที่ไม่แตะ = ขายหมด</div></div>' +
       (C.opening ? '<div class="card soft note" style="padding:10px 14px;margin:0 0 10px">🌟 <b>คืนนี้เริ่มนับใหม่จากศูนย์</b> นับเบเกอรี่ ของแห้ง และแก้ว ทุกรายการที่ยังมีบนชั้น รายการที่ไม่แตะ = 0</div>' : '');
-    if (vk.length > 1) html += '<div class="vfbar"><div class="vft">🚚 <b>นับทีละผู้ส่ง</b> แตะเพื่อกรอง' + (vf ? ' · <span class="vfon">กำลังดู ' + h(vName(vf)) + '</span>' : '') + '</div><div class="vfs" id="vf"><button class="vfb' + (vf ? '' : ' on') + '" data-v="">ทั้งหมด · ' + C.items.length + '</button>' + vk.map(function (v) { return '<button class="vfb' + (vf === v ? ' on' : '') + '" data-v="' + h(v) + '">' + h(vName(v)) + ' · ' + vs[v] + '</button>'; }).join('') + '</div></div>';
+    if (vk.length > 1) html += '<div class="vfbar"><div class="vft">🚚 <b>นับทีละผู้ส่ง</b> แตะเพื่อกรอง' + (vf ? ' · <span class="vfon">กำลังดู ' + h(vName(vf)) + ' (' + (vk.length - unseen.length) + '/' + vk.length + ')</span>' : '') + '</div><div class="vfs" id="vf"><button class="vfb' + (vf ? '' : ' on') + '" data-v="">ทั้งหมด · ' + C.items.length + '</button>' + vk.map(function (v) { return '<button class="vfb' + (vf === v ? ' on' : '') + '" data-v="' + h(v) + '">' + h(vName(v)) + ' · ' + vs[v] + '</button>'; }).join('') + '</div></div>';
     C.items.forEach(function (it) {
       if (vf && it.vendor && it.vendor !== vf && !it.recount) return;
       if (it.cat !== cat && !it.recount) { html += (cat ? '</div>' : '') + '<div class="cat">' + ic(it.cat) + ' ' + h(it.cat) + '</div><div class="chips">'; cat = it.cat; }
@@ -526,8 +529,8 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
     });
     html += '</div>';
     html += '<div class="cat">➕ ไม่เจอสินค้าในรายการ</div><div class="chips"><button class="chip" id="addx">ค้นหาแล้วเพิ่มรายการ</button></div>';
-    var n = picked().length;
-    view(html, '<button class="btn" id="nx">' + (n ? 'ถัดไป · เลือก ' + n + ' รายการ' : 'ขายหมดทุกรายการ') + '</button>');
+    function nxText() { var n = picked().length; return unseen.length ? 'ต่อไป · ผู้ส่ง ' + vName(unseen[0]) + ' →' : (n ? 'ถัดไป · เลือก ' + n + ' รายการ' : 'ขายหมดทุกรายการ'); }
+    view(html, '<button class="btn" id="nx">' + h(nxText()) + '</button>');
     onBack(home);
     $app.querySelectorAll('.vfb[data-v]').forEach(function (b) { b.onclick = function () { C.vf = b.getAttribute('data-v'); pick(); }; });
     $app.querySelectorAll('.chip[data-s]').forEach(function (b) {
@@ -538,14 +541,14 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
         // update only this chip and the button: re-drawing the whole page jumped back to the top
         b.classList.toggle('on', !!dr.pick[s]);
         b.innerHTML = (dr.pick[s] ? '✓ ' : '') + h(it.name);
-        var n = picked().length;
-        document.getElementById('nx').textContent = n ? 'ถัดไป · เลือก ' + n + ' รายการ' : 'ขายหมดทุกรายการ';
+        document.getElementById('nx').textContent = nxText();
       };
     });
     document.getElementById('addx').onclick = addExtra;
     document.getElementById('nx').onclick = function () {
-      // a filter hides items; unpicked items count as sold out, so show everything once before moving on
-      if (C.vf) { C.vf = ''; pick(); window.scrollTo(0, 0); return toast('ตรวจรายการทุกผู้ส่งอีกครั้ง แล้วกดถัดไป'); }
+      // a filter hides items and unpicked items count as sold out, so step through every supplier before moving on
+      // (the old version jumped back to "all" with a toast, which looked like the app lost the staff's place)
+      if (unseen.length) { C.vf = unseen[0]; pick(); window.scrollTo(0, 0); return; }
       var rc = C.items.filter(function (x) { return x.recount && x.sameUser; });
       if (rc.length && !dr.alone) return sameUser(rc);
       picked().length ? enter(0) : confirmClose();
