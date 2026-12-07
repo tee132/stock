@@ -309,6 +309,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
 
   /* ---------------- home ---------------- */
   function home() {
+    if (S.updateReady) return reloadNow();
     spinner();
     call('home').then(function (r) {
       if (!r.ok) return view('<p class="empty">' + h(r.message) + '</p>');
@@ -814,6 +815,26 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
     else r = { ok: true };
     return new Promise(function (res) { setTimeout(function () { res(JSON.parse(JSON.stringify(r))); }, 250); });
   }
+
+  /* ---------------- stay on the newest version ----------------
+     LINE keeps this page open in the background and can show an old copy for hours after a fix is pushed.
+     version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
+     On first load we reload at once; when the page comes back from the background we wait until
+     the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
+  var BUILD = '20261207b';
+  function reloadNow() {
+    fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
+  }
+  function checkBuild(now) {
+    if (location.protocol !== 'https:') return;
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (v) {
+      if (!v || !v.build || v.build === BUILD) return;
+      try { if (sessionStorage.getItem('reloadedFor') === v.build) return; sessionStorage.setItem('reloadedFor', v.build); } catch (e) {}
+      if (now) reloadNow(); else S.updateReady = true;
+    }).catch(function () {});
+  }
+  checkBuild(true);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') checkBuild(false); });
 
   start();
 })();
