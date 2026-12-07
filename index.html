@@ -622,9 +622,9 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
           if (bal != null) bal += x.i - x.o;
           right = x.i ? '<b style="color:var(--go-dark)">+' + x.i + '</b>' : '<b style="color:var(--red)">-' + x.o + '</b>';
         }
-        return '<div style="display:flex;align-items:center;gap:10px;padding:9px 0' + (i ? ';border-top:1px solid var(--line)' : '') + '"><b style="width:48px;color:var(--mute)">' + dm(x.d) + '</b><div style="flex:1;min-width:0"><div>' + h(x.t) + '</div>' + note + (x.note ? '<div class="note">' + h(x.note) + '</div>' : '') + '</div><div style="white-space:nowrap">' + right + '</div></div>';
+        return '<div style="display:flex;align-items:center;gap:10px;padding:9px 0' + (i ? ';border-top:1px solid var(--line)' : '') + '"><b style="width:48px;color:var(--mute)">' + dm(x.d) + '</b><div style="flex:1;min-width:0"><div>' + h(x.t) + '</div>' + note + (x.last ? '<div class="note" style="color:var(--amber-dark)">⏰ ขายได้ถึง ' + dm(x.last) + '</div>' : '') + (x.note ? '<div class="note">' + h(x.note) + '</div>' : '') + '</div><div style="white-space:nowrap">' + right + '</div></div>';
       }).join('') + '</div>';
-      html += '<p class="note">ควรเหลือ = ยอดนับครั้งก่อน + รับเข้า - ขาย - ของเสีย · ถ้าเกิน ให้เช็กว่ากดรับของครบไหม · ถ้าขาด ให้เช็กของที่ทิ้งแล้วยังไม่ได้ลง · ยอดขายของวันนี้จะเข้าระบบพรุ่งนี้</p>';
+      html += '<p class="note">ควรเหลือ = ยอดนับครั้งก่อน + รับเข้า - ขาย - ของเสีย · ถ้าเกิน ให้เช็กว่ากดรับของครบไหม · ถ้าขาด ให้เช็กของที่ทิ้งแล้วยังไม่ได้ลง · ยอดขายของวันนี้จะเข้าระบบพรุ่งนี้' + (r.life ? ' · วันหมดอายุ = วันรับของ + อายุสินค้า ' + r.life + ' วัน (เฉพาะของที่กดรับในแอป)' : '') + '</p>';
       view(html, '<button class="btn ghost" id="bk">กลับหน้าแรก</button>');
       onBack(home);
       document.getElementById('bk').onclick = home;
@@ -1077,7 +1077,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = '20261208g';
+  var BUILD = '20261208h';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
