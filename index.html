@@ -210,7 +210,13 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
   }
 
   /* ---------------- game (cups vs rival, league, audit) ---------------- */
-  function gameTop(g, day) {
+  function gameStats(g) {
+    var a = g.audit, pass = a && a.score >= 95;
+    return '<div class="gst"><div>' + (g.streak ? '🔥' : '⚡') + ' ' + g.streak + ' <small>ถึงเป้าติด</small></div>' +
+      (g.rank ? '<div>🏆 ' + g.rank + ' <small>จาก ' + g.of + '</small></div>' : g.score != null ? '<div>🏅 ' + g.score + ' <small>คะแนนรวม</small></div>' : '') +
+      (g.kpi ? '<div>⭐ ' + g.stars + '/' + g.kpi.length + ' <small>เป้าที่ผ่าน</small></div>' : a ? '<div>' + (pass ? '⭐' : '🎯') + ' ' + a.score + ' <small>ออดิท</small></div>' : '') + '</div>';
+  }
+  function gameTop(g, day, greet) {
     var m = g.mtd, up = m && (m.b != null ? m.b : m.c) >= 0, won = g.r != null && g.y >= g.r;
     var when = g.d === addDay(day, -1) ? 'เมื่อวาน' : dTh(g.d);
     var a = g.audit, pass = a && a.score >= 95;
@@ -219,10 +225,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
       : '<b style="font-size:18px;color:#8A5A00">เดือนนี้ตาม' + h(m.rl) + 'อีกนิด สู้ต่อ! 💪</b>';
     var daily = g.r == null ? '' : '<div style="font-size:14px;color:var(--mute);margin-top:6px">' + when + ' ' + g.y + ' แก้ว · ' +
       (won ? '<span style="color:var(--go-dark);font-weight:700">ถึงเป้า ' + g.r + ' ✓</span>' : 'เป้า ' + g.r + ' · ขาดอีก ' + (g.r - g.y) + ' แก้ว') + '</div>';
-    return '<div class="gst"><div>' + (g.streak ? '🔥' : '⚡') + ' ' + g.streak + ' <small>ถึงเป้าติด</small></div>' +
-      (g.rank ? '<div>🏆 ' + g.rank + ' <small>จาก ' + g.of + '</small></div>' : g.score != null ? '<div>🏅 ' + g.score + ' <small>คะแนนรวม</small></div>' : '') +
-      (g.kpi ? '<div>⭐ ' + g.stars + '/' + g.kpi.length + ' <small>เป้าที่ผ่าน</small></div>' : a ? '<div>' + (pass ? '⭐' : '🎯') + ' ' + a.score + ' <small>ออดิท</small></div>' : '') + '</div>' +
-      '<div class="hero" style="margin:6px 0 8px">' + cup(up ? 'cheer' : 'hello', 92) + '<div><div class="bubble">' + head +
+    return '<div class="hero" style="margin:4px 0 6px">' + cup(up ? 'cheer' : 'hello', 92) + '<div><div class="bubble">' + (greet || '') + head +
       (m ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + gPct('แก้ว', m.c) + (m.b != null ? gPct('ยอดขาย', m.b) : '') + '</div>' +
         '<div style="font-size:12px;color:var(--mute);margin-top:4px">' + dTh(m.from) + '–' + dTh(m.to) + ' เทียบวันเดียวกัน' + h(m.rl) + '</div>' : '') +
       daily + '</div></div></div>';
@@ -236,7 +239,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
     var html = '';
     if (g.kpi) {
       var KL = { sales: 'ยอดขาย', bpc: 'ยอดต่อแก้ว', sel: 'Selected', bak: 'เบเกอรี่', aud: 'ออดิท', cnt: 'นับสต็อก' };
-      html += '<div class="note" style="font-size:13px;font-weight:700;margin:4px 0 2px">เป้าเดือนนี้ของสาขา</div><div class="gkp">' + g.kpi.map(function (k) {
+      html += '<div class="gkp">' + g.kpi.map(function (k) {
         var col = k.ok ? 'var(--go)' : 'var(--amber)', none = k.v === null;
         var val = none ? (k.k === 'cnt' ? 'เริ่มนับแล้ว' : '-') : k.k === 'sales' ? (k.v >= 0 ? '+' : '') + k.v + '%' : k.k === 'bpc' ? k.v + '% ของเป้า' : k.v + (k.k === 'cnt' ? ' คะแนน' : '%');
         var tgt = k.k === 'sales' ? 'เป้า +' + k.t + '%' : k.k === 'bpc' ? '' : k.k === 'cnt' ? 'เป้า ' + k.t + (k.w != null ? ' · เสีย ' + k.w + '%' : '') : 'เป้า ' + k.t + '%';
@@ -398,16 +401,16 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
       var c = r.close, done = c.done;
       var msg = done ? 'วันนี้เสร็จแล้ว เจอกันพรุ่งนี้!' : r.receive ? 'มีของรอรับ ' + r.receive + ' ใบ เริ่มที่รับของก่อนนะ' : c.open ? 'ได้เวลาปิดร้านแล้ว ทำทีละรายการ ง่ายมาก' : 'ตอนนี้ไม่มีงานค้าง ขายให้สนุก!';
       var g = r.game;
-      // Tee 8 Dec: today's jobs first, then the game
-      var html = (r.user.admin ? '<div class="card soft" style="padding:10px 12px"><div class="note" style="margin-bottom:6px">มุมมองเจ้าของ: ดูสาขา</div><div class="chips">' + r.user.branches.map(function (b) { return '<button class="chip' + (b === r.user.branch ? ' on' : '') + '" data-as="' + h(b) + '">' + h(b) + '</button>'; }).join('') + '</div></div>' : '') +
-        (r.readOnly ? '<div class="card soft note" style="padding:10px 14px;margin:0 0 10px">👀 โหมดดูข้อมูลจริง: เห็นข้อมูลสาขาจริงแบบสด ยังกดบันทึกไม่ได้</div>' : '') +
-        '<h1>สวัสดี คุณ' + h(r.user.name) + '</h1>' +
-        '<p class="sub">สาขา' + h(r.user.branch) + (r.streak ? ' &nbsp;<span class="streak">🔥 นับต่อเนื่อง ' + r.streak + ' วัน</span>' : '') + '</p>' +
-        (g ? '<p class="note" style="margin:0 0 4px">' + msg + '</p>' : '<div class="hero">' + cup(done ? 'cheer' : 'hello', 92) + '<div><div class="bubble">' + msg + '</div></div></div>') +
-        '<h2>งานวันนี้</h2>' +
+      // Tee 8 Dec: cup on top, then today's jobs, then the branch targets
+      var greet = '<div style="font-size:14px;color:var(--mute);margin-bottom:4px">สวัสดี คุณ' + h(r.user.name) + ' · สาขา' + h(r.user.branch) + '</div>';
+      var html = (r.user.admin ? '<div style="display:flex;align-items:center;gap:8px;margin:0 0 6px"><span class="note" style="white-space:nowrap">ดูสาขา</span><select id="asSel" style="flex:1;height:40px;border:2px solid var(--line);border-radius:12px;padding:0 10px;font:inherit;font-size:16px;background:#fff;color:var(--ink)">' + r.user.branches.map(function (b) { return '<option' + (b === r.user.branch ? ' selected' : '') + '>' + h(b) + '</option>'; }).join('') + '</select></div>' : '') +
+        (r.readOnly ? '<div class="card soft note" style="padding:8px 12px;margin:0 0 8px;font-size:13px">👀 โหมดดูข้อมูลจริง ยังกดบันทึกไม่ได้</div>' : '') +
+        (g ? gameTop(g, r.day, greet) : '<h1>สวัสดี คุณ' + h(r.user.name) + '</h1><p class="sub">สาขา' + h(r.user.branch) + '</p><div class="hero">' + cup(done ? 'cheer' : 'hello', 92) + '<div><div class="bubble">' + msg + '</div></div></div>') +
+        '<h2 style="margin-top:14px">งานวันนี้' + (r.streak ? ' <span class="streak" style="font-size:13px;padding:3px 10px;vertical-align:3px">🔥 นับต่อเนื่อง ' + r.streak + ' วัน</span>' : '') + '</h2>' +
+        (g ? '<p class="note" style="margin:-4px 0 2px">' + msg + '</p>' : '') +
         jobBtn('recv', '📦', 'var(--sky-soft)', 'รับของ', r.receive ? r.receive + ' ใบรอรับ' : r.receiveSoon ? 'กำลังจะมา ' + r.receiveSoon + ' ใบ มาถึงแล้วกดรับได้' : 'วันนี้ไม่มีของเข้า', r.receive || r.receiveSoon ? '' : 'done') +
         jobBtn('close', '🌙', 'var(--go-soft)', 'ปิดร้าน', done ? 'ส่งแล้ว' + (c.by ? ' โดย ' + h(c.by) : '') : c.open ? 'นับของที่เหลือ และของที่ทิ้ง' : 'เปิดให้ทำตอน ' + c.opensAt + ':00 น.', done ? 'done' : c.open ? '' : 'wait') +
-        (g ? '<h2>เป้าสาขา</h2>' + gameTop(g, r.day) + gameCards(g) : '');
+        (g ? '<h2>เป้าสาขา</h2>' + gameStats(g) + gameCards(g) : '');
       if (r.book && r.book.pending && r.book.pending.length) html += bookPending(r.book.pending, r.user.admin);
       if (r.risk) html += riskCard(r.risk, r.user.manager || r.user.admin);
       if (r.card) html += '<h2>ผลเมื่อวาน (ผู้จัดการ)</h2><div class="card soft kpis"><div><b style="color:var(--go)">' + r.card.matched + '</b><span>ตรง</span></div><div><b style="color:var(--amber-dark)">' + r.card.recount + '</b><span>ต้องนับซ้ำ</span></div><div><b style="color:var(--red)">฿' + r.card.loss.toLocaleString() + '</b><span>ขาดจริง</span></div></div>';
@@ -438,7 +441,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
         '<button class="tile" data-go="book"><div>📒</div>สมุดสต็อก</button></div>';
       view(html);
       try { if (sessionStorage.getItem('goScore')) { sessionStorage.removeItem('goScore'); var se = document.getElementById('score'); if (se) se.scrollIntoView(); } } catch (e) {}
-      $app.querySelectorAll('[data-as]').forEach(function (b) { b.onclick = function () { store('as', b.getAttribute('data-as')); S.cat = null; home(); }; });
+      var asSel = document.getElementById('asSel'); if (asSel) asSel.onchange = function () { store('as', asSel.value); S.cat = null; home(); };
       $app.querySelectorAll('[data-bk]').forEach(function (b) { b.onclick = function () { bookDecide(b.getAttribute('data-bk'), b.getAttribute('data-ok') === '1', b); }; });
       var rk = document.getElementById('riskAll'); if (rk) rk.onclick = function () { riskList(r.risk, r.user.manager || r.user.admin); };
       $app.querySelectorAll('[data-mv]').forEach(function (b) { b.onclick = function () { moves(b.getAttribute('data-mv')); }; });
@@ -1074,7 +1077,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = '20261208e';
+  var BUILD = '20261208f';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
