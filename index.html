@@ -471,27 +471,26 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
     if (!money) k = { day: k.day, items: k.items.filter(function (x) { return !x.late; }), all: k.items.length,
       pieces: k.items.reduce(function (s, x) { return s + (x.late ? 0 : x.left); }, 0) };
     if (k.items.length) {
-      html += '<h2>' + (money ? 'ของเสี่ยงเสีย 3 วันข้างหน้า' : 'ขายก่อนหมดอายุ ⏰') + '</h2><div class="card soft" style="padding:12px 14px">' +
-        (money ? '<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><b style="font-size:40px;line-height:1;color:var(--red)">฿' + k.baht.toLocaleString() + '</b><span class="note">ที่เราต้องจ่ายเอง</span></div>'
+      html += '<h2>' + 'ของใกล้หมดอายุ ⏰' + '</h2><div class="card soft" style="padding:12px 14px">' +
+        (money ? '<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><b style="font-size:40px;line-height:1;color:var(--amber-dark)">฿' + k.baht.toLocaleString() + '</b><span class="note">ของที่อาจขายไม่ทันใน 3 วันนี้</span></div>'
           : '<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><b style="font-size:40px;line-height:1;color:var(--amber-dark)">' + k.pieces + '</b><span class="note">ชิ้น อาจขายไม่ทันใน 3 วันนี้</span></div>') +
         '<div style="margin-top:6px">' + (money ? k.items.slice().sort(function (a, b) { return b.baht - a.baht; }) : k.items).slice(0, 3).map(function (x, i) { return riskRow(x, k.day, money, i); }).join('') + '</div>' +
-        (money ? '' : '<div style="background:var(--amber-soft);border-radius:12px;padding:10px 12px;font-size:15px;color:#5a4300;margin-top:8px">💡 วางไว้หน้าตู้ และแนะนำคู่กับกาแฟให้ลูกค้า</div>') +
         riskWarn(money, late) + riskAllBtn(k.all || k.items.length) + '</div>';
-    } else if (late.length) html += '<h2>ขายก่อนหมดอายุ ⏰</h2><div class="card soft" style="padding:12px 14px">' + riskWarn(money, late) + riskAllBtn(late.length) + '</div>';
-    if (money && k.waste && k.waste.qty) html += '<h2>ทิ้งไปแล้ว ตั้งแต่ 7 ธ.ค.</h2><div class="card soft" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>' + k.waste.qty + ' ชิ้น · ทุน ฿' + k.waste.cost.toLocaleString() + '</span><span>เราจ่ายเอง <b style="color:var(--red)">฿' + k.waste.paid.toLocaleString() + '</b></span></div></div>';
+    } else if (late.length) html += '<h2>ของใกล้หมดอายุ ⏰</h2><div class="card soft" style="padding:12px 14px">' + riskWarn(money, late) + riskAllBtn(late.length) + '</div>';
+    if (money && k.waste && k.waste.qty) html += '<h2>ทิ้งไปแล้ว ตั้งแต่ 7 ธ.ค.</h2><div class="card soft" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>' + k.waste.qty + ' ชิ้น · ทุน ฿' + k.waste.cost.toLocaleString() + '</span><span>ส่วนที่เคลมไม่ได้ <b style="color:var(--amber-dark)">฿' + k.waste.paid.toLocaleString() + '</b></span></div></div>';
     return html;
   }
   function riskWarn(money, late) {
-    return !money && late.length ? '<div style="background:var(--red-soft);border-radius:12px;padding:10px 12px;font-size:15px;color:var(--red-dark);margin-top:8px">⚠️ ' + late.length + ' รายการเลยวันขายแล้ว แยกออกจากตู้ อย่าขาย</div>' : '';
+    return late.length ? '<div style="background:var(--red-soft);border-radius:12px;padding:10px 12px;font-size:15px;color:var(--red-dark);margin-top:8px">⚠️ ' + late.length + ' รายการเลยวันขายแล้ว</div>' : '';
   }
   function riskAllBtn(n) { return '<button id="riskAll" style="border:0;background:none;color:var(--sky);font:inherit;font-weight:600;font-size:16px;padding:8px 0 2px;cursor:pointer">ดูทั้งหมด ' + n + ' รายการ ›</button>'; }
   function riskList(k, money) {
     var groups = [], last = null;
     k.items.forEach(function (x) { var g = x.late ? 'late' : x.last; if (g !== last) { groups.push({ g: g, x: x, items: [] }); last = g; } groups[groups.length - 1].items.push(x); });
-    var html = topBar(true, null, '') + '<h1>ของเสี่ยงเสีย</h1>' + (money ? '<p class="sub">เราต้องจ่ายเอง ฿' + k.baht.toLocaleString() + ' · ' + k.pieces + ' ชิ้น</p>' : '') +
+    var html = topBar(true, null, '') + '<h1>ของใกล้หมดอายุ</h1>' + (money ? '<p class="sub">มูลค่าที่อาจขายไม่ทัน ฿' + k.baht.toLocaleString() + ' · ' + k.pieces + ' ชิ้น</p>' : '') +
       groups.map(function (gr) {
         var dl = dLabel(gr.x.last, k.day, gr.x.late);
-        return '<div class="cat">' + (gr.g === 'late' ? 'เลยวันขายแล้ว ควรทิ้งหรือคืน' : 'ขายได้ถึง' + (dl[0] === 'วันนี้' || dl[0] === 'พรุ่งนี้' ? dl[0] + ' (' + h(gr.x.last.slice(8) + '/' + gr.x.last.slice(5, 7)) + ')' : ' ' + h(dl[0]))) + '</div><div class="card soft" style="padding:4px 14px">' +
+        return '<div class="cat">' + (gr.g === 'late' ? 'เลยวันขายแล้ว' : 'ขายได้ถึง' + (dl[0] === 'วันนี้' || dl[0] === 'พรุ่งนี้' ? dl[0] + ' (' + h(gr.x.last.slice(8) + '/' + gr.x.last.slice(5, 7)) + ')' : ' ' + h(dl[0]))) + '</div><div class="card soft" style="padding:4px 14px">' +
           gr.items.map(function (x, i) { return riskRow(x, k.day, money, i, true); }).join('') + '</div>';
       }).join('') +
       '<p class="note" style="margin-top:12px">ขายวันละ = ยอดขาย POS เฉลี่ย 7 วันล่าสุด' + (money && k.est ? ' · * ทุนหรือวันรับของเป็นค่าประมาณ' : '') + ' · แตะรายการเพื่อดูความเคลื่อนไหว</p>';
@@ -1074,7 +1073,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = '20261208c';
+  var BUILD = '20261208d';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
