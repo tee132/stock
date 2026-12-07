@@ -253,12 +253,12 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
       var rows = g.top.map(function (x, i) { return { b: x.b, p: x.p, s: x.s, n: i + 1, me: i + 1 === g.rank }; });
       if (g.me) rows.push({ b: g.me.b, p: g.me.p, s: g.me.s, n: 0, gap: true, me: true });
       var NK = g.kpi ? g.kpi.length : 6;
-      html += '<div class="glg"><div class="note" style="font-size:13px;font-weight:700;margin-bottom:2px">ลีกสาขา · คะแนนรวมทุกเป้า</div>' + rows.map(function (x) {
+      html += '<div class="glg"><div class="note" style="font-size:13px;font-weight:700;margin-bottom:2px">ลีกสาขาประจำเดือน 🏆 <span style="font-weight:400">· เริ่มใหม่ทุกวันที่ 1</span></div>' + rows.map(function (x) {
         var me = x.me;
         return (x.gap ? '<div style="text-align:center;color:var(--mute);font-size:12px;line-height:.8">⋯</div>' : '') + '<div class="r' + (me ? ' me' : '') + '"><b>' + (x.n && x.n <= 3 ? ['🥇', '🥈', '🥉'][x.n - 1] : '') + '</b>' + h(x.b) +
           '<span style="color:#F2A900;font-size:12px;letter-spacing:1px">' + new Array(x.s + 1).join('★') + new Array(NK - x.s + 1).join('☆') + '</span><span style="margin-left:8px">' + x.p + '</span></div>';
       }).join('') + '<details style="margin-top:6px;font-size:12px;color:var(--mute);line-height:1.5"><summary style="cursor:pointer;font-weight:700">คะแนนคิดยังไง</summary>' +
-        '• ทำถึงเป้าครบทุกข้อ = 95 คะแนน<br>• ยอดขายสำคัญที่สุด รองลงมาคือออดิท แล้วก็ยอดต่อแก้ว Selected เบเกอรี่ นับสต็อก<br>• ข้อไหนยังไม่ถึงเป้า คะแนนลดตามระยะห่างจากเป้า<br>• ยอดขายโตเกินเป้า ทุก 1% ได้โบนัส +1 (เต็ม 100)</details>' + '</div>';
+        '• ลีกรายเดือน นับตั้งแต่วันที่ 1 ถึงเมื่อวาน เริ่มใหม่ทุกต้นเดือน<br>• ทำถึงเป้าครบทุกข้อ = 95 คะแนน<br>• ยอดขายสำคัญที่สุด รองลงมาคือออดิท แล้วก็ยอดต่อแก้ว Selected เบเกอรี่ นับสต็อก<br>• ข้อไหนยังไม่ถึงเป้า คะแนนลดตามระยะห่างจากเป้า<br>• ยอดขายโตเกินเป้า ทุก 1% ได้โบนัส +1 (เต็ม 100)</details>' + '</div>';
     }
     var a = g.audit;
     if (a) {
@@ -1077,7 +1077,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = '20261208f';
+  var BUILD = '20261208g';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
