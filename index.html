@@ -722,21 +722,54 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
       draw();
     }).catch(net);
   }
+  /* Catalogue items that look like what is being requested: by code, or by a name that contains or closely resembles the typed one. */
+  function dupNorm(s) { return String(s || '').toLowerCase().replace(/(pat|amz|chew|vee|wan|baan|angel|bk)(?![a-z])/g, '').replace(/[\s_().\-]/g, ''); }
+  function dupDice(a, b) {
+    if (a.length < 2 || b.length < 2) return 0;
+    var m = {}, n = 0, i;
+    for (i = 0; i < a.length - 1; i++) { var g = a.substr(i, 2); m[g] = (m[g] || 0) + 1; }
+    for (i = 0; i < b.length - 1; i++) { var g2 = b.substr(i, 2); if (m[g2] > 0) { m[g2]--; n++; } }
+    return 2 * n / (a.length + b.length - 2);
+  }
+  function dupFind(items, name, code) {
+    var q = dupNorm(name), c = String(code || '').replace(/\D/g, ''), out = [];
+    (items || []).forEach(function (it) {
+      var exact = c.length >= 6 && String(it[0]) === c, byCode = c.length >= 4 && String(it[0]).indexOf(c) === 0;
+      var n = dupNorm(it[1]), s = q.length >= 3 ? (n.indexOf(q) >= 0 ? 1 : dupDice(q, n)) : 0;
+      if (exact || byCode || s >= 0.65) out.push({ it: it, exact: exact, s: exact ? 3 : byCode ? 2 : s });
+    });
+    out.sort(function (a, b) { return b.s - a.s; });
+    return out;
+  }
   function product() {
     var st = { name: '', boxCode: '', qty: 1, unit: 'ชิ้น', cat: 'เบเกอรี่', photo: '' }, key = rid('p-');
     function draw() {
       simpleForm('สินค้าที่ยังไม่มีในระบบ', '✨',
         '<div class="field"><label>ชื่อสินค้า</label><input id="nm" value="' + h(st.name) + '"></div>' +
         '<div class="field"><label>หมวด</label><select id="ct">' + ['เบเกอรี่', 'เบเกอรี่แห้ง', 'ทัมเบลอร์และพรีเมียม', 'บรรจุภัณฑ์', 'อื่น ๆ'].map(function (c) { return '<option' + (c === st.cat ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></div>' +
-        '<div class="field"><label>รหัสบนกล่อง (ถ้ามี)</label><input id="bc" value="' + h(st.boxCode) + '"></div>' +
+        '<div class="field"><label>รหัสบนกล่อง หรือรหัสสินค้า (ถ้ามี)</label><input id="bc" inputmode="numeric" value="' + h(st.boxCode) + '"></div>' +
+        '<div id="dup"></div>' +
         stepper('q4', 'มีอยู่ตอนนี้', 'ชิ้น', st.qty) + photoBox(st.photo, 'ถ่ายรูปฉลากสินค้า'), 'ส่งคำขอ',
         function () {
           var keep = function () { st.name = document.getElementById('nm').value; st.cat = document.getElementById('ct').value; st.boxCode = document.getElementById('bc').value; };
           bindStepper('q4', 0, 9999, function (v) { st.qty = v; });
+          // Search the catalogue while typing, so a product that is already in the system is not requested again.
+          var chk = function () {
+            var box = document.getElementById('dup'); if (!box) return [];
+            var hits = dupFind(S.cat && S.cat.items, document.getElementById('nm').value, document.getElementById('bc').value);
+            box.innerHTML = hits.length ? '<div class="card soft" style="padding:10px 14px;border-color:var(--amber);background:var(--amber-soft)"><b>⚠️ มีในระบบแล้ว ไม่ต้องส่งคำขอ</b>' + hits.slice(0, 4).map(function (x) { return '<div style="padding:6px 0;border-top:1px solid #f0dfa8;margin-top:6px">' + ic(x.it[2]) + ' ' + h(x.it[1]) + '<br><small style="color:var(--mute)">รหัส ' + h(x.it[0]) + '</small></div>'; }).join('') + '<div class="note" style="margin-top:8px">ตอนปิดร้าน ถ้าไม่เห็นในรายการ กด <b>ค้นหาแล้วเพิ่มรายการ</b> แล้วพิมพ์รหัสนี้ ถ้าเป็นคนละตัวจริง ๆ ค่อยส่งคำขอ</div></div>' : '';
+            return hits;
+          };
+          document.getElementById('nm').oninput = function () { st.sure = false; chk(); };
+          document.getElementById('bc').oninput = function () { st.sure = false; chk(); };
+          catalog().then(function () { chk(); }).catch(function () {});
           document.getElementById('photo').onclick = function () { keep(); takePhoto(function (u) { st.photo = u; draw(); }); };
           document.getElementById('ok').onclick = function () {
             keep();
             if (st.name.trim().length < 2) return toast('ใส่ชื่อสินค้าก่อน', true);
+            var hits = chk();
+            if (hits.some(function (x) { return x.exact; })) return toast('รหัสนี้มีในระบบแล้ว ไม่ต้องส่งคำขอ', true);
+            if (hits.length && !st.sure) { st.sure = true; window.scrollTo(0, 0); return toast('มีสินค้าชื่อคล้ายกันในระบบแล้ว ถ้าเป็นคนละตัว กดส่งคำขออีกครั้ง', true); }
             if (!st.photo) return toast('ถ่ายรูปฉลากก่อน', true);
             var b = this; b.disabled = true;
             call('product.create', st, key).then(function (x) { b.disabled = false; if (!x.ok) return toast(x.message, true); full('green', 'cheer', 'ส่งคำขอแล้ว', 'เพิ่มในระบบแล้วจะนับและรับของได้', 'กลับหน้าแรก', home); }).catch(function (e) { b.disabled = false; net(e); });
