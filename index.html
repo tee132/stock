@@ -69,7 +69,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
 .badge.amber{background:var(--amber);color:#fff}
 .badge.red{background:var(--red);color:#fff}
 .badge.go{background:var(--go);color:#fff}
-.vfbar{position:sticky;top:0;z-index:4;background:#FFF6DC;border:2px solid #E8B93A;border-radius:14px;padding:10px 12px;margin:4px 0 12px;box-shadow:0 4px 12px rgba(0,0,0,.08)}.vft{font-size:15px;margin-bottom:8px;color:#5a4300}.vfon{color:#B4442A;font-weight:700}.vfs{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}.vfb{flex:0 0 auto;font:inherit;font-size:15px;font-weight:600;padding:10px 14px;border-radius:999px;border:2px solid #E8B93A;background:#fff;color:#5a4300;cursor:pointer;white-space:nowrap}.vfb.on{background:#2F7A3A;border-color:#2F7A3A;color:#fff}
+.vfbar{position:sticky;top:0;z-index:4;background:#FFF6DC;border:2px solid #E8B93A;border-radius:14px;padding:10px 12px;margin:4px 0 12px;box-shadow:0 4px 12px rgba(0,0,0,.08)}.vft{font-size:15px;margin-bottom:8px;color:#5a4300}.vfon{color:#B4442A;font-weight:700}.vfs{display:flex;flex-wrap:wrap;gap:6px}.vfb{flex:0 0 auto;font:inherit;font-size:15px;font-weight:600;padding:8px 12px;border-radius:999px;border:2px solid #E8B93A;background:#fff;color:#5a4300;cursor:pointer;white-space:nowrap}.vfb.on{background:#2F7A3A;border-color:#2F7A3A;color:#fff}
 .cat{font-size:14px;font-weight:700;color:var(--mute);margin:18px 0 8px;text-transform:uppercase;letter-spacing:.5px}
 .item{text-align:center;padding:8px 0}
 .item .pic{width:120px;height:120px;border-radius:28px;background:var(--card);display:grid;place-items:center;font-size:64px;margin:12px auto}
@@ -821,7 +821,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = '20261207b';
+  var BUILD = '20261207c';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
