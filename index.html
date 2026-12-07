@@ -126,6 +126,23 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
 .isdemo #app{padding-top:30px}
 .demo{position:fixed;top:0;left:0;right:0;background:var(--sky);color:#fff;font-size:12px;text-align:center;padding:2px;z-index:40}
 .note{font-size:15px;color:var(--mute);line-height:1.5}
+.gst{display:flex;gap:6px;margin:2px 0 4px}
+.gst div{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;font-weight:800;font-size:17px;border-radius:12px;padding:6px 4px;background:var(--card)}
+.gst small{font-size:11px;font-weight:600;color:var(--mute)}
+.gvs{display:flex;align-items:flex-end;gap:10px;margin-top:6px}
+.gvs div{text-align:center}.gvs b{font-size:26px;display:block;line-height:1.1}.gvs span{font-size:12px;color:var(--mute)}
+.gms{border:2px solid var(--line);border-bottom-width:5px;border-radius:18px;padding:12px 14px;margin:10px 0}
+.gwk{display:flex;justify-content:space-between;margin-top:6px}
+.gwk div{width:38px;text-align:center;font-size:11px;color:var(--mute);font-weight:600}
+.gwk i{display:grid;place-items:center;width:34px;height:34px;margin:0 auto 3px;border-radius:50%;font-style:normal;font-size:16px;font-weight:800;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.gwk .w{background:var(--go)}.gwk .l{background:#E5E8EC;color:#9AA4B0}.gwk .n{background:#fff;border:3px dashed var(--amber);color:var(--amber);box-shadow:none}
+.glg{border-radius:18px;background:var(--card);padding:10px 12px;margin:10px 0}
+.glg .r{display:flex;align-items:center;gap:8px;padding:5px 4px;font-size:15px}
+.glg .r.me{background:var(--sky-soft);border-radius:10px;font-weight:700}
+.glg .r b{width:24px;text-align:center}.glg .r span{margin-left:auto;font-weight:700}
+.gau{display:flex;align-items:center;gap:12px;border:2px solid var(--line);border-radius:18px;padding:12px;margin:10px 0}
+.gring{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto}
+.gring b{width:50px;height:50px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:14px;font-weight:800}
 </style>
 </head>
 <body>
@@ -190,6 +207,48 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
       '<circle cx="42" cy="73" r="5" fill="#FFB3B3" opacity=".8"/><circle cx="80" cy="73" r="5" fill="#FFB3B3" opacity=".8"/>' +
       eyes + mouth + '</svg>';
   }
+
+  /* ---------------- game (cups vs rival, league, audit) ---------------- */
+  function gameTop(g, day) {
+    var won = g.r != null && g.y > g.r, p = g.r ? Math.round((g.y - g.r) / g.r * 100) : 0;
+    var when = g.d === addDay(day, -1) ? 'เมื่อวาน' : dTh(g.d);
+    var a = g.audit, pass = a && a.score >= 95;
+    var head = g.r == null ? '<b style="font-size:18px">' + when + ' ขายได้ ' + g.y + ' แก้ว</b>'
+      : won ? '<b style="font-size:18px;color:var(--go-dark)">' + when + (when === 'เมื่อวาน' ? '' : ' ') + 'ชนะ' + g.rl + '! +' + p + '%</b>'
+      : '<b style="font-size:18px;color:#8A5A00">เกือบแล้ว! อีก ' + (g.r - g.y + 1) + ' แก้วก็ชนะ' + h(g.rl) + '</b><br><span style="font-size:15px">วันนี้ลุยใหม่ 💪</span>';
+    return '<div class="gst"><div>' + (g.streak ? '🔥' : '⚡') + ' ' + g.streak + ' <small>ชนะติด</small></div>' +
+      (g.rank ? '<div>🏆 ' + g.rank + ' <small>จาก ' + g.of + '</small></div>' : '') +
+      (a ? '<div>' + (pass ? '⭐' : '🎯') + ' ' + a.score + ' <small>ออดิท</small></div>' : '') + '</div>' +
+      '<div class="hero" style="margin:6px 0 8px">' + cup(won ? 'cheer' : 'hello', 92) + '<div><div class="bubble">' + head +
+      (g.r != null ? '<div class="gvs"><div><b>' + g.y + '</b><span>เรา</span></div><div style="padding-bottom:14px;color:var(--mute);font-weight:700">vs</div><div><b style="color:var(--mute)">' + g.r + '</b><span>' + h(g.rl) + '</span></div></div>' : '') +
+      '</div></div></div>';
+  }
+  function gameCards(g) {
+    var days = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+    var html = '';
+    if (g.target) html += '<div class="gms"><div class="note" style="font-size:13px;font-weight:700">ภารกิจวันนี้</div><div style="font-size:19px;font-weight:800;margin:2px 0 4px">ขายให้ถึง ' + g.target + ' แก้ว ⚔️</div>' +
+      '<div class="gwk">' + g.week.map(function (x) { var wd = days[new Date(x.d + 'T00:00:00Z').getUTCDay()]; return '<div><i class="' + (x.w ? 'w' : 'l') + '">' + (x.w ? '✓' : x.w === false ? '·' : '') + '</i>' + wd + '</div>'; }).join('') + '<div><i class="n">?</i>วันนี้</div></div>' +
+      '<div class="note" style="font-size:12px;margin-top:6px">ชนะ' + h(g.rl) + ' = ขึ้นสีเขียว · ผลขึ้นพรุ่งนี้หลังยอดขายเข้า</div></div>';
+    if (g.rank) {
+      var rows = g.top.map(function (x, i) { return { b: x.b, p: x.p, n: i + 1 }; });
+      if (g.me) rows.push({ b: g.me.b, p: g.me.p, n: g.rank, gap: true });
+      html += '<div class="glg"><div class="note" style="font-size:13px;font-weight:700;margin-bottom:2px">ลีกสาขา · เทียบคู่แข่งของตัวเอง</div>' + rows.map(function (x) {
+        var me = x.n === g.rank;
+        return (x.gap && x.n > 4 ? '<div style="text-align:center;color:var(--mute);font-size:12px;line-height:.8">⋯</div>' : '') + '<div class="r' + (me ? ' me' : '') + '"><b>' + (x.n <= 3 ? ['🥇', '🥈', '🥉'][x.n - 1] : x.n) + '</b>' + h(x.b) +
+          '<span style="color:' + (x.p >= 0 ? 'var(--go-dark)' : 'var(--mute)') + '">' + (x.p >= 0 ? '+' + x.p + '%' : x.p + '%') + '</span></div>';
+      }).join('') + '</div>';
+    }
+    var a = g.audit;
+    if (a) {
+      var pass = a.score >= 95, col = pass ? 'var(--go)' : 'var(--amber)';
+      html += '<div class="gau"><div class="gring" style="background:conic-gradient(' + col + ' ' + a.score + '%,#E5E8EC 0)"><b>' + a.score + '%</b></div><div>' +
+        '<div style="font-weight:800">ออดิทล่าสุด ' + dTh(a.d) + ' ' + (pass ? 'ผ่านเป้า 95% ✓' : 'อีกนิด! ขาดอีก ' + (Math.round((95 - a.score) * 10) / 10) + '%') + '</div>' +
+        (a.prev != null ? '<div style="font-size:14px;color:var(--mute)">ครั้งก่อน ' + a.prev + '%' + (a.score > a.prev ? ' ▲ ดีขึ้น' : '') + '</div>' : '') +
+        (a.fix ? '<div style="font-size:14px;margin-top:2px">🎯 แก้ให้ได้: ' + h(a.fix) + '</div>' : '') + '</div></div>';
+    }
+    return html;
+  }
+  function addDay(d, n) { var x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
 
   /* ---------------- confetti ---------------- */
   function confetti() {
@@ -319,12 +378,13 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
       S.home = r; S.me = r.user;
       var c = r.close, done = c.done;
       var msg = done ? 'วันนี้เสร็จแล้ว เจอกันพรุ่งนี้!' : r.receive ? 'มีของรอรับ ' + r.receive + ' ใบ เริ่มที่รับของก่อนนะ' : c.open ? 'ได้เวลาปิดร้านแล้ว ทำทีละรายการ ง่ายมาก' : 'ตอนนี้ไม่มีงานค้าง ขายให้สนุก!';
-      var html =
-        '<div class="hero">' + cup(done ? 'cheer' : 'hello', 92) + '<div><div class="bubble">' + msg + '</div></div></div>' +
+      var g = r.game;
+      var html = (g ? gameTop(g, r.day) : '<div class="hero">' + cup(done ? 'cheer' : 'hello', 92) + '<div><div class="bubble">' + msg + '</div></div></div>') +
         (r.user.admin ? '<div class="card soft" style="padding:10px 12px"><div class="note" style="margin-bottom:6px">มุมมองเจ้าของ: ดูสาขา</div><div class="chips">' + r.user.branches.map(function (b) { return '<button class="chip' + (b === r.user.branch ? ' on' : '') + '" data-as="' + h(b) + '">' + h(b) + '</button>'; }).join('') + '</div></div>' : '') +
         (r.readOnly ? '<div class="card soft note" style="padding:10px 14px;margin:0 0 10px">👀 โหมดดูข้อมูลจริง: เห็นข้อมูลสาขาจริงแบบสด ยังกดบันทึกไม่ได้</div>' : '') +
         '<h1>สวัสดี คุณ' + h(r.user.name) + '</h1>' +
         '<p class="sub">สาขา' + h(r.user.branch) + (r.streak ? ' &nbsp;<span class="streak">🔥 นับต่อเนื่อง ' + r.streak + ' วัน</span>' : '') + '</p>' +
+        (g ? '<p class="note" style="margin:0 0 4px">' + msg + '</p>' + gameCards(g) : '') +
         '<h2>งานวันนี้</h2>' +
         jobBtn('recv', '📦', 'var(--sky-soft)', 'รับของ', r.receive ? r.receive + ' ใบรอรับ' : r.receiveSoon ? 'กำลังจะมา ' + r.receiveSoon + ' ใบ มาถึงแล้วกดรับได้' : 'วันนี้ไม่มีของเข้า', r.receive || r.receiveSoon ? '' : 'done') +
         jobBtn('close', '🌙', 'var(--go-soft)', 'ปิดร้าน', done ? 'ส่งแล้ว' + (c.by ? ' โดย ' + h(c.by) : '') : c.open ? 'นับของที่เหลือ และของที่ทิ้ง' : 'เปิดให้ทำตอน ' + c.opensAt + ':00 น.', done ? 'done' : c.open ? '' : 'wait');
@@ -974,7 +1034,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
     var r;
     if (a === 'me') r = D.reg ? { ok: true, registered: true, user: { name: 'ส้ม', branch: 'หนองกี่', manager: true } } : { ok: true, registered: false, lineName: 'Som', branches: ['หนองกี่', 'ชุมชนหนองกี่'], staff: { 'หนองกี่': [{ id: 'E0040', name: 'ส้ม (สมใจ ใจดี)' }, { id: 'E0041', name: 'น้ำ (น้ำฝน ทองดี)' }], 'ชุมชนหนองกี่': [{ id: 'E0030', name: 'ฟิล์ม (ศุภณัฐ)' }] } };
     else if (a === 'register') { D.reg = true; r = { ok: true, registered: true, user: { name: 'ส้ม', branch: 'หนองกี่', manager: true } }; }
-    else if (a === 'home') r = { ok: true, book: { months: ['2026-12'], canSee: true, pending: D.bookDone ? [] : [{ id: 'bkdemo1', name: 'มิ้นท์', branch: 'หนองกี่', month: '2026-12', reason: 'ยอดไม่ตรง', note: 'ครัวซองนับขาด 3 ชิ้น อยากดูว่ารับเข้าวันไหน', at: 0 }] }, risk: {"day": "2026-12-08", "salesDays": 6, "pieces": 40, "baht": 419, "items": [{"sku": "1005236", "name": "ครอฟเฟิลชูการ์ AMZ", "last": "2026-12-08", "late": true, "got": "2026-12-01", "life": 6, "onHand": 4, "rate": 1.5, "left": 4, "baht": 114, "est": false, "claim": "no"}, {"sku": "1004035", "name": "เค้กแองเจิ้ลมะพร้าว BAAN", "last": "2026-12-08", "late": true, "got": "2026-12-02", "life": 6, "onHand": 5, "rate": 0.2, "left": 5, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1006836", "name": "แซนวิชทูน่า_ANGEL", "last": "2026-12-08", "late": true, "got": "2026-12-04", "life": 4, "onHand": 2, "rate": 1.2, "left": 2, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1006837", "name": "แซนวิชโบโลน่า_ANGEL", "last": "2026-12-08", "late": true, "got": "2026-12-04", "life": 4, "onHand": 2, "rate": 0.3, "left": 2, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1004040", "name": "เครปเย็นฝอยทอง BAAN", "last": "2026-12-08", "late": false, "got": "2026-12-02", "life": 7, "onHand": 6, "rate": 0, "left": 6, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1004045", "name": "เอแคลร์วานิลลา BAAN", "last": "2026-12-08", "late": false, "got": "2026-12-02", "life": 7, "onHand": 5, "rate": 1.2, "left": 4, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1004036", "name": "เค้กแองเจิ้ลฝอยทอง BAAN", "last": "2026-12-08", "late": false, "got": "2026-12-02", "life": 7, "onHand": 3, "rate": 0, "left": 3, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1004039", "name": "เครปเย็นมะพร้าว BAAN", "last": "2026-12-08", "late": false, "got": "2026-12-02", "life": 7, "onHand": 3, "rate": 0.2, "left": 3, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1004038", "name": "เครปเย็นสตรอเบอร์รี่ BAAN", "last": "2026-12-08", "late": false, "got": "2026-12-02", "life": 7, "onHand": 2, "rate": 0.2, "left": 2, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1021580", "name": "แปงสวิส ดับเบิลช็อกโกแลต AMZ", "last": "2026-12-09", "late": false, "got": "2026-12-01", "life": 9, "onHand": 4, "rate": 0.7, "left": 3, "baht": 109, "est": false, "claim": "no"}, {"sku": "1005123", "name": "ครัวซองดับเบิ้ลช็อกโกแลต AMZ", "last": "2026-12-09", "late": false, "got": "2026-12-01", "life": 9, "onHand": 7, "rate": 2, "left": 3, "baht": 96, "est": false, "claim": "no"}, {"sku": "1021581", "name": "แปงสวิส พิซซ่า AMZ", "last": "2026-12-09", "late": false, "got": "2026-12-01", "life": 9, "onHand": 3, "rate": 0.3, "left": 2, "baht": 72, "est": false, "claim": "no"}, {"sku": "1005122", "name": "ครัวซองเนยสด AMZ", "last": "2026-12-09", "late": false, "got": "2026-12-01", "life": 9, "onHand": 7, "rate": 2.8, "left": 1, "baht": 28, "est": false, "claim": "no"}], "est": true, "waste": {"qty": 4, "cost": 179, "paid": 52}}, day: '2026-12-07', user: { name: 'ส้ม', branch: store('as') || 'หนองกี่', manager: true, admin: true, branches: ['โนนดินแดง', 'โนนดินแดง2', 'หนองกี่', 'ชุมชนหนองกี่', 'เฉลิมพระเกียรติ'] }, receive: D.recv.length, close: { open: true, opensAt: 17, done: D.closed, by: D.closed ? 'ส้ม' : '' }, streak: D.closed ? 7 : 6, card: { day: '2026-12-06', matched: 13, recount: 1, loss: 64 }, miss: { day: '2026-12-06', counted: 14, total: 2, items: [{ sku: '1005122', name: 'เอแคลร์วานิลลา BAAN', gap: -3, expected: 8, counted: 5 }, { name: 'ครอฟเฟิลชูการ์ AMZ', gap: 2, expected: 4, counted: 6 }] }, top: { from: '2026-12-01', to: '2026-12-05', items: [{ name: 'แซนวิชไส้ทูน่า VEE', qty: 10, baht: 600 }, { name: 'เปี๊ยะนมสดไข่เค็ม PAT', qty: 13, baht: 520 }, { name: 'เค้กมะพร้าวอ่อน BAAN', qty: 10, baht: 495 }] } };
+    else if (a === 'home') r = { ok: true, game: {"d": "2026-12-06", "y": 397, "r": 413, "rl": "ปีที่แล้ว", "streak": 0, "week": [{"d": "2026-11-30", "w": true}, {"d": "2026-12-01", "w": true}, {"d": "2026-12-02", "w": true}, {"d": "2026-12-03", "w": true}, {"d": "2026-12-04", "w": false}, {"d": "2026-12-05", "w": false}, {"d": "2026-12-06", "w": false}], "target": 253, "rank": 12, "of": 13, "top": [{"b": "ชุมชนหนองกี่", "p": 69}, {"b": "ตลาด ลําปลายมาศ", "p": 50}, {"b": "หนองหงส์", "p": 49}], "me": {"b": "หนองกี่", "p": -4}, "audit": {"d": "2026-11-19", "score": 93.5, "prev": 82.5, "fix": "ชานมร้อนไม่มีวงแหวน ภาพลักษณ์ไม่ได้มาตรฐาน"}}, book: { months: ['2026-12'], canSee: true, pending: D.bookDone ? [] : [{ id: 'bkdemo1', name: 'มิ้นท์', branch: 'หนองกี่', month: '2026-12', reason: 'ยอดไม่ตรง', note: 'ครัวซองนับขาด 3 ชิ้น อยากดูว่ารับเข้าวันไหน', at: 0 }] }, risk: {"day": "2026-12-08", "salesDays": 6, "pieces": 40, "baht": 419, "items": [{"sku": "1005236", "name": "ครอฟเฟิลชูการ์ AMZ", "last": "2026-12-08", "late": true, "got": "2026-12-01", "life": 6, "onHand": 4, "rate": 1.5, "left": 4, "baht": 114, "est": false, "claim": "no"}, {"sku": "1004035", "name": "เค้กแองเจิ้ลมะพร้าว BAAN", "last": "2026-12-08", "late": true, "got": "2026-12-02", "life": 6, "onHand": 5, "rate": 0.2, "left": 5, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1006836", "name": "แซนวิชทูน่า_ANGEL", "last": "2026-12-08", "late": true, "got": "2026-12-04", "life": 4, "onHand": 2, "rate": 1.2, "left": 2, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1006837", "name": "แซนวิชโบโลน่า_ANGEL", "last": "2026-12-08", "late": true, "got": "2026-12-04", "life": 4, "onHand": 2, "rate": 0.3, "left": 2, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1004040", "name": "เครปเย็นฝอยทอง BAAN", "last": "2026-12-08", "late": false, "got": "2026-12-02", "life": 7, "onHand": 6, "rate": 0, "left": 6, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1004045", "name": "เอแคลร์วานิลลา BAAN", "last": "2026-12-08", "late": false, "got": "2026-12-02", "life": 7, "onHand": 5, "rate": 1.2, "left": 4, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1004036", "name": "เค้กแองเจิ้ลฝอยทอง BAAN", "last": "2026-12-08", "late": false, "got": "2026-12-02", "life": 7, "onHand": 3, "rate": 0, "left": 3, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1004039", "name": "เครปเย็นมะพร้าว BAAN", "last": "2026-12-08", "late": false, "got": "2026-12-02", "life": 7, "onHand": 3, "rate": 0.2, "left": 3, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1004038", "name": "เครปเย็นสตรอเบอร์รี่ BAAN", "last": "2026-12-08", "late": false, "got": "2026-12-02", "life": 7, "onHand": 2, "rate": 0.2, "left": 2, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1021580", "name": "แปงสวิส ดับเบิลช็อกโกแลต AMZ", "last": "2026-12-09", "late": false, "got": "2026-12-01", "life": 9, "onHand": 4, "rate": 0.7, "left": 3, "baht": 109, "est": false, "claim": "no"}, {"sku": "1005123", "name": "ครัวซองดับเบิ้ลช็อกโกแลต AMZ", "last": "2026-12-09", "late": false, "got": "2026-12-01", "life": 9, "onHand": 7, "rate": 2, "left": 3, "baht": 96, "est": false, "claim": "no"}, {"sku": "1021581", "name": "แปงสวิส พิซซ่า AMZ", "last": "2026-12-09", "late": false, "got": "2026-12-01", "life": 9, "onHand": 3, "rate": 0.3, "left": 2, "baht": 72, "est": false, "claim": "no"}, {"sku": "1005122", "name": "ครัวซองเนยสด AMZ", "last": "2026-12-09", "late": false, "got": "2026-12-01", "life": 9, "onHand": 7, "rate": 2.8, "left": 1, "baht": 28, "est": false, "claim": "no"}], "est": true, "waste": {"qty": 4, "cost": 179, "paid": 52}}, day: '2026-12-07', user: { name: 'ส้ม', branch: store('as') || 'หนองกี่', manager: true, admin: true, branches: ['โนนดินแดง', 'โนนดินแดง2', 'หนองกี่', 'ชุมชนหนองกี่', 'เฉลิมพระเกียรติ'] }, receive: D.recv.length, close: { open: true, opensAt: 17, done: D.closed, by: D.closed ? 'ส้ม' : '' }, streak: D.closed ? 7 : 6, card: { day: '2026-12-06', matched: 13, recount: 1, loss: 64 }, miss: { day: '2026-12-06', counted: 14, total: 2, items: [{ sku: '1005122', name: 'เอแคลร์วานิลลา BAAN', gap: -3, expected: 8, counted: 5 }, { name: 'ครอฟเฟิลชูการ์ AMZ', gap: 2, expected: 4, counted: 6 }] }, top: { from: '2026-12-01', to: '2026-12-05', items: [{ name: 'แซนวิชไส้ทูน่า VEE', qty: 10, baht: 600 }, { name: 'เปี๊ยะนมสดไข่เค็ม PAT', qty: 13, baht: 520 }, { name: 'เค้กมะพร้าวอ่อน BAAN', qty: 10, baht: 495 }] } };
     else if (a === 'receive.list') r = { ok: true, list: D.recv.slice() };
     else if (a === 'book.confirm') { D.bookDone = true; r = { ok: true }; }
     else if (a === 'book.create') r = { ok: true };
@@ -994,7 +1054,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = '20261207j';
+  var BUILD = '20261207k';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
