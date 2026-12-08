@@ -410,7 +410,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
         (g ? '<p class="note" style="margin:-4px 0 2px">' + msg + '</p>' : '') +
         jobBtn('recv', '📦', 'var(--sky-soft)', 'รับของ', r.receive ? r.receive + ' ใบรอรับ' : r.receiveSoon ? 'กำลังจะมา ' + r.receiveSoon + ' ใบ มาถึงแล้วกดรับได้' : 'วันนี้ไม่มีของเข้า', r.receive || r.receiveSoon ? '' : 'done') +
         jobBtn('close', '🌙', 'var(--go-soft)', 'ปิดร้าน', done ? 'ส่งแล้ว' + (c.by ? ' โดย ' + h(c.by) : '') : c.open ? 'นับของที่เหลือ และของที่ทิ้ง' : 'เปิดให้ทำตอน ' + c.opensAt + ':00 น.', done ? 'done' : c.open ? '' : 'wait') +
-        (r.prodPending ? jobBtn('pq', '✨', 'var(--amber-soft)', 'คำขอสินค้าใหม่', r.prodPending + ' รายการรออนุมัติ', '') : '') +
+        (r.prodPending || r.prodUnnamed ? jobBtn('pq', '✨', 'var(--amber-soft)', 'คำขอสินค้าใหม่', [r.prodPending ? r.prodPending + ' รายการรออนุมัติ' : '', r.prodUnnamed ? r.prodUnnamed + ' รหัสรอชื่อ' : ''].filter(String).join(' · '), '') : '') +
         (g ? '<h2>เป้าสาขา</h2>' + gameStats(g) + gameCards(g) : '');
       if (r.book && r.book.pending && r.book.pending.length) html += bookPending(r.book.pending, r.user.admin);
       if (r.risk) html += riskCard(r.risk, r.user.manager || r.user.admin);
@@ -450,7 +450,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
         b.onclick = function () {
           var g = b.getAttribute('data-go');
           if (b.classList.contains('done') || b.classList.contains('wait')) { tap(b); return; }
-          ({ recv: receiveList, close: closeStart, transfer: transfer, product: product, pq: function () { spinner(); Promise.all([catalog(), call('product.list')]).then(function (x) { if (!x[1].ok) return toast(x[1].message, true); prodQueue(x[1].list); }).catch(net); }, 'return': giveBack, book: bookStart })[g]();
+          ({ recv: receiveList, close: closeStart, transfer: transfer, product: product, pq: function () { spinner(); Promise.all([catalog(), call('product.list')]).then(function (x) { if (!x[1].ok) return toast(x[1].message, true); S.unnamed = x[1].unnamed || []; prodQueue(x[1].list); }).catch(net); }, 'return': giveBack, book: bookStart })[g]();
         };
       });
     }).catch(function (e) { view('<p class="empty">เชื่อมต่อไม่ได้</p><button class="btn ghost" onclick="location.reload()">ลองใหม่</button>'); console.log(e); });
@@ -1057,7 +1057,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
         function () {
           var keep = function () { st.name = document.getElementById('nm').value; st.boxCode = document.getElementById('bc').value; var sp = document.getElementById('sp'); if (sp) st.sup = sp.value; };
           bindStepper('q4', 0, 9999, function (v) { st.qty = v; });
-          var pq = document.getElementById('pq'); if (pq) pq.onclick = function () { prodQueue(mine.list); };
+          var pq = document.getElementById('pq'); if (pq) pq.onclick = function () { S.unnamed = mine.unnamed || []; prodQueue(mine.list); };
           var chk = function () {
             keep();
             var box = document.getElementById('dup'), okb = document.getElementById('ok'), exact = codeHit(st.boxCode);
@@ -1107,7 +1107,16 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
     var g = {}, order = [];
     list.forEach(function (x) { var k = String(x.code || '').replace(/\D/g, '').length >= 6 ? 'c' + x.code : 'n' + dupNorm(x.name); if (!g[k]) { g[k] = []; order.push(k); } g[k].push(x); });
     var items = (S.cat && S.cat.items) || [];
-    var html = topBar(true, null) + '<h1>คำขอสินค้าใหม่</h1><p class="sub">' + list.length + ' คำขอ · ' + order.length + ' สินค้า</p>';
+    var un = S.unnamed || [];
+    var html = topBar(true, null) + '<h1>คำขอสินค้าใหม่</h1><p class="sub">' + list.length + ' คำขอ' + (un.length ? ' · ' + un.length + ' รหัสรอชื่อ' : '') + '</p>';
+    if (un.length) html += '<div class="cat">🏷️ มีรหัสแล้ว แต่ยังไม่มีชื่อ · ' + un.length + '</div><p class="note" style="margin:0 0 8px">รหัสมาจากใบกำกับ แค่ตั้งชื่อ ไม่ต้องสร้างรหัสใหม่</p>' +
+      un.map(function (u, ui) {
+        var ls = u.lines || [];
+        return '<div class="card soft" style="padding:12px 14px"><b style="font-size:17px">' + h(u.sku) + '</b> <span class="badge amber">รอชื่อ</span>' +
+          '<div class="note" style="font-size:13px">' + (ls.length ? ls.slice(0, 3).map(function (l) { return 'ใบกำกับ ' + h(l.inv) + ' · ' + h(l.branch) + ' · ' + l.qty + ' ' + h(l.unit || 'ชิ้น') + (l.price ? ' · ฿' + l.price.toFixed(2) : ''); }).join('<br>') + (ls.length > 3 ? '<br>และอีก ' + (ls.length - 3) + ' สาขา' : '') : 'ใบกำกับ ' + h(u.inv)) + '</div>' +
+          '<button class="btn" style="margin:10px 0 0" data-u="' + ui + '">ตั้งชื่อ</button></div>';
+      }).join('');
+    if (un.length || order.length) html += '<div class="cat">🆕 ยังไม่มีรหัสในระบบ · ' + order.length + '</div><p class="note" style="margin:0 0 8px">รวมกับตัวเดิม หรือเพิ่มรหัสใหม่</p>';
     if (!order.length) html += '<div class="card soft note">ไม่มีคำขอค้าง 🎉</div>';
     html += order.map(function (k, gi) {
       var xs = g[k], x = xs[0], sim = dupFind(items, x.name, x.code).slice(0, 3);
@@ -1125,10 +1134,39 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
       call('product.decide', d, rid('pd-')).then(function (x) {
         if (!x.ok) { toast(x.message, true); return prodQueue(list); }
         toast(msg);
-        var left = list.filter(function (y) { return d.ids.indexOf(y.id) < 0; });
-        S.cat = null; catalog().then(function () { prodQueue(left); });
+        S.cat = null;
+        Promise.all([catalog(), call('product.list')]).then(function (y) { if (!y[1].ok) return product(); S.unnamed = y[1].unnamed || []; prodQueue(y[1].list); }).catch(net);
       }).catch(net);
     };
+    $app.querySelectorAll('[data-u]').forEach(function (b) { b.onclick = function () { nameUnnamed(un[+b.getAttribute('data-u')]); }; });
+    /* name a code that came on an invoice without a name: pick the name a branch asked for, or type one */
+    function nameUnnamed(u) {
+      var brs = (u.lines || []).map(function (l) { return l.branch; });
+      var reqs = list.slice().sort(function (a, b) { return (brs.indexOf(b.branch) >= 0) - (brs.indexOf(a.branch) >= 0); });
+      var guess = function (nm) { return /(\s(AMZ|PAT|VEE|CHEW|WAN|BAAN)|_ANGEL)\s*$/i.test(nm) ? ['เบเกอรี่', 'รายวัน'] : null; };
+      var cats = ['เบเกอรี่', 'เบเกอรี่แห้ง', 'ทัมเบลอร์และพรีเมียม', 'บรรจุภัณฑ์', 'วัตถุดิบ', 'อื่นๆ'], touched = false, pick = -1;
+      view(topBar(true, null) + '<h1>ตั้งชื่อ ' + h(u.sku) + '</h1><p class="sub">' + h((u.lines || []).map(function (l) { return l.branch; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(', ') || ('ใบกำกับ ' + u.inv)) + '</p>' +
+        (reqs.length ? '<small class="note">ชื่อที่สาขาขอมา</small>' + reqs.map(function (r, ri) { return '<button class="chip" style="display:block;width:100%;text-align:left;margin:6px 0" data-q="' + ri + '">' + h(r.name) + ' <small class="note">· ' + h(r.branch) + ' · ' + h(r.by) + '</small></button>'; }).join('') : '') +
+        '<div class="field"><label>ชื่อ (ลงท้ายด้วยผู้ขาย เช่น AMZ, PAT)</label><input id="nm" placeholder="พิมพ์ชื่อเอง"></div>' +
+        '<div class="field"><label>หมวด</label><select id="ct">' + cats.map(function (c) { return '<option' + (c === u.cat ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></div>' +
+        '<div class="field"><label>รอบนับ</label><select id="cy">' + ['รายวัน', 'รายสัปดาห์', 'รายเดือน'].map(function (c) { return '<option' + (c === u.cyc ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></div>' +
+        '<p class="note" id="gs"></p>', '<button class="btn" id="sv">บันทึกชื่อ</button>');
+      onBack(function () { prodQueue(list); });
+      var nm = document.getElementById('nm'), ct = document.getElementById('ct'), cy = document.getElementById('cy'), gs = document.getElementById('gs');
+      var regs = function () { var g2 = guess(nm.value); if (g2 && !touched) { ct.value = g2[0]; cy.value = g2[1]; gs.textContent = 'ระบบเดาจากชื่อ: ลงท้ายชื่อผู้ขายเบเกอรี่ = เบเกอรี่ รายวัน'; } else if (!g2) gs.textContent = ''; };
+      ct.onchange = cy.onchange = function () { touched = true; };
+      nm.oninput = function () { pick = -1; $app.querySelectorAll('[data-q]').forEach(function (q) { q.classList.remove('on'); }); regs(); };
+      $app.querySelectorAll('[data-q]').forEach(function (q) { q.onclick = function () {
+        pick = +q.getAttribute('data-q'); nm.value = reqs[pick].name; regs();
+        $app.querySelectorAll('[data-q]').forEach(function (z) { z.classList.toggle('on', z === q); });
+      }; });
+      document.getElementById('sv').onclick = function () {
+        var name = nm.value.trim();
+        if (name.length < 2) return toast('เลือกหรือพิมพ์ชื่อก่อน', true);
+        var ids2 = pick >= 0 ? list.filter(function (y) { return dupNorm(y.name) === dupNorm(reqs[pick].name); }).map(function (y) { return y.id; }) : [];
+        decide({ ids: ids2, act: 'name', sku: u.sku, name: name, cat: ct.value, cyc: cy.value }, 'ตั้งชื่อ ' + u.sku + ' แล้ว');
+      };
+    }
     $app.querySelectorAll('[data-m]').forEach(function (b) { b.onclick = function () { var p = b.getAttribute('data-m').split('|'); decide({ ids: ids(+p[0]), act: 'merge', sku: p[1] }, 'รวมกับตัวเดิมแล้ว'); }; });
     $app.querySelectorAll('[data-r]').forEach(function (b) { b.onclick = function () { decide({ ids: ids(+b.getAttribute('data-r')), act: 'reject' }, 'บันทึกว่าไม่เพิ่มแล้ว'); }; });
     $app.querySelectorAll('[data-o]').forEach(function (b) { b.onclick = function () {
@@ -1184,8 +1222,8 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
     else if (a === 'close.submit') { D.closed = true; r = { ok: true, streak: 7 }; }
     else if (a === 'moves') r = { ok: true, name: 'เอแคลร์วานิลลา BAAN', from: '2026-12-01', rows: [{ d: '2026-12-04', t: 'นับสต็อก', i: 0, o: 0, c: 6, note: '' }, { d: '2026-12-05', t: 'รับสินค้า', i: 6, o: 0, c: null, note: '' }, { d: '2026-12-05', t: 'ขาย POS', i: 0, o: 4, c: null, note: '' }, { d: '2026-12-05', t: 'นับสต็อก', i: 0, o: 0, c: 5, note: '' }] };
     else if (a === 'catalog') r = { ok: true, branches: ['โนนดินแดง', 'โนนดินแดง2', 'ชุมชนหนองกี่', 'เฉลิมพระเกียรติ'], codes: { '8851234567890': '1005122' }, items: D.items.map(function (x) { return [x.sku, x.name, x.cat]; }).concat([['1007781', 'เค้กใบเตยมะพร้าว PAT', 'เบเกอรี่'], ['1023117', 'เค้กกล้วยหอมคาราเมลบิสกิต PAT', 'เบเกอรี่'], ['1003306', 'มินิแซนวิชปูอัด PAT', 'เบเกอรี่']]) };
-    else if (a === 'product.list') r = { ok: true, admin: true, list: (D.preq = D.preq || [{ id: 'pr1', d: '2026-12-08', branch: 'หนองกี่', name: 'เค้กใบเตย PAT', code: '', qty: 3, photo: '#', by: 'มิ้นท์', st: 'รอเพิ่ม', cat: 'เบเกอรี่' }, { id: 'pr2', d: '2026-12-08', branch: 'โนนดินแดง2', name: 'เค้กใบเตย PAT', code: '', qty: 2, photo: '#', by: 'น้ำ', st: 'รอเพิ่ม', cat: 'เบเกอรี่' }, { id: 'pr3', d: '2026-12-08', branch: 'หนองโบสถ์', name: 'ชุดของขวัญ glitter and breeze', code: '1019060', qty: 1, photo: '#', by: 'นุกนิก', st: 'รอเพิ่ม', cat: 'ทัมเบลอร์และพรีเมียม' }]).slice() };
-    else if (a === 'product.decide') { D.preq = (D.preq || []).filter(function (x) { return d.ids.indexOf(x.id) < 0; }); r = { ok: true, done: d.ids.length }; }
+    else if (a === 'product.list') r = { ok: true, admin: true, list: (D.preq = D.preq || [{ id: 'pr1', d: '2026-12-08', branch: 'หนองกี่', name: 'เค้กใบเตย PAT', code: '', qty: 3, photo: '#', by: 'มิ้นท์', st: 'รอเพิ่ม', cat: 'เบเกอรี่' }, { id: 'pr2', d: '2026-12-08', branch: 'โนนดินแดง2', name: 'เค้กใบเตย PAT', code: '', qty: 2, photo: '#', by: 'น้ำ', st: 'รอเพิ่ม', cat: 'เบเกอรี่' }, { id: 'pr3', d: '2026-12-08', branch: 'หนองโบสถ์', name: 'ชุดของขวัญ glitter and breeze', code: '1019060', qty: 1, photo: '#', by: 'นุกนิก', st: 'รอเพิ่ม', cat: 'ทัมเบลอร์และพรีเมียม' }]).slice(), unnamed: (D.unn = D.unn || [{ sku: '1022981', inv: '0929-12112052', cat: 'วัตถุดิบ', cyc: 'รายเดือน', lines: [{ inv: '0929-12112052', branch: 'นางรอง348', qty: 2, unit: 'PC', price: 31.11 }, { inv: '0929-12112172', branch: 'โนนดินแดง', qty: 2, unit: 'PC', price: 31.11 }, { inv: '0929-12112246', branch: 'โนนดินแดง2', qty: 3, unit: 'PC', price: 31.11 }] }, { sku: '1022991', inv: '0929-12112052', cat: 'วัตถุดิบ', cyc: 'รายเดือน', lines: [{ inv: '0929-12112172', branch: 'โนนดินแดง', qty: 2, unit: 'PC', price: 32 }] }]).slice() };
+    else if (a === 'product.decide') { D.preq = (D.preq || []).filter(function (x) { return d.ids.indexOf(x.id) < 0; }); if (d.act === 'name') D.unn = (D.unn || []).filter(function (x) { return x.sku !== d.sku; }); r = { ok: true, done: d.ids.length }; }
     else if (a === 'product.create') r = d.boxCode === '1005122' ? { ok: false, dup: { sku: '1005122', name: 'ครัวซองเนยสด' }, message: 'มีแล้ว' } : { ok: true };
     else r = { ok: true };
     return new Promise(function (res) { setTimeout(function () { res(JSON.parse(JSON.stringify(r))); }, 250); });
@@ -1196,7 +1234,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = '20261208k';
+  var BUILD = '20261208l';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
