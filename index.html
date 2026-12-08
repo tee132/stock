@@ -1113,7 +1113,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
       un.map(function (u, ui) {
         var ls = u.lines || [];
         return '<div class="card soft" style="padding:12px 14px"><b style="font-size:17px">' + h(u.sku) + '</b> <span class="badge amber">รอชื่อ</span>' +
-          '<div class="note" style="font-size:13px">' + (ls.length ? ls.slice(0, 3).map(function (l) { return 'ใบกำกับ ' + h(l.inv) + ' · ' + h(l.branch) + ' · ' + l.qty + ' ' + h(l.unit || 'ชิ้น') + (l.price ? ' · ฿' + l.price.toFixed(2) : ''); }).join('<br>') + (ls.length > 3 ? '<br>และอีก ' + (ls.length - 3) + ' สาขา' : '') : 'ใบกำกับ ' + h(u.inv)) + '</div>' +
+          '<div class="note" style="font-size:13px">' + (ls.length ? ls.slice(0, 3).map(function (l) { return 'ใบกำกับ ' + h(l.inv) + ' · ' + h(l.branch) + ' · ' + l.qty + ' ' + h(l.unit || 'ชิ้น') + (l.price ? ' · ฿' + l.price.toFixed(2) : ''); }).join('<br>') + (ls.length > 3 ? '<br>และอีก ' + (ls.length - 3) + ' สาขา' : '') : (u.tmp ? 'ชื่อชั่วคราว: ' + h(u.tmp) : 'ยังไม่พบในใบกำกับ')) + '</div>' +
           '<button class="btn" style="margin:10px 0 0" data-u="' + ui + '">ตั้งชื่อ</button></div>';
       }).join('');
     if (un.length || order.length) html += '<div class="cat">🆕 ยังไม่มีรหัสในระบบ · ' + order.length + '</div><p class="note" style="margin:0 0 8px">รวมกับตัวเดิม หรือเพิ่มรหัสใหม่</p>';
@@ -1147,7 +1147,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
       var cats = ['เบเกอรี่', 'เบเกอรี่แห้ง', 'ทัมเบลอร์และพรีเมียม', 'บรรจุภัณฑ์', 'วัตถุดิบ', 'อื่นๆ'], touched = false, pick = -1;
       view(topBar(true, null) + '<h1>ตั้งชื่อ ' + h(u.sku) + '</h1><p class="sub">' + h((u.lines || []).map(function (l) { return l.branch; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(', ') || ('ใบกำกับ ' + u.inv)) + '</p>' +
         (reqs.length ? '<small class="note">ชื่อที่สาขาขอมา</small>' + reqs.map(function (r, ri) { return '<button class="chip" style="display:block;width:100%;text-align:left;margin:6px 0" data-q="' + ri + '">' + h(r.name) + ' <small class="note">· ' + h(r.branch) + ' · ' + h(r.by) + '</small></button>'; }).join('') : '') +
-        '<div class="field"><label>ชื่อ (ลงท้ายด้วยผู้ขาย เช่น AMZ, PAT)</label><input id="nm" placeholder="พิมพ์ชื่อเอง"></div>' +
+        '<div class="field"><label>ชื่อ (ลงท้ายด้วยผู้ขาย เช่น AMZ, PAT)</label><input id="nm" placeholder="พิมพ์ชื่อเอง" value="' + h(u.tmp || '') + '"></div>' +
         '<div class="field"><label>หมวด</label><select id="ct">' + cats.map(function (c) { return '<option' + (c === u.cat ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></div>' +
         '<div class="field"><label>รอบนับ</label><select id="cy">' + ['รายวัน', 'รายสัปดาห์', 'รายเดือน'].map(function (c) { return '<option' + (c === u.cyc ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></div>' +
         '<p class="note" id="gs"></p>', '<button class="btn" id="sv">บันทึกชื่อ</button>');
@@ -1234,7 +1234,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = '20261208l';
+  var BUILD = '20261208m';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
