@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>สต็อกร้าน</title>
+</head>
+<body style="margin:0;font-family:Tahoma,sans-serif;background:#FBFBF8;color:#1C6B36;text-align:center;padding-top:40vh;font-size:18px">
+กำลังเปิดแอป…
+<script>
+// Loads the stall stock app from Apps Script (app.html in Drive). Nothing here is secret.
+var EXEC='https://script.google.com/macros/s/AKfycbynsdeIAiJy4iV-T_8iXmQS3CpryirNdOvsFyE4CHq3Otu85wDuaowHlS2EudJ6H0pV/exec';
+var LIFF_ID='2013002799-EAkjWllS';
+fetch(EXEC+'?liff='+LIFF_ID).then(function(r){if(!r.ok)throw r.status;return r.text()})
+.then(function(h){document.open();document.write(h);document.close()})
+.catch(function(e){document.body.textContent='เปิดแอปไม่ได้ ลองปิดแล้วเปิดใหม่ ('+e+')'});
+</script>
+</body>
+</html>
