@@ -770,6 +770,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
     var C = S.close, dr = C.dr, cat = '';
     // one block per category, also for items added from the catalogue
     C.items.sort(function (a, b) {
+      if (!!a.pin !== !!b.pin) return a.pin ? -1 : 1;
       if (!!a.recount !== !!b.recount) return a.recount ? -1 : 1;
       if (a.cat !== b.cat) return a.cat < b.cat ? -1 : 1;
       return String(a.name).localeCompare(String(b.name), 'th');
@@ -793,9 +794,10 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
       (C.opening ? '<div class="card soft note" style="padding:10px 14px;margin:0 0 10px">🌟 <b>คืนนี้เริ่มนับใหม่จากศูนย์</b> นับเบเกอรี่ ของแห้ง และแก้ว ทุกรายการที่ยังมีบนชั้น รายการที่ไม่แตะ = 0</div>' : '');
     if (vk.length > 1) html += '<div class="vfbar"><div class="vft">🚚 <b>นับทีละผู้ส่ง</b> แตะเพื่อกรอง' + (vf ? ' · <span class="vfon">กำลังดู ' + h(vName(vf)) + ' (' + (vk.length - unseen.length) + '/' + vk.length + ')</span>' : '') + '</div><div class="vfs" id="vf"><button class="vfb' + (vf ? '' : ' on') + '" data-v="">ทั้งหมด · ' + C.items.length + '</button>' + vk.map(function (v) { return '<button class="vfb' + (vf === v ? ' on' : '') + '" data-v="' + h(v) + '">' + h(vName(v)) + ' · ' + vs[v] + '</button>'; }).join('') + '</div></div>';
     C.items.forEach(function (it) {
-      if (vf && it.vendor && it.vendor !== vf && !it.recount) return;
-      if (it.cat !== cat && !it.recount) { html += (cat ? '</div>' : '') + '<div class="cat">' + ic(it.cat) + ' ' + h(it.cat) + '</div><div class="chips">'; cat = it.cat; }
-      else if (!cat && it.recount) { html += '<div class="cat">⚠️ ต้องนับซ้ำ</div><div class="chips">'; cat = '__rc'; }
+      if (vf && it.vendor && it.vendor !== vf && !it.recount && !it.pin) return;
+      if (it.pin) { if (cat !== '__pin') { html += (cat ? '</div>' : '') + '<div class="cat">📌 ขอให้นับคืนนี้ แตะแล้วใส่จำนวนที่มี</div><div class="chips">'; cat = '__pin'; } }
+      else if (it.cat !== cat && !it.recount) { html += (cat ? '</div>' : '') + '<div class="cat">' + ic(it.cat) + ' ' + h(it.cat) + '</div><div class="chips">'; cat = it.cat; }
+      else if ((!cat || cat === '__pin') && it.recount) { html += (cat ? '</div>' : '') + '<div class="cat">⚠️ ต้องนับซ้ำ</div><div class="chips">'; cat = '__rc'; }
       html += '<button class="chip' + (dr.pick[it.sku] ? ' on' : '') + (it.recount ? ' rc' : '') + '" data-s="' + h(it.sku) + '">' + (dr.pick[it.sku] ? '✓ ' : '') + h(it.name) + (it.recount ? '<span class="badge amber">นับซ้ำ</span>' : '') + '</button>';
     });
     html += '</div>';
@@ -1194,7 +1196,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = '20261208i';
+  var BUILD = '20261208j';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
