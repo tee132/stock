@@ -1132,12 +1132,22 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
     var decide = function (d, msg) {
       spinner();
       call('product.decide', d, rid('pd-')).then(function (x) {
+        if (!x.ok && d.act === 'new' && /^รหัสนี้มีแล้ว/.test(x.message || '')) return sameCode(d, String(x.message).replace(/^รหัสนี้มีแล้ว:\s*/, '').replace(/\s*ใช้ .*$/, ''));
         if (!x.ok) { toast(x.message, true); return prodQueue(list); }
         toast(msg);
         S.cat = null;
         Promise.all([catalog(), call('product.list')]).then(function (y) { if (!y[1].ok) return product(); S.unnamed = y[1].unnamed || []; prodQueue(y[1].list); }).catch(net);
       }).catch(net);
     };
+    /* the POS code typed for a "new" item already exists with a real name: it is the same product, so offer to merge in one tap */
+    function sameCode(d, nm) {
+      view(topBar(true, null) + '<h1>รหัส ' + h(d.sku) + ' มีในระบบแล้ว</h1><div class="card soft" style="padding:12px 14px"><b style="font-size:17px">' + h(nm) + '</b><div class="note">' + h(d.sku) + '</div></div>' +
+        '<p class="note">คำขอนี้คือสินค้าตัวเดียวกัน กดรวมได้เลย ระบบจะไม่สร้างรหัสซ้ำ</p>',
+        '<button class="btn" id="mg">รวมกับตัวนี้</button><button class="btn ghost" id="bk2">กลับ</button>');
+      onBack(function () { prodQueue(list); });
+      document.getElementById('bk2').onclick = function () { prodQueue(list); };
+      document.getElementById('mg').onclick = function () { decide({ ids: d.ids, act: 'merge', sku: d.sku }, 'รวมกับ ' + nm + ' แล้ว'); };
+    }
     $app.querySelectorAll('[data-u]').forEach(function (b) { b.onclick = function () { nameUnnamed(un[+b.getAttribute('data-u')]); }; });
     /* name a code that came on an invoice without a name: pick the name a branch asked for, or type one */
     function nameUnnamed(u) {
@@ -1223,6 +1233,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
     else if (a === 'moves') r = { ok: true, name: 'เอแคลร์วานิลลา BAAN', from: '2026-12-01', rows: [{ d: '2026-12-04', t: 'นับสต็อก', i: 0, o: 0, c: 6, note: '' }, { d: '2026-12-05', t: 'รับสินค้า', i: 6, o: 0, c: null, note: '' }, { d: '2026-12-05', t: 'ขาย POS', i: 0, o: 4, c: null, note: '' }, { d: '2026-12-05', t: 'นับสต็อก', i: 0, o: 0, c: 5, note: '' }] };
     else if (a === 'catalog') r = { ok: true, branches: ['โนนดินแดง', 'โนนดินแดง2', 'ชุมชนหนองกี่', 'เฉลิมพระเกียรติ'], codes: { '8851234567890': '1005122' }, items: D.items.map(function (x) { return [x.sku, x.name, x.cat]; }).concat([['1007781', 'เค้กใบเตยมะพร้าว PAT', 'เบเกอรี่'], ['1023117', 'เค้กกล้วยหอมคาราเมลบิสกิต PAT', 'เบเกอรี่'], ['1003306', 'มินิแซนวิชปูอัด PAT', 'เบเกอรี่']]) };
     else if (a === 'product.list') r = { ok: true, admin: true, list: (D.preq = D.preq || [{ id: 'pr1', d: '2026-12-08', branch: 'หนองกี่', name: 'เค้กใบเตย PAT', code: '', qty: 3, photo: '#', by: 'มิ้นท์', st: 'รอเพิ่ม', cat: 'เบเกอรี่' }, { id: 'pr2', d: '2026-12-08', branch: 'โนนดินแดง2', name: 'เค้กใบเตย PAT', code: '', qty: 2, photo: '#', by: 'น้ำ', st: 'รอเพิ่ม', cat: 'เบเกอรี่' }, { id: 'pr3', d: '2026-12-08', branch: 'หนองโบสถ์', name: 'ชุดของขวัญ glitter and breeze', code: '1019060', qty: 1, photo: '#', by: 'นุกนิก', st: 'รอเพิ่ม', cat: 'ทัมเบลอร์และพรีเมียม' }]).slice(), unnamed: (D.unn = D.unn || [{ sku: '1022981', inv: '0929-12112052', cat: 'วัตถุดิบ', cyc: 'รายเดือน', lines: [{ inv: '0929-12112052', branch: 'นางรอง348', qty: 2, unit: 'PC', price: 31.11 }, { inv: '0929-12112172', branch: 'โนนดินแดง', qty: 2, unit: 'PC', price: 31.11 }, { inv: '0929-12112246', branch: 'โนนดินแดง2', qty: 3, unit: 'PC', price: 31.11 }] }, { sku: '1022991', inv: '0929-12112052', cat: 'วัตถุดิบ', cyc: 'รายเดือน', lines: [{ inv: '0929-12112172', branch: 'โนนดินแดง', qty: 2, unit: 'PC', price: 32 }] }]).slice() };
+    else if (a === 'product.decide' && d.act === 'new' && d.sku === '1022309') r = { ok: false, message: 'รหัสนี้มีแล้ว: GIFT SET GLITTER AND BREEZE (4 PC/BOX) ใช้ "รวมกับตัวเดิม" แทน' };
     else if (a === 'product.decide') { D.preq = (D.preq || []).filter(function (x) { return d.ids.indexOf(x.id) < 0; }); if (d.act === 'name') D.unn = (D.unn || []).filter(function (x) { return x.sku !== d.sku; }); r = { ok: true, done: d.ids.length }; }
     else if (a === 'product.create') r = d.boxCode === '1005122' ? { ok: false, dup: { sku: '1005122', name: 'ครัวซองเนยสด' }, message: 'มีแล้ว' } : { ok: true };
     else r = { ok: true };
@@ -1234,7 +1245,7 @@ h2{font-size:20px;font-weight:700;margin:20px 0 10px}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = '20261208m';
+  var BUILD = '20261208n';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
