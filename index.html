@@ -444,7 +444,8 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       if (r.prodPending || r.prodUnnamed) P.today += jobBtn('pq', '✨', 'var(--amber-soft)', 'คำขอสินค้าใหม่', [r.prodPending ? r.prodPending + ' รายการรออนุมัติ' : '', r.prodUnnamed ? r.prodUnnamed + ' รหัสรอชื่อ' : ''].filter(String).join(' · '), '');
       if (g) P.today += gameCards(g, { mission: 1 });
       // สต็อก: one line per topic, tap to open
-      var line = function (icon, title, pill, body, open) { return '<details class="tl"' + (open ? ' open' : '') + '><summary><span>' + icon + '</span><b>' + title + '</b>' + (pill || '') + '</summary><div>' + body + '</div></details>'; };
+      // Tee 10 Dec: no drop-downs in สต็อก, each topic is a full card
+      var line = function (icon, title, pill, body) { return '<h2 style="display:flex;align-items:center;gap:8px">' + icon + ' <span style="flex:1">' + title + '</span>' + (pill || '') + '</h2>' + body; };
       var noH2 = function (x) { return String(x).replace(/<h2[^>]*>[\s\S]*?<\/h2>/g, ''); };
       P.stock = '<h1>สต็อกสาขา</h1>';
       if (r.risk) {
@@ -487,7 +488,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       if (r.book && r.book.pending && r.book.pending.length) P.more += bookPending(r.book.pending, r.user.admin);
       if (r.card) P.more += '<h2>ผลเมื่อวาน (ผู้จัดการ)</h2><div class="card soft kpis"><div><b style="color:var(--go)">' + r.card.matched + '</b><span>ตรง</span></div><div><b style="color:var(--amber-dark)">' + r.card.recount + '</b><span>ต้องนับซ้ำ</span></div><div><b style="color:var(--red)">฿' + r.card.loss.toLocaleString() + '</b><span>ขาดจริง</span></div></div>';
       else if (r.user.manager) P.more += '<h2>ผลเมื่อวาน (ผู้จัดการ)</h2><div class="card soft note">ยังไม่มีผล ระบบจะสรุปให้หลังยอดขาย POS เข้า</div>';
-      var TABS = [['today', '🏠', 'วันนี้'], ['stock', '📦', 'สต็อก'], ['goal', '🏆', 'เป้า'], ['more', '☰', 'อื่นๆ']];
+      var TABS = [['today', '🏠', 'วันนี้'], ['goal', '🏆', 'เป้า'], ['stock', '📦', 'สต็อก'], ['more', '☰', 'อื่นๆ']];
       var cur = S.tab && P[S.tab] != null ? S.tab : 'today';
       try { if (sessionStorage.getItem('goScore')) cur = 'goal'; } catch (e) {}
       var html = TABS.map(function (x) { return '<div class="pane' + (x[0] === cur ? ' on' : '') + '" data-pane="' + x[0] + '">' + P[x[0]] + '</div>'; }).join('') +
@@ -1345,7 +1346,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = '20261210a';
+  var BUILD = '20261210b';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
