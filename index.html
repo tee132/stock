@@ -166,6 +166,19 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
 .gau{display:flex;align-items:center;gap:12px;border:2px solid var(--line);border-radius:18px;padding:12px;margin:10px 0}
 .gring{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto}
 .gring b{width:50px;height:50px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:14px;font-weight:800}
+
+.arow{display:flex;align-items:center;gap:8px;padding:8px 10px;border:2px solid var(--line);border-radius:12px;margin:0 0 6px;background:#fff}
+.arow.k{border-color:var(--go);background:var(--go-soft)}
+.arow .nm{flex:1;min-width:0;font-size:15px;line-height:1.3}
+.arow input{width:66px;height:42px;border:2px solid var(--line);border-radius:10px;text-align:center;font:inherit;font-size:18px;background:#fff;color:var(--ink)}
+.arow input.w{border-style:dashed;width:58px}
+.arow input:disabled{background:#eee}
+.fbar{display:flex;gap:6px;align-items:center;margin:0 0 8px}
+.fbar input{flex:1;min-width:0;height:38px;border:2px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;font-size:15px}
+.tgl{border:2px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;color:var(--ink);white-space:nowrap}
+.tgl.on{border-color:var(--go);background:var(--go-soft);font-weight:700}
+.linkbtn{display:block;background:none;border:0;color:var(--sky,#0369A1);font:inherit;font-size:15px;padding:10px 0;text-decoration:underline}
+.inp{width:100%;box-sizing:border-box;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -378,7 +391,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     call('me').then(function (r) {
       if (!r.ok) return view('<p class="empty">' + h(r.message) + '</p>');
       if (!r.registered) { S.reg = r; return register(); }
-      S.me = r.user; home();
+      S.me = r.user; if (r.user && r.user.auditor) return auditHome(); home();
     }).catch(function (e) { view('<p class="empty">เชื่อมต่อไม่ได้ ลองปิดแล้วเปิดใหม่</p>'); console.log(e); });
   }
 
@@ -441,6 +454,8 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       });
       P.today += jobBtn('close', '🌙', 'var(--go-soft)', 'ปิดร้าน', done ? 'ส่งแล้ว' + (c.by ? ' โดย ' + h(c.by) : '') : c.open ? 'นับของที่เหลือ และของที่ทิ้ง' : 'เปิดให้ทำตอน ' + c.opensAt + ':00 น.', done ? 'done' : c.open ? '' : 'wait');
       if (c.open && !done) badge.today++;
+      var au = r.audit || {};
+      (au.jobs || []).forEach(function (j) { P.today += '<button class="job" data-aud="' + h(j.id) + '" style="border-color:var(--amber)"><div class="ic" style="background:var(--amber-soft)">🔎</div><div><b>' + (j.role === 'witness' ? 'ดูผลตรวจนับ (พยาน)' : 'ยืนยันผลตรวจนับ') + '</b><span>' + h(thDate(j.day)) + ' · ผู้ตรวจ ' + h(j.auditor || '') + '</span></div><div class="go">›</div></button>'; badge.today++; });
       if (r.prodPending || r.prodUnnamed) P.today += jobBtn('pq', '✨', 'var(--amber-soft)', 'คำขอสินค้าใหม่', [r.prodPending ? r.prodPending + ' รายการรออนุมัติ' : '', r.prodUnnamed ? r.prodUnnamed + ' รหัสรอชื่อ' : ''].filter(String).join(' · '), '');
       if (g) P.today += gameCards(g, { mission: 1 });
       // สต็อก: one line per topic, tap to open
@@ -467,6 +482,8 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       if (r.top && r.top.items.length) P.stock += line('🥐', 'เบเกอรี่ขายดี 7 วัน', '', '<div class="card soft" style="padding:6px 14px">' + r.top.items.map(function (x, i) {
         return '<div style="display:flex;align-items:center;gap:10px;padding:9px 0' + (i ? ';border-top:1px solid var(--line,#eee)' : '') + '"><b style="width:22px;text-align:center;color:' + (i < 3 ? 'var(--amber-dark)' : 'var(--mute)') + '">' + (i + 1) + '</b><div style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + h(x.name) + '</div><div style="text-align:right;white-space:nowrap">' + (x.baht != null ? '<b>฿' + x.baht.toLocaleString() + '</b> ' : '') + '<span class="note">' + x.qty + ' ชิ้น</span></div></div>';
       }).join('') + '<div class="note" style="padding:6px 0 8px">ยอดขาย ' + h(r.top.from.slice(8) + '/' + r.top.from.slice(5, 7)) + ' ถึง ' + h(r.top.to.slice(8) + '/' + r.top.to.slice(5, 7)) + '</div></div>');
+      if (au.last) P.stock += line('🔎', 'ผลตรวจนับ (' + h(thDate(au.last.day)) + ')', '<span class="pill ' + (au.last.items.length ? 'am' : 'ok') + '">' + (au.last.items.length ? au.last.items.length + ' รายการไม่ตรง' : 'ตรงหมด') + '</span>',
+        '<div class="card soft" style="padding:6px 14px">' + '<div class="note" style="padding:4px 0">ตรวจ ' + au.last.checked + ' รายการ · ตรง ' + au.last.matched + '</div>' + au.last.items.map(function (x) { return '<div class="row"><div>' + h(x.name) + '</div><b style="color:' + (x.diff < 0 ? 'var(--red)' : 'var(--amber-dark)') + '">' + (x.diff < 0 ? 'ขาด ' : 'เกิน ') + Math.abs(x.diff) + '</b></div>'; }).join('') + '<button class="linkbtn" data-aud="' + h(au.last.id) + '">ดูรายละเอียด</button></div>');
       P.stock += '<div class="tiles" style="margin-top:16px">' +
         '<button class="tile" data-go="transfer"><div>🚚</div>ส่งของไปสาขาอื่น</button>' +
         '<button class="tile" data-go="return"><div>↩️</div>คืนผู้ขาย</button>' +
@@ -485,6 +502,8 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       // อื่นๆ
       if (r.user.admin) P.more += '<div style="display:flex;align-items:center;gap:8px;margin:0 0 6px"><span class="note" style="white-space:nowrap">ดูสาขา</span><select id="asSel" style="flex:1;height:40px;border:2px solid var(--line);border-radius:12px;padding:0 10px;font:inherit;font-size:16px;background:#fff;color:var(--ink)">' + r.user.branches.map(function (b) { return '<option' + (b === r.user.branch ? ' selected' : '') + '>' + h(b) + '</option>'; }).join('') + '</select></div>';
       P.more = '<h1>อื่นๆ</h1>' + P.more + '<div class="card soft" style="padding:10px 14px"><b>คุณ' + h(r.user.name) + '</b><div class="note">สาขา' + h(r.user.branch) + (r.user.manager ? ' · ผู้จัดการ' : '') + '</div></div>';
+      if (au.tickets) P.more += '<button class="job" id="tkt"><div class="ic" style="background:var(--amber-soft)">🎫</div><div><b>ตั๋วผลต่างจากการตรวจ</b><span>' + au.tickets + ' รายการรอตัดสิน</span></div><div class="go">›</div></button>';
+      if (r.user.admin && !r.readOnly) P.more += '<button class="job" id="audGo"><div class="ic" style="background:var(--card)">🔎</div><div><b>ตรวจนับสต็อก (ผู้ตรวจ)</b><span>นับทุกรายการก่อนเที่ยง</span></div><div class="go">›</div></button>';
       if (r.book && r.book.pending && r.book.pending.length) P.more += bookPending(r.book.pending, r.user.admin);
       if (r.card) P.more += '<h2>ผลเมื่อวาน (ผู้จัดการ)</h2><div class="card soft kpis"><div><b style="color:var(--go)">' + r.card.matched + '</b><span>ตรง</span></div><div><b style="color:var(--amber-dark)">' + r.card.recount + '</b><span>ต้องนับซ้ำ</span></div><div><b style="color:var(--red)">฿' + r.card.loss.toLocaleString() + '</b><span>ขาดจริง</span></div></div>';
       else if (r.user.manager) P.more += '<h2>ผลเมื่อวาน (ผู้จัดการ)</h2><div class="card soft note">ยังไม่มีผล ระบบจะสรุปให้หลังยอดขาย POS เข้า</div>';
@@ -505,6 +524,9 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       });
       $app.querySelectorAll('[data-tip]').forEach(function (b) { b.onclick = function () { var x = r.tips[+b.getAttribute('data-tip')]; transfer({ to: x.to, sku: x.sku, name: x.name, qty: x.qty, tip: 1 }); }; });
       try { if (sessionStorage.getItem('goScore')) { sessionStorage.removeItem('goScore'); var se = document.getElementById('score'); if (se) se.scrollIntoView(); } } catch (e) {}
+      $app.querySelectorAll('[data-aud]').forEach(function (b) { b.onclick = function () { auditResultView(b.getAttribute('data-aud')); }; });
+      var tkt = document.getElementById('tkt'); if (tkt) tkt.onclick = ticketList;
+      var ag = document.getElementById('audGo'); if (ag) ag.onclick = auditHome;
       var asSel = document.getElementById('asSel'); if (asSel) asSel.onchange = function () { store('as', asSel.value); S.cat = null; home(); };
       $app.querySelectorAll('[data-bk]').forEach(function (b) { b.onclick = function () { bookDecide(b.getAttribute('data-bk'), b.getAttribute('data-ok') === '1', b); }; });
       var rk = document.getElementById('riskAll'); if (rk) rk.onclick = function () { riskList(r.risk, r.user.manager || r.user.admin); };
@@ -1300,6 +1322,270 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     }; });
   }
 
+
+  /* ---------------- audit (Tee 10 Dec): auditor count, branch witness + manager, tickets ---------------- */
+  // Process: count blind -> lock -> POS sold today for items that differ -> joint recount -> result with finding + photo.
+  function audBack() { if (S.me && S.me.auditor) auditHome(); else home(); }
+  function audN(v) { return v === '' || v == null ? '' : String(v); }
+  function auditHome() {
+    spinner();
+    call('audit.home').then(function (r) {
+      if (!r.ok) return view('<p class="empty">' + h(r.message) + '</p>');
+      S.audHome = r;
+      var html = (S.me && S.me.auditor ? '' : topBar(true)) + '<h1>ตรวจนับสต็อก</h1><p class="sub">คุณ' + h(r.user.name) + ' · เริ่มตรวจได้ ' + r.opensAt + ':00–' + r.closesAt + ':00 น.</p>';
+      if (r.open) html += '<button class="job" id="resume" style="border-color:var(--go)"><div class="ic" style="background:var(--go-soft)">🔎</div><div><b>ตรวจต่อ</b><span>มีการตรวจที่ยังไม่เสร็จ</span></div><div class="go">›</div></button><button class="linkbtn" id="cancelAud">ยกเลิกการตรวจนี้</button>';
+      if (r.tickets) html += '<button class="job" id="tk"><div class="ic" style="background:var(--amber-soft)">🎫</div><div><b>ตั๋วผลต่างจากการตรวจ</b><span>' + r.tickets + ' รายการรอตัดสิน</span></div><div class="go">›</div></button>';
+      html += '<h2>เลือกสาขา</h2>' + r.branches.map(function (b) {
+        var f = [b.last ? 'ตรวจล่าสุด ' + h(thDate(b.last)) + ' (' + b.days + ' วัน)' + (b.pct != null ? ' · ตรง ' + b.pct + '%' : '') : 'ยังไม่เคยตรวจ', b.score != null ? 'คะแนนนับล่าสุด ' + b.score : ''].filter(String).join(' · ');
+        return '<button class="job" data-b="' + h(b.b) + '"' + (r.canStart && !r.open ? '' : ' style="opacity:.6"') + '><div class="ic" style="background:' + (b.score != null && b.score < 75 ? 'var(--amber-soft)' : 'var(--card)') + '">🏪</div><div><b>' + h(b.b) + '</b><span>' + f + '</span></div><div class="go">›</div></button>';
+      }).join('');
+      if (r.recent.length) html += '<h2>การตรวจล่าสุด</h2><div class="card soft" style="padding:4px 14px">' + r.recent.map(function (a, i) {
+        var st = a.status === 'ใช้ยอดแล้ว' ? '<span class="pill ok">' + h(a.mgrDecision || 'ใช้ยอดแล้ว') + '</span>' : a.status === 'รอสาขา' ? '<span class="pill am">รอสาขา</span>' : '<span class="pill">' + h(a.status) + '</span>';
+        return '<div class="row"' + (i ? '' : ' style="border-top:0"') + '><div>' + h(a.branch) + ' · ' + h(thDate(a.day)) + '<div class="note">' + (a.checked ? 'ตรวจ ' + a.checked + ' ตรง ' + a.matched : 'ยังตรวจไม่เสร็จ') + (a.mgrNote ? ' · ผจก.: ' + h(a.mgrNote) : '') + '</div></div>' + st + '</div>';
+      }).join('') + '</div>';
+      view(html);
+      onBack(home);
+      var rs = document.getElementById('resume'); if (rs) rs.onclick = function () { auditOpen(r.open); };
+      var cx = document.getElementById('cancelAud'); if (cx) cx.onclick = function () { if (cx.dataset.sure) { call('audit.cancel', { id: r.open }, rid('ax')).then(function (x) { if (!x.ok) return toast(x.message, true); auditHome(); }).catch(net); } else { cx.dataset.sure = 1; cx.textContent = 'แตะอีกครั้งเพื่อยืนยันยกเลิก'; } };
+      var tk = document.getElementById('tk'); if (tk) tk.onclick = ticketList;
+      $app.querySelectorAll('[data-b]').forEach(function (x) {
+        x.onclick = function () {
+          if (r.open) return toast('ตรวจที่ค้างอยู่ให้เสร็จก่อน', true);
+          if (!r.canStart) return toast('เริ่มตรวจได้ ' + r.opensAt + ':00–' + r.closesAt + ':00 น.', true);
+          auditStart(x.getAttribute('data-b'));
+        };
+      });
+    }).catch(net);
+  }
+  function auditStart(b) {
+    view(topBar(true) + '<h1>เริ่มตรวจ ' + h(b) + '</h1><div class="card soft"><b>ก่อนเริ่ม</b><div class="note" style="margin-top:6px;line-height:1.6">1. ให้สาขากดรับของที่มาถึงแล้วในแอปให้ครบ<br>2. ขอดูทุกที่ที่เก็บของ และของที่แยกไว้ (รอทิ้ง รอคืน)<br>3. นับเองทุกรายการ พนักงานขายตามปกติ<br>4. ระหว่างนับจะไม่เห็นยอดในระบบจนกว่าจะล็อก</div></div>',
+      '<button class="btn" id="go">เริ่มนับ</button>');
+    onBack(auditHome);
+    document.getElementById('go').onclick = function () {
+      var bt = this; bt.disabled = true;
+      call('audit.start', { branch: b }, rid('as')).then(function (x) { if (!x.ok) { bt.disabled = false; return toast(x.message, true); } auditOpen(x.id); }).catch(function (e) { bt.disabled = false; net(e); });
+    };
+  }
+  function auditOpen(id) {
+    spinner();
+    call('audit.get', { id: id }).then(function (x) { if (!x.ok) return toast(x.message, true); auditRoute(x.audit); }).catch(net);
+  }
+  function auditRoute(A) {
+    S.aud = A;
+    for (var r = 1; r <= 2; r++) {
+      var st = A.step['r' + r] || 'count';
+      if (!A.items.some(function (x) { return x.round === r; }) && st === 'count') { if (r === 1) continue; }
+      if (st === 'count') return audCount(r);
+      if (st === 'sold') return audSold(r);
+      if (st === 'recount') return audRecount(r);
+    }
+    audResult();
+  }
+  function audDraft() { var k = 'aud_' + S.aud.id; var d = store(k) || { g: {}, b: {}, s: {}, g2: {}, b2: {}, s2: {}, seen: {}, ph: {}, extra: [] }; d.k = k; return d; }
+  function audSave(d) { var c = Object.assign({}, d); delete c.ph; store(d.k, c); } // photos stay in memory only (phone storage is small)
+  var AUD_RN = { 1: 'รอบ 1 · เบเกอรี่สด', 2: 'รอบ 2 · รายการอื่นทั้งหมด' };
+  function audCount(r) {
+    var A = S.aud, dr = audDraft(), f = S.audF || 'all', q = '';
+    var items = A.items.filter(function (x) { return x.round === r; }).concat((dr.extra || []).filter(function (x) { return x.round === r; }));
+    function done(x) { return dr.g[x.sku] !== undefined && dr.g[x.sku] !== ''; }
+    function draw() {
+      var n = items.filter(done).length, list = items.filter(function (x) { return (f === 'all' || !done(x)) && (!q || x.name.indexOf(q) >= 0 || x.sku.indexOf(q) >= 0); });
+      var cat = '', rows = list.map(function (x) {
+        var hd = x.cat !== cat ? '<div class="note" style="margin:10px 0 4px;font-weight:700">' + ic(x.cat) + ' ' + h(x.cat) + '</div>' : ''; cat = x.cat;
+        return hd + '<div class="arow' + (done(x) ? ' k' : '') + '"><div class="nm">' + h(x.name) + '</div><input data-g="' + h(x.sku) + '" type="number" inputmode="numeric" min="0" placeholder="ขายได้" value="' + h(audN(dr.g[x.sku])) + '"><input data-w="' + h(x.sku) + '" class="w" type="number" inputmode="numeric" min="0" placeholder="เสีย" value="' + h(audN(dr.b[x.sku])) + '"></div>';
+      }).join('');
+      view(topBar(true, 10 + 80 * n / Math.max(1, items.length), n + '/' + items.length) + '<h1>' + AUD_RN[r] + '</h1><p class="sub">' + h(A.branch) + ' · นับเองทุกรายการ ช่องแรก = ขายได้ ช่องสอง = ขายไม่ได้ (เว้นว่าง = 0)</p>' +
+        '<div class="fbar"><button class="vfb' + (f === 'all' ? ' on' : '') + '" data-f="all">ทั้งหมด</button><button class="vfb' + (f === 'left' ? ' on' : '') + '" data-f="left">ยังไม่นับ ' + (items.length - n) + '</button><input id="q" placeholder="🔍 ค้นหา" value="' + h(q) + '"></div>' +
+        (rows || '<div class="card soft note">นับครบแล้ว</div>') + '<button class="linkbtn" id="add">+ เจอสินค้าที่ไม่อยู่ในรายการ</button>',
+        '<button class="btn" id="lock"' + (n === items.length && items.length ? '' : ' disabled') + '>ล็อกรอบนี้ (' + n + '/' + items.length + ')</button>');
+      onBack(auditHome);
+      $app.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { f = S.audF = b.getAttribute('data-f'); draw(); }; });
+      var qi = document.getElementById('q'); qi.oninput = function () { q = qi.value.trim(); var p = qi.selectionStart; draw(); var n2 = document.getElementById('q'); n2.focus(); n2.setSelectionRange(p, p); };
+      $app.querySelectorAll('[data-g],[data-w]').forEach(function (inp) {
+        inp.onfocus = function () { inp.select(); };
+        inp.onchange = function () {
+          var s = inp.getAttribute('data-g') || inp.getAttribute('data-w'), v = inp.value === '' ? '' : Math.max(0, Math.min(9999, Math.round(Number(inp.value) || 0)));
+          (inp.hasAttribute('data-g') ? dr.g : dr.b)[s] = v; audSave(dr);
+          var row = inp.parentNode; row.classList.toggle('k', dr.g[s] !== undefined && dr.g[s] !== '');
+          var c = items.filter(done).length, lk = document.getElementById('lock'); lk.disabled = c !== items.length; lk.textContent = 'ล็อกรอบนี้ (' + c + '/' + items.length + ')';
+        };
+      });
+      document.getElementById('add').onclick = function () {
+        view(topBar(true) + '<h1>เพิ่มสินค้า</h1><div id="pp"></div>'); onBack(draw);
+        catalog().then(function (c) {
+          document.getElementById('pp').innerHTML = '<input id="pq" class="inp" placeholder="ชื่อหรือรหัส"><div id="pr"></div>';
+          var pq = document.getElementById('pq'); pq.focus();
+          pq.oninput = function () {
+            var t = pq.value.trim(), hit = t.length < 2 ? [] : c.items.filter(function (x) { return (x[1].indexOf(t) >= 0 || x[0].indexOf(t) >= 0) && !A.items.concat(dr.extra).some(function (y) { return y.sku === x[0]; }); }).slice(0, 12);
+            document.getElementById('pr').innerHTML = '<div class="chips" style="margin-top:10px">' + hit.map(function (x) { return '<button class="chip" data-a="' + h(x[0]) + '">' + h(x[1]) + '</button>'; }).join('') + '</div>';
+            $app.querySelectorAll('[data-a]').forEach(function (b) { b.onclick = function () { var x = c.items.filter(function (y) { return y[0] === b.getAttribute('data-a'); })[0]; dr.extra.push({ sku: x[0], name: x[1], cat: x[2], round: r }); audSave(dr); items.push(dr.extra[dr.extra.length - 1]); draw(); }; });
+          };
+        }).catch(net);
+      };
+      document.getElementById('lock').onclick = function () {
+        var bt = this;
+        if (!bt.dataset.sure) { bt.dataset.sure = 1; bt.textContent = 'แตะอีกครั้ง: ล็อกแล้วแก้ตัวเลขไม่ได้'; bt.classList.add('amber'); return; }
+        bt.disabled = true; bt.textContent = 'กำลังล็อก...';
+        var body = items.map(function (x) { return { sku: x.sku, good: dr.g[x.sku], bad: dr.b[x.sku] === '' || dr.b[x.sku] == null ? 0 : dr.b[x.sku] }; });
+        call('audit.lock', { id: A.id, round: r, items: body }, rid('al')).then(function (x) { if (!x.ok) { bt.disabled = false; bt.textContent = 'ล็อกรอบนี้'; return toast(x.message, true); } S.audF = 'all'; auditRoute(x.audit); }).catch(function (e) { bt.disabled = false; net(e); });
+      };
+    }
+    draw();
+  }
+  function audSold(r) {
+    var A = S.aud, dr = audDraft(), list = A.items.filter(function (x) { return x.round === r && x.state === 'sold'; });
+    function ok() { return list.every(function (x) { var v = dr.s[x.sku]; return v === 'none' || v === 'nopos' || (v !== undefined && v !== ''); }); }
+    function typed() { return list.some(function (x) { var v = dr.s[x.sku]; return v !== 'none' && v !== 'nopos' && v !== undefined && v !== ''; }); }
+    function draw() {
+      view(topBar(true, 50, AUD_RN[r].split(' · ')[0]) + '<h1>ขายแล้ววันนี้</h1><p class="sub">' + list.length + ' รายการนับไม่ตรงกับระบบ ดูยอดขายตั้งแต่เปิดร้านถึงตอนนี้จาก POS แล้วใส่ทีละตัว</p>' +
+        list.map(function (x) {
+          var v = dr.s[x.sku], none = v === 'none', nop = v === 'nopos';
+          return '<div class="arow' + (v !== undefined && v !== '' ? ' k' : '') + '"><div class="nm">' + h(x.name) + '</div>' + (nop ? '<span class="pill">รอ POS พรุ่งนี้</span>' : '<input data-s="' + h(x.sku) + '" type="number" inputmode="numeric" min="0" placeholder="ชิ้น" value="' + (none ? '' : h(audN(v))) + '"' + (none ? ' disabled' : '') + '>') +
+            '<button class="tgl' + (none ? ' on' : '') + '" data-n="' + h(x.sku) + '">ไม่ได้ขาย</button></div>';
+        }).join('') +
+        '<button class="linkbtn" id="nopos">ดู POS ไม่ได้ (ระบบคิดจาก POS พรุ่งนี้แทน)</button>' + (typed() ? photoBox(dr.posPhoto, 'ถ่ายรูปหน้าจอ POS (รูปเดียว)') : ''),
+        '<button class="btn" id="nx"' + (ok() && (!typed() || dr.posPhoto) ? '' : ' disabled') + '>ถัดไป</button>');
+      onBack(auditHome);
+      $app.querySelectorAll('[data-s]').forEach(function (inp) { inp.onchange = function () { dr.s[inp.getAttribute('data-s')] = inp.value === '' ? '' : Math.max(0, Math.round(Number(inp.value) || 0)); audSave(dr); draw(); }; });
+      $app.querySelectorAll('[data-n]').forEach(function (b) { b.onclick = function () { var s = b.getAttribute('data-n'); dr.s[s] = dr.s[s] === 'none' ? '' : 'none'; audSave(dr); draw(); }; });
+      document.getElementById('nopos').onclick = function () { list.forEach(function (x) { var v = dr.s[x.sku]; if (v === undefined || v === '') dr.s[x.sku] = 'nopos'; }); audSave(dr); draw(); };
+      var p = document.getElementById('photo'); if (p) p.onclick = function () { takePhoto(function (u) { dr.posPhoto = u; draw(); }); };
+      document.getElementById('nx').onclick = function () {
+        var bt = this; bt.disabled = true;
+        var sold = {}; list.forEach(function (x) { sold[x.sku] = dr.s[x.sku]; });
+        call('audit.sold', { id: A.id, round: r, sold: sold, photo: typed() ? dr.posPhoto : '' }, rid('ap')).then(function (x) { if (!x.ok) { bt.disabled = false; return toast(x.message, true); } auditRoute(x.audit); }).catch(function (e) { bt.disabled = false; net(e); });
+      };
+    }
+    draw();
+  }
+  function audRecount(r) {
+    var A = S.aud, dr = audDraft(), list = A.items.filter(function (x) { return x.round === r && x.state === 'recount'; });
+    dr.w = dr.w || A.witnessEmp || '';
+    function ok() { return dr.w && list.every(function (x) { return dr.g2[x.sku] !== undefined && dr.g2[x.sku] !== ''; }); }
+    function draw() {
+      view(topBar(true, 70, AUD_RN[r].split(' · ')[0]) + '<h1>นับซ้ำกับพนักงาน</h1><p class="sub">' + list.length + ' รายการยังไม่ตรง นับใหม่ด้วยกันกับพนักงาน 1 คน และดูยอดขายใน POS อีกครั้ง ผลนับรอบนี้ใช้เป็นผลสุดท้าย</p>' +
+        '<div class="field"><label>พนักงานที่นับด้วยกัน</label><select id="wit" class="inp"><option value="">เลือกชื่อ</option>' + A.staff.map(function (s) { return '<option value="' + h(s.id) + '"' + (s.id === dr.w ? ' selected' : '') + '>' + h(s.name) + '</option>'; }).join('') + '</select></div>' +
+        list.map(function (x) {
+          return '<div class="card" style="padding:10px 12px"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + h(x.name) + '</b><span class="pill am">ไม่ตรง</span></div>' +
+            '<div class="arow" style="border:0;padding:6px 0 0"><div class="nm note">นับใหม่</div><input data-g2="' + h(x.sku) + '" type="number" inputmode="numeric" placeholder="ขายได้" value="' + h(audN(dr.g2[x.sku])) + '"><input data-b2="' + h(x.sku) + '" class="w" type="number" inputmode="numeric" placeholder="เสีย" value="' + h(audN(dr.b2[x.sku])) + '"></div>' +
+            '<div class="arow" style="border:0;padding:6px 0 0"><div class="nm note">ขายแล้ววันนี้ (แก้ได้)</div><input data-s2="' + h(x.sku) + '" type="number" inputmode="numeric" value="' + h(audN(dr.s2[x.sku] !== undefined ? dr.s2[x.sku] : x.mode === 'ไม่ได้ขาย' ? 0 : x.sold)) + '"></div></div>';
+        }).join(''),
+        '<button class="btn" id="nx"' + (ok() ? '' : ' disabled') + '>ยืนยันผลนับซ้ำ</button>');
+      onBack(auditHome);
+      var wsel = document.getElementById('wit'); wsel.onchange = function () { dr.w = wsel.value; audSave(dr); draw(); };
+      $app.querySelectorAll('[data-g2],[data-b2],[data-s2]').forEach(function (inp) {
+        inp.onchange = function () {
+          var k = inp.hasAttribute('data-g2') ? 'g2' : inp.hasAttribute('data-b2') ? 'b2' : 's2', s = inp.getAttribute('data-' + k);
+          dr[k][s] = inp.value === '' ? '' : Math.max(0, Math.round(Number(inp.value) || 0)); audSave(dr);
+          document.getElementById('nx').disabled = !ok();
+        };
+      });
+      document.getElementById('nx').onclick = function () {
+        var bt = this; bt.disabled = true;
+        var body = list.map(function (x) { return { sku: x.sku, good: dr.g2[x.sku], bad: dr.b2[x.sku] || 0, sold: dr.s2[x.sku] }; });
+        call('audit.recount', { id: A.id, round: r, witness: dr.w, items: body }, rid('ar')).then(function (x) { if (!x.ok) { bt.disabled = false; return toast(x.message, true); } auditRoute(x.audit); }).catch(function (e) { bt.disabled = false; net(e); });
+      };
+    }
+    draw();
+  }
+  function audResult() {
+    var A = S.aud, dr = audDraft(), all = A.items;
+    var diff = all.filter(function (x) { return x.diff; }), bad = all.filter(function (x) { return !x.diff && x.bad > 0; }), wait = all.filter(function (x) { return x.state === 'wait'; });
+    var need = diff.concat(bad), match = all.filter(function (x) { return x.diff === 0; }).length;
+    dr.ph = S.audPh = S.audPh && S.audPh.id === A.id ? S.audPh : { id: A.id };
+    dr.w = dr.w || A.witnessEmp || '';
+    function ok() { return dr.w && need.every(function (x) { return (x.photo || dr.ph[x.sku]) && (!x.diff || x.seen || dr.seen[x.sku]); }); }
+    function draw() {
+      view(topBar(true, 90, 'ผล') + '<h1>ผลตรวจ ' + h(A.branch) + '</h1>' +
+        '<div class="card soft kpis"><div><b>' + all.length + '</b><span>ตรวจ</span></div><div><b style="color:var(--go)">' + match + '</b><span>ตรง</span></div><div><b style="color:var(--amber-dark)">' + diff.length + '</b><span>ไม่ตรง</span></div></div>' +
+        (need.length ? '<p class="note">ทุกรายการที่ไม่ตรงหรือมีของขายไม่ได้: เลือกสิ่งที่เห็น และถ่ายรูป</p>' : '') +
+        need.map(function (x) {
+          var sn = dr.seen[x.sku] || x.seen;
+          return '<div class="card" style="padding:10px 12px"><b>' + h(x.name) + '</b>' +
+            (x.diff ? '<div class="kpis" style="margin:8px 0"><div><b>' + x.should + '</b><span>ควรมี</span></div><div><b>' + x.phys + '</b><span>นับได้</span></div><div><b style="color:' + (x.diff < 0 ? 'var(--red)' : 'var(--amber-dark)') + '">' + (x.diff < 0 ? 'ขาด ' : 'เกิน ') + Math.abs(x.diff) + '</b><span>' + (x.staff !== '' && x.staff != null ? 'พนง.นับเมื่อคืน ' + x.staff : '&nbsp;') + '</span></div></div>' +
+              '<div class="chips">' + A.seenList.map(function (s) { return '<button class="tgl' + (sn === s ? ' on' : '') + '" data-se="' + h(x.sku) + '" data-v="' + h(s) + '">' + h(s) + '</button>'; }).join('') + '</div>' : '<div class="note">ขายไม่ได้ ' + x.bad + ' ชิ้น (บันทึกเป็นของเสีย)</div>') +
+            '<button class="tgl' + (x.photo || dr.ph[x.sku] ? ' on' : '') + '" data-ph="' + h(x.sku) + '" style="margin-top:8px">📷 ' + (x.photo || dr.ph[x.sku] ? 'ถ่ายแล้ว ✓' : 'ถ่ายรูป') + '</button></div>';
+        }).join('') +
+        (wait.length ? '<div class="card soft note">⏳ รอ POS พรุ่งนี้ ' + wait.length + ' รายการ: ' + wait.map(function (x) { return h(x.name); }).join(' · ') + '</div>' : '') +
+        (A.witnessEmp ? '<p class="note">พนักงานที่ร่วมดู: ' + h(A.witness) + '</p>' : '<div class="field"><label>พนักงานที่ร่วมดูผล</label><select id="wit" class="inp"><option value="">เลือกชื่อ</option>' + A.staff.map(function (s) { return '<option value="' + h(s.id) + '"' + (s.id === dr.w ? ' selected' : '') + '>' + h(s.name) + '</option>'; }).join('') + '</select></div>') +
+        '<p class="note">ส่งแล้ว พนักงานกดว่าเห็นแล้วในโทรศัพท์ตัวเอง ผู้จัดการยอมรับหรือโต้แย้งในแอป ถ้าไม่ตอบใน 24 ชม. ระบบใช้ผลตรวจ</p>',
+        '<button class="btn" id="send"' + (ok() ? '' : ' disabled') + '>ส่งผลให้สาขา</button>');
+      onBack(auditHome);
+      var wi = document.getElementById('wit'); if (wi) wi.onchange = function () { dr.w = wi.value; audSave(dr); draw(); };
+      $app.querySelectorAll('[data-se]').forEach(function (b) { b.onclick = function () { dr.seen[b.getAttribute('data-se')] = b.getAttribute('data-v'); audSave(dr); draw(); }; });
+      $app.querySelectorAll('[data-ph]').forEach(function (b) { b.onclick = function () { var s = b.getAttribute('data-ph'); takePhoto(function (u) { dr.ph[s] = u; draw(); }); }; });
+      document.getElementById('send').onclick = function () {
+        var bt = this; bt.disabled = true; bt.textContent = 'กำลังส่ง...';
+        var fnd = {}; need.forEach(function (x) { fnd[x.sku] = { seen: dr.seen[x.sku] || '', photo: dr.ph[x.sku] || '' }; });
+        call('audit.finish', { id: A.id, witness: dr.w, findings: fnd }, rid('af')).then(function (x) {
+          if (!x.ok) { bt.disabled = false; bt.textContent = 'ส่งผลให้สาขา'; return toast(x.message, true); }
+          store(dr.k, null); S.audPh = null;
+          full('green', 'cheer', 'ส่งผลตรวจแล้ว', 'ตรวจ ' + x.checked + ' · ตรง ' + x.matched + (x.diff.length ? ' · ไม่ตรง ' + x.diff.length : ''), 'เสร็จแล้ว', audBack);
+        }).catch(function (e) { bt.disabled = false; bt.textContent = 'ส่งผลให้สาขา'; net(e); });
+      };
+    }
+    draw();
+  }
+  /* branch side: witness and manager (facts only) */
+  function auditResultView(id) {
+    spinner();
+    call('audit.result', { id: id }).then(function (x) {
+      if (!x.ok) return toast(x.message, true);
+      var R = x.result, notes = {};
+      function draw() {
+        view(topBar(true) + '<h1>ผลตรวจนับ ' + h(thDate(R.day)) + '</h1><p class="sub">ผู้ตรวจ ' + h(R.auditor) + (R.witness ? ' · นับซ้ำกับ ' + h(R.witness) : '') + '</p>' +
+          '<div class="card soft kpis"><div><b>' + R.checked + '</b><span>ตรวจ</span></div><div><b style="color:var(--go)">' + R.matched + '</b><span>ตรง</span></div><div><b style="color:var(--amber-dark)">' + R.items.length + '</b><span>ไม่ตรง</span></div></div>' +
+          R.items.map(function (i) {
+            return '<div class="card" style="padding:10px 12px"><b>' + h(i.name) + '</b><div class="kpis" style="margin:8px 0"><div><b>' + i.should + '</b><span>ควรมี</span></div><div><b>' + i.phys + '</b><span>นับได้</span></div><div><b style="color:' + (i.diff < 0 ? 'var(--red)' : 'var(--amber-dark)') + '">' + (i.diff < 0 ? 'ขาด ' : 'เกิน ') + Math.abs(i.diff) + '</b><span>' + (i.baht != null ? '฿' + Math.abs(i.baht).toLocaleString() : '&nbsp;') + '</span></div></div>' +
+              '<div class="note">ผู้ตรวจเห็น: ' + h(i.seen || '-') + (i.photo ? ' · <a href="' + h(i.photo) + '" target="_blank">ดูรูป</a>' : '') + (i.note ? '<br>สาขาอธิบาย: ' + h(i.note) : '') + '</div>' +
+              (R.canWitness ? '<input class="inp" data-nt="' + h(i.sku) + '" placeholder="อธิบายสั้นๆ (ไม่บังคับ)" style="margin-top:6px">' : '') + '</div>';
+          }).join('') +
+          (R.wait ? '<div class="card soft note">⏳ อีก ' + R.wait + ' รายการ ระบบคิดจาก POS พรุ่งนี้</div>' : '') +
+          (R.mgrDecision ? '<div class="card soft note">ผู้จัดการ: ' + h(R.mgrDecision) + (R.mgrNote ? ' · ' + h(R.mgrNote) : '') + '</div>' : '') +
+          (R.canDecide ? '<textarea id="mn" class="inp" rows="2" placeholder="หมายเหตุ (ต้องใส่ถ้าโต้แย้ง)"></textarea><p class="note">ยอดต้นวันนี้จะใช้ตามผลตรวจ ถ้าไม่ตอบภายใน 24 ชม. ระบบใช้ผลตรวจเอง</p>' : ''),
+          R.canWitness ? '<button class="btn" id="wit">เห็นผลตรวจแล้ว</button>' : R.canDecide ? '<button class="btn" id="acc">ยอมรับผลตรวจ</button><button class="btn ghost" id="dis">โต้แย้ง</button>' : '');
+        onBack(home);
+        $app.querySelectorAll('[data-nt]').forEach(function (t) { t.onchange = function () { notes[t.getAttribute('data-nt')] = t.value; }; });
+        var w = document.getElementById('wit'); if (w) w.onclick = function () { w.disabled = true; call('audit.witness', { id: R.id, notes: notes }, rid('aw')).then(function (y) { if (!y.ok) { w.disabled = false; return toast(y.message, true); } toast('บันทึกแล้ว ขอบคุณ'); home(); }).catch(function (e) { w.disabled = false; net(e); }); };
+        function dec(act) {
+          var note = (document.getElementById('mn') || {}).value || '';
+          if (act === 'dispute' && !note.trim()) return toast('เขียนเหตุผลที่โต้แย้ง', true);
+          call('audit.decide', { id: R.id, act: act, note: note }, rid('ad')).then(function (y) { if (!y.ok) return toast(y.message, true); toast(act === 'dispute' ? 'ส่งโต้แย้งแล้ว' : 'ยอมรับแล้ว'); home(); }).catch(net);
+        }
+        var a = document.getElementById('acc'); if (a) a.onclick = function () { a.disabled = true; dec('accept'); };
+        var d = document.getElementById('dis'); if (d) d.onclick = function () { dec('dispute'); };
+      }
+      draw();
+    }).catch(net);
+  }
+  /* tickets: สัมพันธ์ / เล็ก decide each audit difference */
+  function ticketList() {
+    spinner();
+    call('ticket.list').then(function (x) {
+      if (!x.ok) return toast(x.message, true);
+      var pick = {};
+      view(topBar(true) + '<h1>ตั๋วผลต่างจากการตรวจ</h1>' + (x.groups.length ? '' : '<div class="card soft note">ไม่มีตั๋วค้าง</div>') + x.groups.map(function (g, gi) {
+        var sum = g.items.reduce(function (s, i) { return s + (i.baht || 0); }, 0);
+        return '<div class="card"><b>' + h(g.branch) + ' · ' + h(thDate(g.day)) + '</b><div class="note">ผู้ตรวจ ' + h(g.auditor || '-') + ' · พยาน ' + h(g.witness || '-') + ' · ผจก. ' + h(g.mgrDecision || 'ยังไม่ตอบ') + (g.mgrNote ? ' "' + h(g.mgrNote) + '"' : '') + '</div>' +
+          g.items.map(function (i) {
+            return '<div class="row"><div>' + h(i.name) + '<div class="note">ต้นวัน ' + i.beg + ' → ' + i.newBeg + ' · พนง.นับ ' + (i.staff === '' ? '-' : i.staff) + ' · ผู้ตรวจ ' + i.phys + (i.mode === 'ขาย' || i.mode === 'คิดจาก POS' ? ' · ขายก่อนตรวจ ' + i.sold : '') + '<br>' + h(i.seen || '') + (i.note ? ' · สาขา: ' + h(i.note) : '') + (i.posCheck ? ' · ' + h(i.posCheck) : '') + (i.photo ? ' · <a href="' + h(i.photo) + '" target="_blank">รูป</a>' : '') + '</div></div><div class="q" style="color:' + (i.diff < 0 ? 'var(--red)' : 'var(--amber-dark)') + '">' + (i.diff > 0 ? '+' : '') + i.diff + '<div class="note">' + ((i.baht || 0) < 0 ? '-' : '') + '฿' + Math.abs(i.baht || 0).toLocaleString() + '</div></div></div>';
+          }).join('') + '<div class="note" style="margin:6px 0">รวม ฿' + sum.toLocaleString() + '</div>' +
+          '<div class="chips">' + x.outcomes.map(function (o) { return '<button class="tgl" data-g="' + gi + '" data-o="' + h(o) + '">' + h(o) + '</button>'; }).join('') + '</div>' +
+          '<input class="inp" id="tn' + gi + '" placeholder="หมายเหตุ" style="margin-top:8px"><button class="btn" data-close="' + gi + '" style="margin-top:8px;height:46px;font-size:17px">ปิดตั๋วใบนี้</button></div>';
+      }).join(''));
+      onBack(audBack);
+      $app.querySelectorAll('[data-o]').forEach(function (b) { b.onclick = function () { var gi = b.getAttribute('data-g'); pick[gi] = b.getAttribute('data-o'); $app.querySelectorAll('[data-g="' + gi + '"]').forEach(function (y) { y.classList.toggle('on', y === b); }); }; });
+      $app.querySelectorAll('[data-close]').forEach(function (b) {
+        b.onclick = function () {
+          var gi = b.getAttribute('data-close'), g = x.groups[gi];
+          if (!pick[gi]) return toast('เลือกผลก่อน', true);
+          b.disabled = true;
+          call('ticket.close', { id: g.id, outcome: pick[gi], note: document.getElementById('tn' + gi).value }, rid('tc')).then(function (y) { if (!y.ok) { b.disabled = false; return toast(y.message, true); } toast('ปิดแล้ว ' + y.closed + ' รายการ'); ticketList(); }).catch(function (e) { b.disabled = false; net(e); });
+        };
+      });
+    }).catch(net);
+  }
+
   /* ---------------- demo data (no LINE, nothing saved) ---------------- */
   var D = {
     reg: false, closed: false, recv: [
@@ -1317,11 +1603,34 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       { sku: '1018001', name: 'แก้วเก็บความเย็น 20 oz', cat: 'ทัมเบลอร์และพรีเมียม', recount: false, daily: false, tag: 'hot' },
       { sku: '1018002', name: 'แก้วสแตนเลส ลายใบไม้', cat: 'ทัมเบลอร์และพรีเมียม', recount: false, daily: false, tag: 'slow' }]
   };
+  function demoAudLine(l) {
+    var phys = l.recounted ? l.good2 + l.bad2 : (l.good1 || 0) + (l.bad1 || 0), sold = l.sold || 0, should = l.base - sold;
+    if (l.good1 === undefined) return { state: 'count' };
+    if (!l.mode) return phys === l.base ? { state: 'ok', should: l.base, phys: phys, diff: 0 } : { state: 'sold' };
+    if (l.mode === 'รอPOS') return { state: 'wait', should: null, phys: phys, diff: 0 };
+    if (l.recounted) return { state: 'final', should: should, phys: phys, diff: phys - should };
+    return phys === should ? { state: 'ok', should: should, phys: phys, diff: 0 } : { state: 'recount', should: should, phys: phys, diff: phys - should };
+  }
+  function demoAudView() {
+    var A = D.aud;
+    return { id: A.id, branch: A.branch, day: A.day, status: A.status, step: A.step, witnessEmp: A.witnessEmp, witness: A.witness, seenList: ['หมดอายุหรือเสียบนชั้น', 'นับกล่องแทนชิ้น', 'เจออีกที่หนึ่ง', 'หาไม่เจอ', 'อื่นๆ'],
+      staff: [{ id: 'E0040', name: 'ส้ม' }, { id: 'E0041', name: 'น้ำ' }],
+      items: A.lines.map(function (l) {
+        var st = A.step['r' + l.round] || 'count', c = demoAudLine(l), o = { sku: l.sku, name: l.name, cat: l.cat, round: l.round };
+        if (st === 'count') return o;
+        o.state = c.state; o.sold = l.sold; o.mode = l.mode;
+        if (st !== 'done') return o;
+        o.should = c.should; o.phys = c.phys; o.diff = c.diff; o.staff = l.round === 1 ? 12 : ''; o.bad = l.recounted ? l.bad2 : l.bad1;
+        return o;
+      }) };
+  }
+  function demoAudHome() { return { jobs: D.audDecided ? [] : [{ id: 'adone', role: 'manager', day: '2026-12-10', auditor: 'ก้อย' }], last: { id: 'adone', day: '2026-12-10', checked: 212, matched: 207, items: [{ name: 'ครัวซองเนยสด AMZ', diff: -1 }, { name: 'เอแคลร์วานิลลา BAAN', diff: 2 }] }, tickets: D.tkDone ? 0 : 2 }; }
   function demoCall(a, d) {
     var r;
-    if (a === 'me') r = D.reg ? { ok: true, registered: true, user: { name: 'ส้ม', branch: 'หนองกี่', manager: true } } : { ok: true, registered: false, lineName: 'Som', branches: ['หนองกี่', 'ชุมชนหนองกี่'], staff: { 'หนองกี่': [{ id: 'E0040', name: 'ส้ม (สมใจ ใจดี)' }, { id: 'E0041', name: 'น้ำ (น้ำฝน ทองดี)' }], 'ชุมชนหนองกี่': [{ id: 'E0030', name: 'ฟิล์ม (ศุภณัฐ)' }] } };
+    if (a === 'me' && /aud=1/.test(location.search)) r = { ok: true, registered: true, user: { name: 'ผู้ตรวจ ก้อย', auditor: true, branch: 'HQ' } };
+    else if (a === 'me') r = D.reg ? { ok: true, registered: true, user: { name: 'ส้ม', branch: 'หนองกี่', manager: true } } : { ok: true, registered: false, lineName: 'Som', branches: ['หนองกี่', 'ชุมชนหนองกี่'], staff: { 'หนองกี่': [{ id: 'E0040', name: 'ส้ม (สมใจ ใจดี)' }, { id: 'E0041', name: 'น้ำ (น้ำฝน ทองดี)' }], 'ชุมชนหนองกี่': [{ id: 'E0030', name: 'ฟิล์ม (ศุภณัฐ)' }] } };
     else if (a === 'register') { D.reg = true; r = { ok: true, registered: true, user: { name: 'ส้ม', branch: 'หนองกี่', manager: true } }; }
-    else if (a === 'home') r = { ok: true, tips: D.tipDone ? [] : [{ sku: '1005122', name: 'ครัวซองเนยสด AMZ', to: 'ชุมชนหนองกี่', qty: 5, last: '2026-12-08', nights: 3 }], game: {"d": "2026-12-06", "y": 397, "r": 498, "mtd": {"from": "2026-12-01", "to": "2026-12-06", "rl": "ปีที่แล้ว", "c": 9, "b": -8}, "rl": "ปีที่แล้ว", "streak": 0, "week": [{"d": "2026-11-30", "w": false}, {"d": "2026-12-01", "w": true}, {"d": "2026-12-02", "w": true}, {"d": "2026-12-03", "w": false}, {"d": "2026-12-04", "w": false}, {"d": "2026-12-05", "w": false}, {"d": "2026-12-06", "w": false}], "target": 479, "rank": null, "audit": {"d": "2026-11-19", "score": 93.5, "prev": null, "fix": "ชานมร้อนไม่มีวงแหวน ภาพลักษณ์ไม่ได้มาตรฐาน"}, "kpi": [{"k": "sales", "t": 5, "v": -8, "p": 57, "ok": false, "w": null}, {"k": "aud", "t": 95, "v": 93.5, "p": 85, "ok": false, "w": null}, {"k": "bpc", "t": 76, "v": 104, "p": 100, "ok": true, "w": null}, {"k": "sel", "t": 13, "v": 9.5, "p": 65, "ok": false, "w": null}, {"k": "bak", "t": 12, "v": 12.6, "p": 100, "ok": true, "w": null}, {"k": "cnt", "t": 90, "v": null, "p": 0, "ok": false, "w": null}], "stars": 2, "score": 70, "of": 13, "top": [{"b": "เฉลิมพระเกียรติ", "p": 100, "s": 2}, {"b": "หนองกี่", "p": 95, "s": 3}, {"b": "ชุมชนหนองกี่", "p": 95, "s": 2}], "me": {"b": "โนนดินแดง2", "p": 70, "s": 2}}, book: { months: ['2026-12'], canSee: true, pending: D.bookDone ? [] : [{ id: 'bkdemo1', name: 'มิ้นท์', branch: 'หนองกี่', month: '2026-12', reason: 'ยอดไม่ตรง', note: 'ครัวซองนับขาด 3 ชิ้น อยากดูว่ารับเข้าวันไหน', at: 0 }] }, prodPending: (D.preq ? D.preq.length : 3), risk: {"day": "2026-12-08", "salesDays": 6, "pieces": 40, "baht": 419, "items": [{"sku": "1005236", "name": "ครอฟเฟิลชูการ์ AMZ", "last": "2026-12-08", "late": true, "got": "2026-12-01", "life": 6, "onHand": 4, "rate": 1.5, "left": 4, "baht": 114, "est": false, "claim": "no"}, {"sku": "1004035", "name": "เค้กแองเจิ้ลมะพร้าว BAAN", "last": "2026-12-08", "late": true, "got": "2026-12-02", "life": 6, "onHand": 5, "rate": 0.2, "left": 5, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1006836", "name": "แซนวิชทูน่า_ANGEL", "last": "2026-12-08", "late": true, "got": "2026-12-04", "life": 4, "onHand": 2, "rate": 1.2, "left": 2, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1006837", "name": "แซนวิชโบโลน่า_ANGEL", "last": "2026-12-08", "late": true, "got": "2026-12-04", "life": 4, "onHand": 2, "rate": 0.3, "left": 2, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1004040", "name": "เครปเย็นฝอยทอง BAAN", "last": "2026-12-08", "late": false, "got": "2026-12-02", "life": 7, "onHand": 6, "rate": 0, "left": 6, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1004045", "name": "เอแคลร์วานิลลา BAAN", "last": "2026-12-08", "late": false, "got": "2026-12-02", "life": 7, "onHand": 5, "rate": 1.2, "left": 4, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1004036", "name": "เค้กแองเจิ้ลฝอยทอง BAAN", "last": "2026-12-08", "late": false, "got": "2026-12-02", "life": 7, "onHand": 3, "rate": 0, "left": 3, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1004039", "name": "เครปเย็นมะพร้าว BAAN", "last": "2026-12-08", "late": false, "got": "2026-12-02", "life": 7, "onHand": 3, "rate": 0.2, "left": 3, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1004038", "name": "เครปเย็นสตรอเบอร์รี่ BAAN", "last": "2026-12-08", "late": false, "got": "2026-12-02", "life": 7, "onHand": 2, "rate": 0.2, "left": 2, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1021580", "name": "แปงสวิส ดับเบิลช็อกโกแลต AMZ", "last": "2026-12-09", "late": false, "got": "2026-12-01", "life": 9, "onHand": 4, "rate": 0.7, "left": 3, "baht": 109, "est": false, "claim": "no"}, {"sku": "1005123", "name": "ครัวซองดับเบิ้ลช็อกโกแลต AMZ", "last": "2026-12-09", "late": false, "got": "2026-12-01", "life": 9, "onHand": 7, "rate": 2, "left": 3, "baht": 96, "est": false, "claim": "no"}, {"sku": "1021581", "name": "แปงสวิส พิซซ่า AMZ", "last": "2026-12-09", "late": false, "got": "2026-12-01", "life": 9, "onHand": 3, "rate": 0.3, "left": 2, "baht": 72, "est": false, "claim": "no"}, {"sku": "1005122", "name": "ครัวซองเนยสด AMZ", "last": "2026-12-09", "late": false, "got": "2026-12-01", "life": 9, "onHand": 7, "rate": 2.8, "left": 1, "baht": 28, "est": false, "claim": "no"}], "est": true, "waste": {"qty": 4, "cost": 179, "paid": 52}, "wc": {"month": "2026-12", "got": 300, "waste": 11, "pct": 3.7, "avg": 6.1, "last": 5.2, "ret": 6, "cost": 312, "est": false, "good": true, "sup": [{"k": "WAN", "name": "วรรณนัช", "got": 40, "waste": 4, "pct": 10, "avg": 6}, {"k": "VEE", "name": "วีรพัชญ์", "got": 120, "waste": 3, "pct": 2.5, "avg": 4}, {"k": "PAT", "name": "ภัทรา", "got": 80, "waste": 3, "pct": 3.8, "avg": 5}, {"k": "AMZ", "name": "อบเอง AMZ", "got": 60, "waste": 1, "pct": 1.7, "avg": 7}]}}, day: '2026-12-07', user: { name: 'ส้ม', branch: store('as') || 'โนนดินแดง2', manager: true, admin: true, branches: ['โนนดินแดง', 'โนนดินแดง2', 'หนองกี่', 'ชุมชนหนองกี่', 'เฉลิมพระเกียรติ'] }, receive: D.recv.length, close: { open: true, opensAt: 17, done: D.closed, by: D.closed ? 'ส้ม' : '' }, streak: D.closed ? 7 : 6, card: { day: '2026-12-06', matched: 13, recount: 1, loss: 64 }, miss: { day: '2026-12-06', counted: 14, total: 2, items: [{ sku: '1005122', name: 'เอแคลร์วานิลลา BAAN', gap: -3, expected: 8, counted: 5 }, { name: 'ครอฟเฟิลชูการ์ AMZ', gap: 2, expected: 4, counted: 6 }] }, top: { from: '2026-12-01', to: '2026-12-05', items: [{ name: 'แซนวิชไส้ทูน่า VEE', qty: 10, baht: 600 }, { name: 'เปี๊ยะนมสดไข่เค็ม PAT', qty: 13, baht: 520 }, { name: 'เค้กมะพร้าวอ่อน BAAN', qty: 10, baht: 495 }] } };
+    else if (a === 'home') r = { ok: true, tips: D.tipDone ? [] : [{ sku: '1005122', name: 'ครัวซองเนยสด AMZ', to: 'ชุมชนหนองกี่', qty: 5, last: '2026-12-08', nights: 3 }], game: {"d": "2026-12-06", "y": 397, "r": 498, "mtd": {"from": "2026-12-01", "to": "2026-12-06", "rl": "ปีที่แล้ว", "c": 9, "b": -8}, "rl": "ปีที่แล้ว", "streak": 0, "week": [{"d": "2026-11-30", "w": false}, {"d": "2026-12-01", "w": true}, {"d": "2026-12-02", "w": true}, {"d": "2026-12-03", "w": false}, {"d": "2026-12-04", "w": false}, {"d": "2026-12-05", "w": false}, {"d": "2026-12-06", "w": false}], "target": 479, "rank": null, "audit": {"d": "2026-11-19", "score": 93.5, "prev": null, "fix": "ชานมร้อนไม่มีวงแหวน ภาพลักษณ์ไม่ได้มาตรฐาน"}, "kpi": [{"k": "sales", "t": 5, "v": -8, "p": 57, "ok": false, "w": null}, {"k": "aud", "t": 95, "v": 93.5, "p": 85, "ok": false, "w": null}, {"k": "bpc", "t": 76, "v": 104, "p": 100, "ok": true, "w": null}, {"k": "sel", "t": 13, "v": 9.5, "p": 65, "ok": false, "w": null}, {"k": "bak", "t": 12, "v": 12.6, "p": 100, "ok": true, "w": null}, {"k": "cnt", "t": 90, "v": null, "p": 0, "ok": false, "w": null}], "stars": 2, "score": 70, "of": 13, "top": [{"b": "เฉลิมพระเกียรติ", "p": 100, "s": 2}, {"b": "หนองกี่", "p": 95, "s": 3}, {"b": "ชุมชนหนองกี่", "p": 95, "s": 2}], "me": {"b": "โนนดินแดง2", "p": 70, "s": 2}}, book: { months: ['2026-12'], canSee: true, pending: D.bookDone ? [] : [{ id: 'bkdemo1', name: 'มิ้นท์', branch: 'หนองกี่', month: '2026-12', reason: 'ยอดไม่ตรง', note: 'ครัวซองนับขาด 3 ชิ้น อยากดูว่ารับเข้าวันไหน', at: 0 }] }, prodPending: (D.preq ? D.preq.length : 3), risk: {"day": "2026-12-08", "salesDays": 6, "pieces": 40, "baht": 419, "items": [{"sku": "1005236", "name": "ครอฟเฟิลชูการ์ AMZ", "last": "2026-12-08", "late": true, "got": "2026-12-01", "life": 6, "onHand": 4, "rate": 1.5, "left": 4, "baht": 114, "est": false, "claim": "no"}, {"sku": "1004035", "name": "เค้กแองเจิ้ลมะพร้าว BAAN", "last": "2026-12-08", "late": true, "got": "2026-12-02", "life": 6, "onHand": 5, "rate": 0.2, "left": 5, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1006836", "name": "แซนวิชทูน่า_ANGEL", "last": "2026-12-08", "late": true, "got": "2026-12-04", "life": 4, "onHand": 2, "rate": 1.2, "left": 2, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1006837", "name": "แซนวิชโบโลน่า_ANGEL", "last": "2026-12-08", "late": true, "got": "2026-12-04", "life": 4, "onHand": 2, "rate": 0.3, "left": 2, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1004040", "name": "เครปเย็นฝอยทอง BAAN", "last": "2026-12-08", "late": false, "got": "2026-12-02", "life": 7, "onHand": 6, "rate": 0, "left": 6, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1004045", "name": "เอแคลร์วานิลลา BAAN", "last": "2026-12-08", "late": false, "got": "2026-12-02", "life": 7, "onHand": 5, "rate": 1.2, "left": 4, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1004036", "name": "เค้กแองเจิ้ลฝอยทอง BAAN", "last": "2026-12-08", "late": false, "got": "2026-12-02", "life": 7, "onHand": 3, "rate": 0, "left": 3, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1004039", "name": "เครปเย็นมะพร้าว BAAN", "last": "2026-12-08", "late": false, "got": "2026-12-02", "life": 7, "onHand": 3, "rate": 0.2, "left": 3, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1004038", "name": "เครปเย็นสตรอเบอร์รี่ BAAN", "last": "2026-12-08", "late": false, "got": "2026-12-02", "life": 7, "onHand": 2, "rate": 0.2, "left": 2, "baht": 0, "est": true, "claim": "ok"}, {"sku": "1021580", "name": "แปงสวิส ดับเบิลช็อกโกแลต AMZ", "last": "2026-12-09", "late": false, "got": "2026-12-01", "life": 9, "onHand": 4, "rate": 0.7, "left": 3, "baht": 109, "est": false, "claim": "no"}, {"sku": "1005123", "name": "ครัวซองดับเบิ้ลช็อกโกแลต AMZ", "last": "2026-12-09", "late": false, "got": "2026-12-01", "life": 9, "onHand": 7, "rate": 2, "left": 3, "baht": 96, "est": false, "claim": "no"}, {"sku": "1021581", "name": "แปงสวิส พิซซ่า AMZ", "last": "2026-12-09", "late": false, "got": "2026-12-01", "life": 9, "onHand": 3, "rate": 0.3, "left": 2, "baht": 72, "est": false, "claim": "no"}, {"sku": "1005122", "name": "ครัวซองเนยสด AMZ", "last": "2026-12-09", "late": false, "got": "2026-12-01", "life": 9, "onHand": 7, "rate": 2.8, "left": 1, "baht": 28, "est": false, "claim": "no"}], "est": true, "waste": {"qty": 4, "cost": 179, "paid": 52}, "wc": {"month": "2026-12", "got": 300, "waste": 11, "pct": 3.7, "avg": 6.1, "last": 5.2, "ret": 6, "cost": 312, "est": false, "good": true, "sup": [{"k": "WAN", "name": "วรรณนัช", "got": 40, "waste": 4, "pct": 10, "avg": 6}, {"k": "VEE", "name": "วีรพัชญ์", "got": 120, "waste": 3, "pct": 2.5, "avg": 4}, {"k": "PAT", "name": "ภัทรา", "got": 80, "waste": 3, "pct": 3.8, "avg": 5}, {"k": "AMZ", "name": "อบเอง AMZ", "got": 60, "waste": 1, "pct": 1.7, "avg": 7}]}}, audit: demoAudHome(), day: '2026-12-07', user: { name: 'ส้ม', branch: store('as') || 'โนนดินแดง2', manager: true, admin: true, branches: ['โนนดินแดง', 'โนนดินแดง2', 'หนองกี่', 'ชุมชนหนองกี่', 'เฉลิมพระเกียรติ'] }, receive: D.recv.length, close: { open: true, opensAt: 17, done: D.closed, by: D.closed ? 'ส้ม' : '' }, streak: D.closed ? 7 : 6, card: { day: '2026-12-06', matched: 13, recount: 1, loss: 64 }, miss: { day: '2026-12-06', counted: 14, total: 2, items: [{ sku: '1005122', name: 'เอแคลร์วานิลลา BAAN', gap: -3, expected: 8, counted: 5 }, { name: 'ครอฟเฟิลชูการ์ AMZ', gap: 2, expected: 4, counted: 6 }] }, top: { from: '2026-12-01', to: '2026-12-05', items: [{ name: 'แซนวิชไส้ทูน่า VEE', qty: 10, baht: 600 }, { name: 'เปี๊ยะนมสดไข่เค็ม PAT', qty: 13, baht: 520 }, { name: 'เค้กมะพร้าวอ่อน BAAN', qty: 10, baht: 495 }] } };
     else if (a === 'receive.list') r = { ok: true, list: D.recv.slice() };
     else if (a === 'book.confirm') { D.bookDone = true; r = { ok: true }; }
     else if (a === 'book.create') r = { ok: true, id: 'bkdemo2', open: true };
@@ -1337,6 +1646,31 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     else if (a === 'product.decide' && d.act === 'new' && d.sku === '1022309') r = { ok: false, message: 'รหัสนี้มีแล้ว: GIFT SET GLITTER AND BREEZE (4 PC/BOX) ใช้ "รวมกับตัวเดิม" แทน' };
     else if (a === 'product.decide') { D.preq = (D.preq || []).filter(function (x) { return d.ids.indexOf(x.id) < 0; }); if (d.act === 'name') D.unn = (D.unn || []).filter(function (x) { return x.sku !== d.sku; }); r = { ok: true, done: d.ids.length }; }
     else if (a === 'product.create') r = d.boxCode === '1005122' ? { ok: false, dup: { sku: '1005122', name: 'ครัวซองเนยสด' }, message: 'มีแล้ว' } : { ok: true };
+    else if (a === 'audit.home') r = { ok: true, day: '2026-12-10', open: D.aud && D.aud.status === 'กำลังตรวจ' ? D.aud.id : '', canStart: true, opensAt: 5, closesAt: 12, tickets: 2, user: { name: 'ก้อย', auditor: true },
+      branches: [{ b: 'โนนดินแดง2', last: '', days: null, pct: null, score: 62 }, { b: 'หนองกี่', last: '2026-11-28', days: 12, pct: 88, score: 81 }, { b: 'เฉลิมพระเกียรติ', last: '2026-12-03', days: 7, pct: 94, score: 90 }],
+      recent: D.aud && D.aud.status !== 'กำลังตรวจ' ? [{ id: D.aud.id, branch: D.aud.branch, day: D.aud.day, status: 'รอสาขา', checked: D.aud.lines.length, matched: D.aud.lines.filter(function (l) { return !demoAudLine(l).diff; }).length }] : [] };
+    else if (a === 'audit.start') { D.aud = { id: 'ademo', branch: d.branch, day: '2026-12-10', status: 'กำลังตรวจ', step: {}, witnessEmp: '', witness: '', lines: [
+      { sku: '1005122', name: 'ครัวซองเนยสด AMZ', cat: 'เบเกอรี่', round: 1, base: 14 }, { sku: '1005123', name: 'ครัวซองดับเบิ้ลช็อกโกแลต AMZ', cat: 'เบเกอรี่', round: 1, base: 7 },
+      { sku: '1004045', name: 'เอแคลร์วานิลลา BAAN', cat: 'เบเกอรี่', round: 1, base: 5 }, { sku: '1003333', name: 'แซนวิชไส้ทูน่า VEE', cat: 'เบเกอรี่', round: 1, base: 6 },
+      { sku: '1018001', name: 'แก้วเก็บความเย็น 20 oz', cat: 'ทัมเบลอร์และพรีเมียม', round: 2, base: 4 }, { sku: '1018002', name: 'แก้วสแตนเลส ลายใบไม้', cat: 'ทัมเบลอร์และพรีเมียม', round: 2, base: 3 },
+      { sku: '1009001', name: 'แก้ว 16 oz พิมพ์ลาย', cat: 'บรรจุภัณฑ์', round: 2, base: 500 }] }; r = { ok: true, id: 'ademo' }; }
+    else if (a === 'audit.get') r = { ok: true, audit: demoAudView() };
+    else if (a === 'audit.lock') { D.aud.lines.forEach(function (l) { if (l.round !== d.round) return; var x = d.items.filter(function (y) { return y.sku === l.sku; })[0]; l.good1 = +x.good; l.bad1 = +x.bad || 0; });
+      d.items.forEach(function (x) { if (!D.aud.lines.some(function (l) { return l.sku === x.sku; })) D.aud.lines.push({ sku: x.sku, name: x.sku, cat: '-', round: d.round, base: 0, good1: +x.good, bad1: +x.bad || 0 }); });
+      D.aud.step['r' + d.round] = D.aud.lines.some(function (l) { return l.round === d.round && demoAudLine(l).state === 'sold'; }) ? 'sold' : 'done'; r = { ok: true, audit: demoAudView() }; }
+    else if (a === 'audit.sold') { D.aud.lines.forEach(function (l) { var v = d.sold[l.sku]; if (v === undefined) return; l.mode = v === 'none' ? 'ไม่ได้ขาย' : v === 'nopos' ? 'รอPOS' : 'ขาย'; l.sold = v === 'none' || v === 'nopos' ? 0 : +v; });
+      D.aud.step['r' + d.round] = D.aud.lines.some(function (l) { return l.round === d.round && demoAudLine(l).state === 'recount'; }) ? 'recount' : 'done'; r = { ok: true, audit: demoAudView() }; }
+    else if (a === 'audit.recount') { D.aud.witnessEmp = d.witness; D.aud.witness = 'น้ำ'; d.items.forEach(function (x) { var l = D.aud.lines.filter(function (y) { return y.sku === x.sku; })[0]; l.good2 = +x.good; l.bad2 = +x.bad || 0; l.recounted = true; if (x.sold !== undefined && x.sold !== '') l.sold = +x.sold; });
+      D.aud.step['r' + d.round] = 'done'; r = { ok: true, audit: demoAudView() }; }
+    else if (a === 'audit.finish') { D.aud.status = 'รอสาขา'; var vv = demoAudView().items; r = { ok: true, checked: vv.length, matched: vv.filter(function (x) { return !x.diff; }).length, diff: vv.filter(function (x) { return x.diff; }) }; }
+    else if (a === 'audit.cancel') { D.aud = null; r = { ok: true }; }
+    else if (a === 'audit.result') r = { ok: true, result: { id: d.id, branch: 'โนนดินแดง2', day: '2026-12-10', auditor: 'ก้อย', witness: 'น้ำ', checked: 212, matched: 207, wait: 1, mgrDecision: D.audDecided || '', mgrNote: '',
+      items: [{ sku: '1005122', name: 'ครัวซองเนยสด AMZ', should: 11, phys: 10, diff: -1, staff: 12, seen: 'หาไม่เจอ', photo: '#' }, { sku: '1004045', name: 'เอแคลร์วานิลลา BAAN', should: 3, phys: 5, diff: 2, staff: 5, seen: 'เจออีกที่หนึ่ง', photo: '#' }],
+      canWitness: false, canDecide: !D.audDecided } };
+    else if (a === 'audit.decide') { D.audDecided = d.act === 'accept' ? 'ยอมรับ' : 'โต้แย้ง'; r = { ok: true }; }
+    else if (a === 'ticket.list') r = { ok: true, outcomes: ['หักพนักงาน', 'บริษัทรับ', 'เอกสารตกหล่น (สาขาลงย้อนหลัง)', 'อื่นๆ'], groups: D.tkDone ? [] : [{ id: 'adone', branch: 'โนนดินแดง2', day: '2026-12-10', auditor: 'ก้อย', witness: 'น้ำ', mgrDecision: 'ยอมรับ', mgrNote: '',
+      items: [{ sku: '1005122', name: 'ครัวซองเนยสด AMZ', beg: 8, newBeg: 7, staff: 12, phys: 10, sold: 3, mode: 'ขาย', diff: -1, baht: -32, seen: 'หาไม่เจอ' }, { sku: '1004045', name: 'เอแคลร์วานิลลา BAAN', beg: 1, newBeg: 3, staff: 5, phys: 5, sold: 0, mode: 'ไม่ได้ขาย', diff: 2, baht: 50, seen: 'เจออีกที่หนึ่ง' }] }] };
+    else if (a === 'ticket.close') { D.tkDone = true; r = { ok: true, closed: 2 }; }
     else r = { ok: true };
     return new Promise(function (res) { setTimeout(function () { res(JSON.parse(JSON.stringify(r))); }, 250); });
   }
@@ -1346,7 +1680,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = '20261210b';
+  var BUILD = '20261210c';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
