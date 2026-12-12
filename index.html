@@ -288,7 +288,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     }
     if (g.target && parts.mission) html += '<div class="gms"><div class="note" style="font-size:13px;font-weight:700">ภารกิจวันนี้</div><div style="font-size:19px;font-weight:800;margin:2px 0 4px">ขายให้ถึง ' + g.target + ' แก้ว ⚔️</div>' +
       '<div class="gwk">' + g.week.map(function (x) { var wd = days[new Date(x.d + 'T00:00:00Z').getUTCDay()]; return '<div><i class="' + (x.w ? 'w' : 'l') + '">' + (x.w ? '✓' : x.w === false ? '·' : '') + '</i>' + wd + '</div>'; }).join('') + '<div><i class="n">?</i>วันนี้</div></div>' +
-      '<div class="note" style="font-size:12px;margin-top:6px">ถึงเป้า = ขึ้นสีเขียว · ผลขึ้นพรุ่งนี้หลังยอดขายเข้า</div></div>';
+      '<div class="note" style="font-size:12px;margin-top:6px">ขายได้ตามนี้ทุกวัน = ยอดขายเดือนนี้ถึงเป้าสาขา · ผลขึ้นพรุ่งนี้หลังยอดขายเข้า</div></div>';
     if (g.comm && parts.league) { // Tee 12 Dec: branch colour replaces the league; staff see their own colour and score only
       var cc = CMC[g.comm.c] || CMC[2], au = g.audit;
       html += '<div class="glg"><div class="note" style="font-size:13px;font-weight:700;margin-bottom:6px">สีสาขาเดือนนี้ <span style="font-weight:400">· เริ่มใหม่ทุกวันที่ 1</span></div>' +
@@ -1761,7 +1761,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = '20261212zm';
+  var BUILD = '20261212zn';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
