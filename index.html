@@ -339,7 +339,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       (function () { var a = x.aud, st = a == null ? 'ยังไม่มีผล' : a >= 95 ? '95 ขึ้นไป · ' + (x.base < 3 ? 'ขึ้น 1 สี' : 'เขียวอยู่แล้ว') + ' · คะแนน +10%' : a < 90 ? 'ต่ำกว่า 90 · ' + (x.base > 1 ? 'ลง 1 สี' : 'สีเดิม') + ' · คะแนน −10%' : '90 ถึง 94.9 · สีและคะแนนเท่าเดิม';
         return '<tr><td style="' + td + '">ออดิท' + (g.audit && g.audit.d ? ' <small>(' + dTh(g.audit.d) + ')</small>' : '') + '</td><td style="' + td + '">' + (a == null ? '-' : a) + ' <small>· ' + st + '</small></td><td style="' + td + ';text-align:right">× ' + x.mult.toFixed(2) + '</td></tr>'; })() +
       '<tr><td style="padding:6px 4px;font-weight:800" colspan="2">คะแนนสาขา · หลังออดิท ' + commChip(g.comm.c) + '</td><td style="padding:6px 4px;text-align:right;font-weight:800;font-size:15px">' + f1(x.sc) + '</td></tr></table>' +
-      '<div style="font-size:12px;color:var(--mute);line-height:1.5">ยอดขาย: ถึงเป้า = 60 นับสูงสุด 63' + (x.under ? ' · ต่ำกว่าเป้า หัก ' + x.under + ' คะแนนต่อ 1%' : '') + '<br>ยอดขายส่วนที่เกิน 105% ของเป้า ยกไปนับเป็นยอดขายเดือนถัดไป<br>สีก่อนออดิท: รวม 4 เรื่อง 90 ขึ้นไป = เขียว · 75 ถึง 89 = เหลือง · ต่ำกว่า 75 = แดง<br>ออดิท 95 ขึ้นไป ขึ้น 1 สี คะแนน +10% · ต่ำกว่า 90 ลง 1 สี คะแนน −10%</div>';
+      '<div style="font-size:12px;color:var(--mute);line-height:1.5">ยอดขาย: ถึงเป้า = 60 นับสูงสุด 63' + (x.under ? ' · ต่ำกว่าเป้า หัก ' + x.under + ' คะแนนต่อ 1%' : '') + '<br>สีก่อนออดิท: รวม 4 เรื่อง 90 ขึ้นไป = เขียว · 75 ถึง 89 = เหลือง · ต่ำกว่า 75 = แดง<br>ออดิท 95 ขึ้นไป ขึ้น 1 สี คะแนน +10% · ต่ำกว่า 90 ลง 1 สี คะแนน −10%</div>';
     var n = x.need;
     if (n) {
       var w = [];
@@ -361,7 +361,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     if (x.big) P.tgt = st(1, 'สาขาขายเกิน <b>' + x.big + ' แก้วต่อวัน</b> (เฉลี่ยเดือนนี้)') + st(2, 'ได้คะแนนยอดขายสูงสุดทันที ไม่ดูว่าโตกี่ %' + eq('ยอดขาย = ' + f1(x.pts[0]) + ' คะแนน')) + st(3, 'คะแนนรวมก่อนออดิท ไม่ต่ำกว่า 90 (สีเขียว) · จากนั้นออดิทปรับตามปกติ'); else
     if (x.hot) P.tgt = st(1, 'ยอดขายโต <b>' + (x.hot.g >= 0 ? '+' : '') + x.hot.g + '%</b> เทียบ' + (x.tg && x.tg.m === 'A' ? 'ปีที่แล้ว วันที่เดียวกัน' : 'ยอดขายเฉลี่ยของสาขา ตั้งแต่ 1 เม.ย.')) + st(2, 'โตเกิน ' + x.hot.t + '% ได้คะแนนยอดขายสูงสุดทันที' + eq('ยอดขาย = ' + f1(x.pts[0]) + ' คะแนน')) + st(3, 'คะแนนรวมก่อนออดิท ไม่ต่ำกว่า 90 (สีเขียว) · จากนั้นออดิทปรับตามปกติ'); else
     P.tgt = st(1, 'เป้าของสาขา = ' + tg) + st(2, 'ขายได้ <b>' + p + '%</b> ของเป้า' + (x.car ? ' (รวมยอดยกมาจากเดือนก่อน +' + x.car + '%)' : '')) +
-      st(3, p >= x.cap ? 'เกิน ' + x.cap + '% นับที่ ' + x.cap + '%' + eq('60 × ' + x.cap + '% = ' + f1(x.pts[0]) + ' คะแนน') + 'ส่วนที่เกิน ยกไปนับเป็นยอดขายเดือนถัดไป' : p >= 100 ? 'ถึงเป้าแล้ว ได้ 60 และเพิ่มตามที่เกิน' + eq('60 × ' + p + '% = ' + f1(x.pts[0]) + ' คะแนน') : 'ยังขาดเป้า ' + f1(100 - p) + '% · หัก ' + x.under + ' คะแนนต่อ 1%' + eq('60 − (' + x.under + ' × ' + f1(100 - p) + ') = ' + f1(x.pts[0]) + ' คะแนน')) + '<div style="color:var(--mute);font-size:12px;margin-top:4px">เต็ม 60 · สูงสุด 63 เมื่อขายได้ ' + x.cap + '% ของเป้า</div>';
+      st(3, p >= x.cap ? 'เกิน ' + x.cap + '% นับที่ ' + x.cap + '%' + eq('60 × ' + x.cap + '% = ' + f1(x.pts[0]) + ' คะแนน') : p >= 100 ? 'ถึงเป้าแล้ว ได้ 60 และเพิ่มตามที่เกิน' + eq('60 × ' + p + '% = ' + f1(x.pts[0]) + ' คะแนน') : 'ยังขาดเป้า ' + f1(100 - p) + '% · หัก ' + x.under + ' คะแนนต่อ 1%' + eq('60 − (' + x.under + ' × ' + f1(100 - p) + ') = ' + f1(x.pts[0]) + ' คะแนน')) + '<div style="color:var(--mute);font-size:12px;margin-top:4px">เต็ม 60 · สูงสุด 63 เมื่อขายได้ ' + x.cap + '% ของเป้า</div>';
     [['bpc', 1, 'ยอดต่อแก้ว', '% ของเป้า'], ['sel', 2, 'Selected', '% ของแก้วทั้งหมด'], ['bak', 3, 'เบเกอรี่', '% ของยอดขาย']].forEach(function (r) {
       var i = r[1], v = x.v[i], F = x.fl[i], T = x.tt[i], m = x.max[i];
       P[r[0]] = st(1, 'ได้เต็ม ' + m + ' คะแนน เมื่อถึง <b>' + T + '%</b> · เริ่มได้คะแนนตั้งแต่ ' + F + '%') + st(2, 'สาขาทำได้ <b>' + (v == null ? '-' : v + '%') + '</b> <span style="color:var(--mute)">(' + r[3].slice(2) + ')</span>') +
@@ -1756,7 +1756,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = '20261212zi';
+  var BUILD = '20261212zj';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
