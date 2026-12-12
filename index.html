@@ -245,10 +245,11 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
   }
 
   /* ---------------- game (cups vs rival, league, audit) ---------------- */
+  var CMC = { 3: ['เขียว', '#1E8E3E', '#E6F4EA'], 2: ['เหลือง', '#D9A300', '#FFF6D6'], 1: ['แดง', '#C5221F', '#FCE8E6'] };
   function gameStats(g) {
     var a = g.audit, pass = a && a.score >= 95;
     return '<div class="gst"><div>' + (g.streak ? '🔥' : '⚡') + ' ' + g.streak + ' <small>ถึงเป้าติด</small></div>' +
-      (g.rank ? '<div>🏆 ' + g.rank + ' <small>จาก ' + g.of + '</small></div>' : g.score != null ? '<div>🏅 ' + g.score + ' <small>คะแนนรวม</small></div>' : '') +
+      (g.comm ? '<div><span style="color:' + CMC[g.comm.c][1] + '">●</span> ' + CMC[g.comm.c][0] + ' <small>สีสาขา</small></div>' : g.rank ? '<div>🏆 ' + g.rank + ' <small>จาก ' + g.of + '</small></div>' : g.score != null ? '<div>🏅 ' + g.score + ' <small>คะแนนรวม</small></div>' : '') +
       (g.kpi ? '<div>⭐ ' + g.stars + '/' + g.kpi.length + ' <small>เป้าที่ผ่าน</small></div>' : a ? '<div>' + (pass ? '⭐' : '🎯') + ' ' + a.score + ' <small>ออดิท</small></div>' : '') + '</div>';
   }
   function gameTop(g, day, greet) {
@@ -276,17 +277,27 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     var days = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
     var html = '';
     if (g.kpi && parts.kpi) {
-      var KL = { sales: 'ยอดขาย', spe: 'ยอดต่อคน', bpc: 'ยอดต่อแก้ว', sel: 'Selected', bak: 'เบเกอรี่', aud: 'ออดิท', cnt: 'นับสต็อก' };
+      var KL = { tgt: 'ยอดขายเทียบเป้า', sales: 'ยอดขาย', spe: 'ยอดต่อคน', bpc: 'ยอดต่อแก้ว', sel: 'Selected', bak: 'เบเกอรี่', aud: 'ออดิท', cnt: 'นับสต็อก' };
       html += '<div class="gkp">' + g.kpi.map(function (k) {
         var col = k.ok ? 'var(--go)' : 'var(--amber)', none = k.v === null;
-        var val = none ? (k.k === 'cnt' ? 'เริ่มนับแล้ว' : '-') : k.k === 'sales' ? (k.v >= 0 ? '+' : '') + k.v + '%' : k.k === 'bpc' ? k.v + '% ของเป้า' : k.k === 'spe' ? 'ขั้น ' + (k.v - 5) + ' จาก 5' : k.v + (k.k === 'cnt' ? ' คะแนน' : '%');
-        var tgt = k.k === 'sales' ? 'เป้า +' + k.t + '%' : k.k === 'bpc' || k.k === 'spe' ? '' : k.k === 'cnt' ? 'เป้า ' + k.t + (k.w != null ? ' · เสีย ' + k.w + '%' : '') : 'เป้า ' + k.t + '%';
+        var val = none ? (k.k === 'cnt' ? 'เริ่มนับแล้ว' : '-') : k.k === 'tgt' ? k.v + '% ของเป้า' : k.k === 'sales' ? (k.v >= 0 ? '+' : '') + k.v + '%' : k.k === 'bpc' ? k.v + '% ของเป้า' : k.k === 'spe' ? 'ขั้น ' + (k.v - 5) + ' จาก 5' : k.v + (k.k === 'cnt' ? ' คะแนน' : '%');
+        var tgt = k.k === 'sales' ? 'เป้า +' + k.t + '%' : k.k === 'bpc' || k.k === 'spe' || k.k === 'tgt' ? '' : k.k === 'cnt' ? 'เป้า ' + k.t + (k.w != null ? ' · เสีย ' + k.w + '%' : '') : 'เป้า ' + k.t + '%';
         return '<div><div class="rg" style="background:conic-gradient(' + (none ? '#E5E8EC' : col) + ' ' + k.p + '%,#E5E8EC 0)"><i style="color:' + col + '">' + (k.ok ? '✓' : '') + '</i></div><b>' + KL[k.k] + '</b><small>' + val + (tgt ? '<br>' + tgt : '') + '</small></div>';
       }).join('') + '</div><div class="note" style="font-size:12px;margin-bottom:8px">เขียว = ถึงเป้า · เหลือง = อีกนิด</div>';
     }
     if (g.target && parts.mission) html += '<div class="gms"><div class="note" style="font-size:13px;font-weight:700">ภารกิจวันนี้</div><div style="font-size:19px;font-weight:800;margin:2px 0 4px">ขายให้ถึง ' + g.target + ' แก้ว ⚔️</div>' +
       '<div class="gwk">' + g.week.map(function (x) { var wd = days[new Date(x.d + 'T00:00:00Z').getUTCDay()]; return '<div><i class="' + (x.w ? 'w' : 'l') + '">' + (x.w ? '✓' : x.w === false ? '·' : '') + '</i>' + wd + '</div>'; }).join('') + '<div><i class="n">?</i>วันนี้</div></div>' +
       '<div class="note" style="font-size:12px;margin-top:6px">ถึงเป้า = ขึ้นสีเขียว · ผลขึ้นพรุ่งนี้หลังยอดขายเข้า</div></div>';
+    if (g.comm && parts.league) { // Tee 12 Dec: branch colour replaces the league; staff see their own colour and score only
+      var cc = CMC[g.comm.c] || CMC[2], au = g.audit;
+      html += '<div class="glg"><div class="note" style="font-size:13px;font-weight:700;margin-bottom:6px">สีสาขาเดือนนี้ <span style="font-weight:400">· เริ่มใหม่ทุกวันที่ 1</span></div>' +
+        '<div style="display:flex;align-items:center;gap:14px;background:' + cc[2] + ';border-radius:14px;padding:12px 14px"><div style="width:52px;height:52px;border-radius:50%;background:' + cc[1] + ';flex:none"></div>' +
+        '<div><div style="font-size:24px;font-weight:800;color:' + cc[1] + ';line-height:1.2">' + cc[0] + '</div>' + (g.score != null ? '<div style="font-size:14px">คะแนนสาขา <b>' + g.score + '</b></div>' : '') + '</div></div>' +
+        (g.comm.up > 0 ? '<div style="font-size:13px;margin-top:6px">⭐ ออดิท 95 ขึ้นไป ได้ขยับขึ้น 1 สี</div>' : g.comm.up < 0 ? '<div style="font-size:13px;margin-top:6px">ออดิทต่ำกว่า 90 สีจึงขยับลง 1 สี · รอบตรวจหน้าเปลี่ยนได้ 💪</div>' : '') +
+        (au && au.d && g.d && String(au.d).slice(0, 7) < String(g.d).slice(0, 7) ? '<div style="font-size:13px;margin-top:6px;color:var(--mute)">📋 ใช้ผลออดิทรอบเดือนที่แล้ว (' + dTh(au.d) + ') · จะเปลี่ยนเมื่อมีผลตรวจรอบใหม่</div>' : '') +
+        '<details style="margin-top:6px;font-size:12px;color:var(--mute);line-height:1.5"><summary style="cursor:pointer;font-weight:700">สีคิดยังไง</summary>' +
+        '• นับตั้งแต่วันที่ 1 ถึงเมื่อวาน เริ่มใหม่ทุกต้นเดือน<br>• คะแนนส่วนใหญ่มาจากยอดขายเทียบเป้าของสาขาเราเอง<br>• ที่เหลือมาจาก ยอดต่อแก้ว Selected เบเกอรี่<br>• คะแนนสูงถึงเกณฑ์ = เขียว · ยังไม่ถึง = เหลือง<br>• ออดิท 95 ขึ้นไป ได้ขยับขึ้น 1 สี · ต่ำกว่า 90 ขยับลง 1 สี</details></div>';
+    } else
     if (g.top && g.top.length && parts.league) { // Tee 8 Dec: branches outside the top 3 see their score, never their rank
       var rows = g.top.map(function (x, i) { return { b: x.b, p: x.p, s: x.s, n: i + 1, me: i + 1 === g.rank }; });
       if (g.me) rows.push({ b: g.me.b, p: g.me.p, s: g.me.s, n: 0, gap: true, me: true });
@@ -505,6 +516,9 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       if (au.tickets) P.more += '<button class="job" id="tkt"><div class="ic" style="background:var(--amber-soft)">🎫</div><div><b>ตั๋วผลต่างจากการตรวจ</b><span>' + au.tickets + ' รายการรอตัดสิน</span></div><div class="go">›</div></button>';
       if (r.user.admin && !r.readOnly) P.more += '<button class="job" id="audGo"><div class="ic" style="background:var(--card)">🔎</div><div><b>ตรวจนับสต็อก (ผู้ตรวจ)</b><span>นับทุกรายการก่อนเที่ยง</span></div><div class="go">›</div></button>';
       if (r.book && r.book.pending && r.book.pending.length) P.more += bookPending(r.book.pending, r.user.admin);
+      var cp = money && r.game && r.game.comm && r.game.comm.pay; // Tee 12 Dec: commission so far, managers and owner only
+      if (cp) P.more += '<h2>คอมมิชชั่นสาขาเดือนนี้ (ผู้จัดการ)</h2><div class="card soft" style="padding:12px 14px"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><b style="font-size:34px;line-height:1.1;color:' + CMC[cp.rate][1] + '">฿' + cp.pay.toLocaleString() + '</b><span>สี' + CMC[cp.rate][0] + ' · ' + cp.rate + '% ของยอดขาย</span></div>' +
+        '<div class="note" style="margin-top:4px">ยอดขาย ฿' + cp.sales.toLocaleString() + ' · วันที่ 1 ถึง ' + dTh(cp.to) + '</div><div class="note">ตัวเลขนี้เปลี่ยนได้ทุกวัน · สีจริงสรุปตอนสิ้นเดือน · เห็นเฉพาะผู้จัดการ</div></div>';
       if (r.card) P.more += '<h2>ผลเมื่อวาน (ผู้จัดการ)</h2><div class="card soft kpis"><div><b style="color:var(--go)">' + r.card.matched + '</b><span>ตรง</span></div><div><b style="color:var(--amber-dark)">' + r.card.recount + '</b><span>ต้องนับซ้ำ</span></div><div><b style="color:var(--red)">฿' + r.card.loss.toLocaleString() + '</b><span>ขาดจริง</span></div></div>';
       else if (r.user.manager) P.more += '<h2>ผลเมื่อวาน (ผู้จัดการ)</h2><div class="card soft note">ยังไม่มีผล ระบบจะสรุปให้หลังยอดขาย POS เข้า</div>';
       var TABS = [['today', '🏠', 'วันนี้'], ['goal', '🏆', 'เป้า'], ['stock', '📦', 'สต็อก'], ['more', '☰', 'อื่นๆ']];
@@ -1680,7 +1694,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = '20261212x';
+  var BUILD = '20261212z';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
