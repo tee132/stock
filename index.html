@@ -278,12 +278,13 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     var html = '';
     if (g.kpi && parts.kpi) {
       var KL = { tgt: 'ยอดขายเทียบเป้า', sales: 'ยอดขาย', spe: 'ยอดต่อคน', bpc: 'ยอดต่อแก้ว', sel: 'Selected', bak: 'เบเกอรี่', aud: 'ออดิท', cnt: 'นับสต็อก' };
+      var lv = commLever(g);
       html += '<div class="gkp">' + g.kpi.map(function (k) {
         var col = k.ok ? 'var(--go)' : 'var(--amber)', none = k.v === null;
         var val = none ? (k.k === 'cnt' ? 'เริ่มนับแล้ว' : '-') : k.k === 'tgt' ? k.v + '% ของเป้า' : k.k === 'sales' ? (k.v >= 0 ? '+' : '') + k.v + '%' : k.k === 'bpc' ? k.v + '% ของเป้า' : k.k === 'spe' ? 'ขั้น ' + (k.v - 5) + ' จาก 5' : k.v + (k.k === 'cnt' ? ' คะแนน' : '%');
         var tgt = k.k === 'sales' ? 'เป้า +' + k.t + '%' : k.k === 'bpc' || k.k === 'spe' || k.k === 'tgt' ? '' : k.k === 'cnt' ? 'เป้า ' + k.t + (k.w != null ? ' · เสีย ' + k.w + '%' : '') : 'เป้า ' + k.t + '%';
-        return '<div><div class="rg" style="background:conic-gradient(' + (none ? '#E5E8EC' : col) + ' ' + k.p + '%,#E5E8EC 0)"><i style="color:' + col + '">' + (k.ok ? '✓' : '') + '</i></div><b>' + KL[k.k] + '</b><small>' + val + (tgt ? '<br>' + tgt : '') + '</small></div>';
-      }).join('') + '</div><div class="note" style="font-size:12px;margin-bottom:8px">เขียว = ถึงเป้า · เหลือง = อีกนิด</div>';
+        return '<div' + (lv ? ' onclick="commLv(this,\'' + k.k + '\')" style="cursor:pointer"' : '') + '><div class="rg" style="background:conic-gradient(' + (none ? '#E5E8EC' : col) + ' ' + k.p + '%,#E5E8EC 0)"><i style="color:' + col + '">' + (k.ok ? '✓' : '') + '</i></div><b>' + KL[k.k] + '</b><small>' + val + (tgt ? '<br>' + tgt : '') + '</small></div>';
+      }).join('') + '</div>' + lv + '<div class="note" style="font-size:12px;margin-bottom:8px">เขียว = ถึงเป้า · เหลือง = อีกนิด' + (lv ? ' · <b>แตะแต่ละวง ดูวิธีคิดคะแนน</b>' : '') + '</div>';
     }
     if (g.target && parts.mission) html += '<div class="gms"><div class="note" style="font-size:13px;font-weight:700">ภารกิจวันนี้</div><div style="font-size:19px;font-weight:800;margin:2px 0 4px">ขายให้ถึง ' + g.target + ' แก้ว ⚔️</div>' +
       '<div class="gwk">' + g.week.map(function (x) { var wd = days[new Date(x.d + 'T00:00:00Z').getUTCDay()]; return '<div><i class="' + (x.w ? 'w' : 'l') + '">' + (x.w ? '✓' : x.w === false ? '·' : '') + '</i>' + wd + '</div>'; }).join('') + '<div><i class="n">?</i>วันนี้</div></div>' +
@@ -293,10 +294,12 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       html += '<div class="glg"><div class="note" style="font-size:13px;font-weight:700;margin-bottom:6px">สีสาขาเดือนนี้ <span style="font-weight:400">· เริ่มใหม่ทุกวันที่ 1</span></div>' +
         '<div style="display:flex;align-items:center;gap:14px;background:' + cc[2] + ';border-radius:14px;padding:12px 14px"><div style="width:52px;height:52px;border-radius:50%;background:' + cc[1] + ';flex:none"></div>' +
         '<div><div style="font-size:24px;font-weight:800;color:' + cc[1] + ';line-height:1.2">' + cc[0] + '</div>' + (g.score != null ? '<div style="font-size:14px">คะแนนสาขา <b>' + g.score + '</b></div>' : '') + '</div></div>' +
-        (g.comm.up > 0 ? '<div style="font-size:13px;margin-top:6px">⭐ ออดิท 95 ขึ้นไป ได้ขยับขึ้น 1 สี</div>' : g.comm.up < 0 ? '<div style="font-size:13px;margin-top:6px">ออดิทต่ำกว่า 90 สีจึงขยับลง 1 สี · รอบตรวจหน้าเปลี่ยนได้ 💪</div>' : '') +
+        (g.comm.x && g.comm.x.mult > 1 ? '<div style="font-size:13px;margin-top:6px">⭐ ออดิท 95 ขึ้นไป · คะแนนได้เพิ่ม 10%</div>' : g.comm.x && g.comm.x.mult < 1 ? '<div style="font-size:13px;margin-top:6px">ออดิทต่ำกว่า 90 · คะแนนลด 10% · รอบตรวจหน้าเปลี่ยนได้ 💪</div>' : '') +
+        (commTrial(g) ? '<div style="font-size:13px;margin-top:6px;font-weight:700;color:var(--sky-dark,#1F6FC4)">🧪 เดือนนี้เป็นช่วงทดลอง · เริ่มใช้จริง 1 ม.ค. 2570</div>' : '') +
         (au && au.d && g.d && String(au.d).slice(0, 7) < String(g.d).slice(0, 7) ? '<div style="font-size:13px;margin-top:6px;color:var(--mute)">📋 ใช้ผลออดิทรอบเดือนที่แล้ว (' + dTh(au.d) + ') · จะเปลี่ยนเมื่อมีผลตรวจรอบใหม่</div>' : '') +
+        commExplain(g) +
         '<details style="margin-top:6px;font-size:12px;color:var(--mute);line-height:1.5"><summary style="cursor:pointer;font-weight:700">สีคิดยังไง</summary>' +
-        '• นับตั้งแต่วันที่ 1 ถึงเมื่อวาน เริ่มใหม่ทุกต้นเดือน<br>• คะแนนส่วนใหญ่มาจากยอดขายเทียบเป้าของสาขาเราเอง<br>• ที่เหลือมาจาก ยอดต่อแก้ว Selected เบเกอรี่<br>• คะแนนสูงถึงเกณฑ์ = เขียว · ยังไม่ถึง = เหลือง<br>• ออดิท 95 ขึ้นไป ได้ขยับขึ้น 1 สี · ต่ำกว่า 90 ขยับลง 1 สี</details></div>';
+        '• นับตั้งแต่วันที่ 1 ถึงเมื่อวาน เริ่มใหม่ทุกต้นเดือน<br>• คะแนนส่วนใหญ่มาจากยอดขายเทียบเป้าของสาขาเราเอง<br>• ที่เหลือมาจาก ยอดต่อแก้ว Selected เบเกอรี่<br>• คะแนนสาขา 90 ขึ้นไป = เขียว · 75 ถึง 89 = เหลือง · ต่ำกว่า 75 = แดง<br>• ออดิท 95 ขึ้นไป คะแนน +10% · ต่ำกว่า 90 คะแนน −10% · 90 ถึง 94.9 คะแนนเท่าเดิม</details></div>';
     } else
     if (g.top && g.top.length && parts.league) { // Tee 8 Dec: branches outside the top 3 see their score, never their rank
       var rows = g.top.map(function (x, i) { return { b: x.b, p: x.p, s: x.s, n: i + 1, me: i + 1 === g.rank }; });
@@ -319,6 +322,63 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     }
     return html;
   }
+  var COMM_START = '2027-01-01'; // Tee 12 Dec 20:10: colours count for real from 1 Jan 2027; before that it is a trial
+  /* Tee 12 Dec 21:31: show which number each part of the score comes from, and what is left to the next colour. No baht. */
+  function commExplain(g) {
+    var x = g.comm && g.comm.x; if (!x) return '';
+    var kv = {}; (g.kpi || []).forEach(function (k) { kv[k.k] = k.v; });
+    var f1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1); }, nn = function (v, t) { return v == null ? '-' : v + t; };
+    var tg = x.tg ? (x.tg.m === 'A' ? 'เป้า = ยอดขายปีที่แล้ว วันที่เดียวกัน' : x.tg.m === 'B' ? 'เป้า = ยอดขายเฉลี่ย 28 วันก่อนต้นเดือน' : x.tg.m === 'Y' ? 'เป้า = ยอดขายเฉลี่ยต่อวันของสาขา ตั้งแต่ 1 เม.ย.' : '') + (x.tg.g ? ' +' + x.tg.g + '%' : '') + (x.tg.g >= 10 ? '<br>(สาขาต่ำกว่า 150 แก้วต่อวัน)' : '') : '';
+    var rows = [['ยอดขาย', x.pct + '% ของเป้า' + (tg ? '<br><small>' + tg + '</small>' : '') + (x.car ? '<br><small>รวมยอดยกมาจากเดือนก่อน +' + x.car + '%</small>' : ''), 0], ['ยอดต่อแก้ว', nn(kv.bpc, '% ของเป้า'), 1], ['Selected', nn(kv.sel, '%') + ' <small>(เป้า 13%)</small>', 2], ['เบเกอรี่', nn(kv.bak, '%') + ' <small>(เป้า 12%)</small>', 3]];
+    var td = 'padding:5px 4px;border-bottom:1px solid var(--line,#E5E8EC)';
+    var h2 = '<div style="margin-top:10px;font-size:13px;font-weight:700">คะแนนมาจากไหน</div><table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:2px">' +
+      '<tr style="color:var(--mute);font-size:11px"><td style="' + td + '">เรื่อง</td><td style="' + td + '">ทำได้</td><td style="' + td + ';text-align:right">คะแนน / เต็ม</td></tr>' +
+      rows.map(function (r) { return '<tr><td style="' + td + ';white-space:nowrap">' + r[0] + '</td><td style="' + td + '">' + r[1] + '</td><td style="' + td + ';text-align:right;white-space:nowrap"><b>' + f1(x.pts[r[2]]) + '</b> / ' + x.max[r[2]] + '</td></tr>'; }).join('') +
+      '<tr><td style="' + td + ';font-weight:700" colspan="2">รวม 4 เรื่อง</td><td style="' + td + ';text-align:right;font-weight:700">' + f1(x.raw) + '</td></tr>' +
+      (function () { var a = x.aud, st = a == null ? 'ยังไม่มีผล' : a >= 95 ? '95 ขึ้นไป · คะแนน +10%' : a < 90 ? 'ต่ำกว่า 90 · คะแนน −10%' : '90 ถึง 94.9 · คะแนนไม่เปลี่ยน';
+        return '<tr><td style="' + td + '">ออดิท' + (g.audit && g.audit.d ? ' <small>(' + dTh(g.audit.d) + ')</small>' : '') + '</td><td style="' + td + '">' + (a == null ? '-' : a) + ' <small>· ' + st + '</small></td><td style="' + td + ';text-align:right">× ' + x.mult.toFixed(2) + '</td></tr>'; })() +
+      '<tr><td style="padding:6px 4px;font-weight:800" colspan="2">คะแนนสาขา</td><td style="padding:6px 4px;text-align:right;font-weight:800;font-size:15px">' + f1(x.sc) + '</td></tr></table>' +
+      '<div style="font-size:12px;color:var(--mute);line-height:1.5">ยอดขาย: ถึงเป้า = 60 นับสูงสุด 63' + (x.under ? ' · ต่ำกว่าเป้า หัก ' + x.under + ' คะแนนต่อ 1%' : '') + '<br>ยอดขายส่วนที่เกิน 105% ของเป้า ยกไปนับเป็นยอดขายเดือนถัดไป<br>คะแนนสาขา 90 ขึ้นไป = เขียว · 75 ถึง 89 = เหลือง · ต่ำกว่า 75 = แดง</div>';
+    var n = x.need;
+    if (n) {
+      var w = [];
+      if (n.tgt) w.push('ยอดขายถึง ' + n.tgt + '% ของเป้า'); if (n.sel) w.push('Selected ถึง ' + n.sel + '%'); if (n.bak) w.push('เบเกอรี่ถึง ' + n.bak + '%');
+      if (n.aud) w.push('ออดิทรอบใหม่ได้ ' + n.aud + ' ขึ้นไป');
+      h2 += '<div style="font-size:13px;margin-top:8px;background:var(--amber-soft,#FFF4D6);border-radius:10px;padding:8px 10px;line-height:1.55"><b>อีก ' + f1(n.gap) + ' คะแนน ถึงสี' + (n.line >= 90 ? 'เขียว' : 'เหลือง') + '</b>' + (w.length ? '<br>' + (w.length > 1 ? 'อย่างใดอย่างหนึ่ง: ' : '') + w.join(' · ') : '') + '</div>';
+    }
+    return h2;
+  }
+  /* Tee 12 Dec 21:45: tap a ring to see, step by step, how that part of the score is worked out (no baht) */
+  function commLever(g) {
+    var x = g.comm && g.comm.x; if (!x || !x.v) return '';
+    var f1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1); }, CN = { 3: 'เขียว', 2: 'เหลือง', 1: 'แดง' };
+    var st = function (n, t) { return '<div style="display:flex;gap:8px;margin-top:6px"><b style="flex:none;width:20px;height:20px;border-radius:50%;background:var(--sky,#2E90FA);color:#fff;font-size:12px;text-align:center;line-height:20px">' + n + '</b><div style="flex:1">' + t + '</div></div>'; };
+    var eq = function (t) { return '<div style="background:#fff;border-radius:8px;padding:6px 8px;margin-top:4px;font-weight:700">' + t + '</div>'; };
+    var tg = x.tg ? (x.tg.m === 'A' ? 'ยอดขายปีที่แล้ว วันที่เดียวกัน' : x.tg.m === 'B' ? 'ยอดขายเฉลี่ย 28 วันก่อนต้นเดือน' : 'ยอดขายเฉลี่ยต่อวันของสาขา ตั้งแต่ 1 เม.ย.') + (x.tg.g ? ' บวก ' + x.tg.g + '%' : '') + (x.tg.g >= 10 ? ' (สาขาต่ำกว่า 150 แก้วต่อวัน)' : '') : '';
+    var sum = '<div style="border-top:1px dashed #C9CED6;margin-top:10px;padding-top:8px"><b>รวมเป็นคะแนนสาขา</b>' + eq(f1(x.pts[0]) + ' + ' + f1(x.pts[1]) + ' + ' + f1(x.pts[2]) + ' + ' + f1(x.pts[3]) + ' = ' + f1(x.pts[0] + x.pts[1] + x.pts[2] + x.pts[3]) + ((x.big || x.hot) && x.raw > x.pts[0] + x.pts[1] + x.pts[2] + x.pts[3] + 0.05 ? ' → นับ ' + f1(x.raw) + (x.big ? ' (เกิน ' + x.big + ' แก้ว)' : ' (โตเกิน ' + (x.hot ? x.hot.t : '') + '%)') : '')) + eq('ออดิท × ' + x.mult.toFixed(2) + ' = ' + f1(x.sc) + ' → สี' + CN[g.comm.c]) + '<div style="color:var(--mute);font-size:12px;margin-top:4px">90 ขึ้นไป = เขียว · 75 ถึง 89 = เหลือง · ต่ำกว่า 75 = แดง</div></div>';
+    var P = {}, p = x.v[0], d;
+    if (x.big) P.tgt = st(1, 'สาขาขายเกิน <b>' + x.big + ' แก้วต่อวัน</b> (เฉลี่ยเดือนนี้)') + st(2, 'ได้คะแนนยอดขายสูงสุดทันที ไม่ดูว่าโตกี่ %' + eq('ยอดขาย = ' + f1(x.pts[0]) + ' คะแนน')) + st(3, 'คะแนนรวมก่อนออดิท ไม่ต่ำกว่า 90 (สีเขียว) · จากนั้นออดิทปรับตามปกติ'); else
+    if (x.hot) P.tgt = st(1, 'ยอดขายโต <b>' + (x.hot.g >= 0 ? '+' : '') + x.hot.g + '%</b> เทียบ' + (x.tg && x.tg.m === 'A' ? 'ปีที่แล้ว วันที่เดียวกัน' : 'ยอดขายเฉลี่ยของสาขา ตั้งแต่ 1 เม.ย.')) + st(2, 'โตเกิน ' + x.hot.t + '% ได้คะแนนยอดขายสูงสุดทันที' + eq('ยอดขาย = ' + f1(x.pts[0]) + ' คะแนน')) + st(3, 'คะแนนรวมก่อนออดิท ไม่ต่ำกว่า 90 (สีเขียว) · จากนั้นออดิทปรับตามปกติ'); else
+    P.tgt = st(1, 'เป้าของสาขา = ' + tg) + st(2, 'ขายได้ <b>' + p + '%</b> ของเป้า' + (x.car ? ' (รวมยอดยกมาจากเดือนก่อน +' + x.car + '%)' : '')) +
+      st(3, p >= x.cap ? 'เกิน ' + x.cap + '% นับที่ ' + x.cap + '%' + eq('60 × ' + x.cap + '% = ' + f1(x.pts[0]) + ' คะแนน') + 'ส่วนที่เกิน ยกไปนับเป็นยอดขายเดือนถัดไป' : p >= 100 ? 'ถึงเป้าแล้ว ได้ 60 และเพิ่มตามที่เกิน' + eq('60 × ' + p + '% = ' + f1(x.pts[0]) + ' คะแนน') : 'ยังขาดเป้า ' + f1(100 - p) + '% · หัก ' + x.under + ' คะแนนต่อ 1%' + eq('60 − (' + x.under + ' × ' + f1(100 - p) + ') = ' + f1(x.pts[0]) + ' คะแนน')) + '<div style="color:var(--mute);font-size:12px;margin-top:4px">เต็ม 60 · สูงสุด 63 เมื่อขายได้ ' + x.cap + '% ของเป้า</div>';
+    [['bpc', 1, 'ยอดต่อแก้ว', '% ของเป้า'], ['sel', 2, 'Selected', '% ของแก้วทั้งหมด'], ['bak', 3, 'เบเกอรี่', '% ของยอดขาย']].forEach(function (r) {
+      var i = r[1], v = x.v[i], F = x.fl[i], T = x.tt[i], m = x.max[i];
+      P[r[0]] = st(1, 'ได้เต็ม ' + m + ' คะแนน เมื่อถึง <b>' + T + '%</b> · เริ่มได้คะแนนตั้งแต่ ' + F + '%') + st(2, 'สาขาทำได้ <b>' + (v == null ? '-' : v + '%') + '</b> <span style="color:var(--mute)">(' + r[3].slice(2) + ')</span>') +
+        st(3, v == null ? 'ยังไม่มีข้อมูล' : v >= T ? 'ถึงเป้าแล้ว' + eq('ได้เต็ม ' + f1(x.pts[i]) + ' คะแนน') : v <= F ? 'ยังไม่ถึง ' + F + '%' + eq('0 คะแนน') : 'อยู่ระหว่าง ' + F + '% กับ ' + T + '%' + eq(m + ' × (' + v + ' − ' + F + ') ÷ (' + T + ' − ' + F + ') = ' + f1(x.pts[i]) + ' คะแนน'));
+    });
+    var a = x.aud, rl = [[a != null && a >= 95, '95 ขึ้นไป', 'คะแนน × 1.10'], [a != null && a >= 90 && a < 95, '90 ถึง 94.9', 'คะแนน × 1.00 (ไม่เปลี่ยน)'], [a != null && a < 90, 'ต่ำกว่า 90', 'คะแนน × 0.90']];
+    P.aud = st(1, 'ผลออดิทล่าสุด <b>' + (a == null ? 'ยังไม่มี' : a) + '</b>' + (g.audit && g.audit.d ? ' (ตรวจ ' + dTh(g.audit.d) + ')' : '')) +
+      st(2, 'ออดิทไม่มีคะแนนของตัวเอง แต่ใช้คูณคะแนนรวม' + rl.map(function (r) { return '<div style="margin-top:3px;' + (r[0] ? 'font-weight:700' : 'color:var(--mute)') + '">' + (r[0] ? '👉 ' : '') + r[1] + ' = ' + r[2] + '</div>'; }).join('')) +
+      st(3, 'คะแนนรวม 4 เรื่อง ' + f1(x.raw) + eq(f1(x.raw) + ' × ' + x.mult.toFixed(2) + ' = ' + f1(x.sc) + ' คะแนน'));
+    var NM = { tgt: 'ยอดขายเทียบเป้า', bpc: 'ยอดต่อแก้ว', sel: 'Selected', bak: 'เบเกอรี่', aud: 'ออดิท' };
+    return '<div class="lvp">' + Object.keys(P).map(function (k) { return '<div data-lv="' + k + '" style="display:none;background:var(--soft,#F4F6F8);border-radius:14px;padding:12px 14px;margin-bottom:8px;font-size:13px;line-height:1.5"><div style="font-size:15px;font-weight:800">' + NM[k] + ' · คิดยังไง</div>' + P[k] + (k === 'aud' ? '' : sum) + '</div>'; }).join('') + '</div>';
+  }
+  window.commLv = function (el, k) {
+    var box = el.parentNode.nextElementSibling; if (!box || box.className !== 'lvp') return;
+    [].forEach.call(el.parentNode.children, function (c) { c.style.outline = ''; });
+    [].forEach.call(box.children, function (c) { var on = c.getAttribute('data-lv') === k && c.style.display === 'none'; c.style.display = on ? 'block' : 'none'; if (on) { el.style.outline = '2px solid var(--sky,#2E90FA)'; el.style.borderRadius = '14px'; } });
+  };
+  function commTrial(g) { return g && g.d && String(g.d) < COMM_START; }
   function addDay(d, n) { var x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
 
   /* ---------------- confetti ---------------- */
@@ -517,7 +577,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       if (r.user.admin && !r.readOnly) P.more += '<button class="job" id="audGo"><div class="ic" style="background:var(--card)">🔎</div><div><b>ตรวจนับสต็อก (ผู้ตรวจ)</b><span>นับทุกรายการก่อนเที่ยง</span></div><div class="go">›</div></button>';
       if (r.book && r.book.pending && r.book.pending.length) P.more += bookPending(r.book.pending, r.user.admin);
       var cp = money && r.game && r.game.comm && r.game.comm.pay; // Tee 12 Dec: commission so far, managers and owner only
-      if (cp) P.more += '<h2>คอมมิชชั่นสาขาเดือนนี้ (ผู้จัดการ)</h2><div class="card soft" style="padding:12px 14px"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><b style="font-size:34px;line-height:1.1;color:' + CMC[cp.rate][1] + '">฿' + cp.pay.toLocaleString() + '</b><span>สี' + CMC[cp.rate][0] + ' · ' + cp.rate + '% ของยอดขาย</span></div>' +
+      if (cp) P.more += '<h2>คอมมิชชั่นสาขาเดือนนี้ (ผู้จัดการ)</h2>' + (commTrial(r.game) ? '<div class="note" style="font-size:13px;font-weight:700;margin:-4px 0 6px">🧪 ตัวเลขทดลอง ยังไม่ใช่ยอดจ่ายจริง · เริ่มใช้จริง 1 ม.ค. 2570</div>' : '') + '<div class="card soft" style="padding:12px 14px"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><b style="font-size:34px;line-height:1.1;color:' + CMC[cp.rate][1] + '">฿' + cp.pay.toLocaleString() + '</b><span>สี' + CMC[cp.rate][0] + ' · ' + cp.rate + '% ของยอดขาย</span></div>' +
         '<div class="note" style="margin-top:4px">ยอดขาย ฿' + cp.sales.toLocaleString() + ' · วันที่ 1 ถึง ' + dTh(cp.to) + '</div><div class="note">ตัวเลขนี้เปลี่ยนได้ทุกวัน · สีจริงสรุปตอนสิ้นเดือน · เห็นเฉพาะผู้จัดการ</div></div>';
       if (r.card) P.more += '<h2>ผลเมื่อวาน (ผู้จัดการ)</h2><div class="card soft kpis"><div><b style="color:var(--go)">' + r.card.matched + '</b><span>ตรง</span></div><div><b style="color:var(--amber-dark)">' + r.card.recount + '</b><span>ต้องนับซ้ำ</span></div><div><b style="color:var(--red)">฿' + r.card.loss.toLocaleString() + '</b><span>ขาดจริง</span></div></div>';
       else if (r.user.manager) P.more += '<h2>ผลเมื่อวาน (ผู้จัดการ)</h2><div class="card soft note">ยังไม่มีผล ระบบจะสรุปให้หลังยอดขาย POS เข้า</div>';
@@ -1694,7 +1754,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = '20261212z';
+  var BUILD = '20261212ze';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
