@@ -329,7 +329,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     var x = g.comm && g.comm.x; if (!x) return '';
     var kv = {}; (g.kpi || []).forEach(function (k) { kv[k.k] = k.v; });
     var f1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1); }, nn = function (v, t) { return v == null ? '-' : v + t; };
-    var tg = x.tg ? (x.tg.m === 'A' ? 'เป้า = ยอดขายปีที่แล้ว วันที่เดียวกัน' : x.tg.m === 'B' ? 'เป้า = ยอดขายเฉลี่ย 28 วันก่อนต้นเดือน' : x.tg.m === 'Y' ? 'เป้า = ยอดขายเฉลี่ยต่อวันของสาขา ตั้งแต่ 1 เม.ย.' : '') + (x.tg.g ? ' +' + x.tg.g + '%' : '') + (x.tg.g >= 10 ? '<br>(สาขาต่ำกว่า 200 แก้วต่อวัน)' : '') : '';
+    var tg = x.tg ? (x.tg.m === 'A' ? 'เป้า = ยอดขายปีที่แล้ว วันที่เดียวกัน' : x.tg.m === 'B' ? 'เป้า = ยอดขายเฉลี่ย 28 วันก่อนต้นเดือน' : x.tg.m === 'Y' ? 'เป้า = ยอดขายเฉลี่ยต่อวันของสาขา ตั้งแต่ 1 เม.ย.' : '') + (x.tg.g ? ' +' + x.tg.g + '%' : '') + (x.tg.g ? '<br>(' + (x.tg.g >= 15 ? 'สาขาต่ำกว่า 200 แก้วต่อวัน' : x.tg.g >= 10 ? 'สาขา 200 ถึง 400 แก้วต่อวัน' : 'สาขาเกิน 400 แก้วต่อวัน') + ')' : '') : '';
     var rows = [['ยอดขาย', x.pct + '% ของเป้า' + (tg ? '<br><small>' + tg + '</small>' : '') + (x.car ? '<br><small>รวมยอดยกมาจากเดือนก่อน +' + x.car + '%</small>' : ''), 0], ['ยอดต่อแก้ว', nn(kv.bpc, '% ของเป้า'), 1], ['Selected', nn(kv.sel, '%') + ' <small>(เป้า 13%)</small>', 2], ['เบเกอรี่', nn(kv.bak, '%') + ' <small>(เป้า 12%)</small>', 3]];
     var td = 'padding:5px 4px;border-bottom:1px solid var(--line,#E5E8EC)';
     var h2 = '<div style="margin-top:10px;font-size:13px;font-weight:700">คะแนนมาจากไหน</div><table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:2px">' +
@@ -355,7 +355,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     var f1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1); }, CN = { 3: 'เขียว', 2: 'เหลือง', 1: 'แดง' };
     var st = function (n, t) { return '<div style="display:flex;gap:8px;margin-top:6px"><b style="flex:none;width:20px;height:20px;border-radius:50%;background:var(--sky,#2E90FA);color:#fff;font-size:12px;text-align:center;line-height:20px">' + n + '</b><div style="flex:1">' + t + '</div></div>'; };
     var eq = function (t) { return '<div style="background:#fff;border-radius:8px;padding:6px 8px;margin-top:4px;font-weight:700">' + t + '</div>'; };
-    var tg = x.tg ? (x.tg.m === 'A' ? 'ยอดขายปีที่แล้ว วันที่เดียวกัน' : x.tg.m === 'B' ? 'ยอดขายเฉลี่ย 28 วันก่อนต้นเดือน' : 'ยอดขายเฉลี่ยต่อวันของสาขา ตั้งแต่ 1 เม.ย.') + (x.tg.g ? ' บวก ' + x.tg.g + '%' : '') + (x.tg.g >= 10 ? ' (สาขาต่ำกว่า 200 แก้วต่อวัน)' : '') : '';
+    var tg = x.tg ? (x.tg.m === 'A' ? 'ยอดขายปีที่แล้ว วันที่เดียวกัน' : x.tg.m === 'B' ? 'ยอดขายเฉลี่ย 28 วันก่อนต้นเดือน' : 'ยอดขายเฉลี่ยต่อวันของสาขา ตั้งแต่ 1 เม.ย.') + (x.tg.g ? ' บวก ' + x.tg.g + '%' : '') + (x.tg.g ? ' (' + (x.tg.g >= 15 ? 'สาขาต่ำกว่า 200 แก้วต่อวัน' : x.tg.g >= 10 ? 'สาขา 200 ถึง 400 แก้วต่อวัน' : 'สาขาเกิน 400 แก้วต่อวัน') + ')' : '') : '';
     var sum = '<div style="border-top:1px dashed #C9CED6;margin-top:10px;padding-top:8px"><b>รวมเป็นคะแนนสาขา</b>' + eq(f1(x.pts[0]) + ' + ' + f1(x.pts[1]) + ' + ' + f1(x.pts[2]) + ' + ' + f1(x.pts[3]) + ' = ' + f1(x.pts[0] + x.pts[1] + x.pts[2] + x.pts[3]) + ((x.big || x.hot) && x.raw > x.pts[0] + x.pts[1] + x.pts[2] + x.pts[3] + 0.05 ? ' → นับ ' + f1(x.raw) + (x.big ? ' (เกิน ' + x.big + ' แก้ว)' : ' (โตเกิน ' + (x.hot ? x.hot.t : '') + '%)') : '')) + '<div style="margin-top:6px">ก่อนออดิท ' + commChip(x.base, x.raw) + ' <span style="color:var(--mute);font-size:12px">90 ขึ้นไป เขียว · 75 ถึง 89 เหลือง · ต่ำกว่า 75 แดง</span></div>' + eq('ออดิท ' + (x.aud == null ? '-' : x.aud) + ' · ' + (x.mult > 1 ? (x.base < 3 ? 'ขึ้น 1 สี' : 'เขียวอยู่แล้ว') : x.mult < 1 ? (x.base > 1 ? 'ลง 1 สี' : 'สีเดิม') : 'สีเดิม') + ' · ' + f1(x.raw) + ' × ' + x.mult.toFixed(2) + ' = ' + f1(x.sc)) + '<div style="margin-top:6px">หลังออดิท ' + commChip(g.comm.c, x.sc) + '</div></div>';
     var P = {}, p = x.v[0], d;
     if (x.big) P.tgt = st(1, 'สาขาขายเกิน <b>' + x.big + ' แก้วต่อวัน</b> (เฉลี่ยเดือนนี้)') + st(2, 'ได้คะแนนยอดขายสูงสุดทันที ไม่ดูว่าโตกี่ %' + eq('ยอดขาย = ' + f1(x.pts[0]) + ' คะแนน')) + st(3, 'คะแนนรวมก่อนออดิท ไม่ต่ำกว่า 90 (สีเขียว) · จากนั้นออดิทปรับตามปกติ'); else
@@ -1756,7 +1756,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = '20261212zg';
+  var BUILD = '20261212zh';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
