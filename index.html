@@ -276,11 +276,11 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     var days = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
     var html = '';
     if (g.kpi && parts.kpi) {
-      var KL = { sales: 'ยอดขาย', bpc: 'ยอดต่อแก้ว', sel: 'Selected', bak: 'เบเกอรี่', aud: 'ออดิท', cnt: 'นับสต็อก' };
+      var KL = { sales: 'ยอดขาย', spe: 'ยอดต่อคน', bpc: 'ยอดต่อแก้ว', sel: 'Selected', bak: 'เบเกอรี่', aud: 'ออดิท', cnt: 'นับสต็อก' };
       html += '<div class="gkp">' + g.kpi.map(function (k) {
         var col = k.ok ? 'var(--go)' : 'var(--amber)', none = k.v === null;
-        var val = none ? (k.k === 'cnt' ? 'เริ่มนับแล้ว' : '-') : k.k === 'sales' ? (k.v >= 0 ? '+' : '') + k.v + '%' : k.k === 'bpc' ? k.v + '% ของเป้า' : k.v + (k.k === 'cnt' ? ' คะแนน' : '%');
-        var tgt = k.k === 'sales' ? 'เป้า +' + k.t + '%' : k.k === 'bpc' ? '' : k.k === 'cnt' ? 'เป้า ' + k.t + (k.w != null ? ' · เสีย ' + k.w + '%' : '') : 'เป้า ' + k.t + '%';
+        var val = none ? (k.k === 'cnt' ? 'เริ่มนับแล้ว' : '-') : k.k === 'sales' ? (k.v >= 0 ? '+' : '') + k.v + '%' : k.k === 'bpc' ? k.v + '% ของเป้า' : k.k === 'spe' ? 'ขั้น ' + (k.v - 5) + ' จาก 5' : k.v + (k.k === 'cnt' ? ' คะแนน' : '%');
+        var tgt = k.k === 'sales' ? 'เป้า +' + k.t + '%' : k.k === 'bpc' || k.k === 'spe' ? '' : k.k === 'cnt' ? 'เป้า ' + k.t + (k.w != null ? ' · เสีย ' + k.w + '%' : '') : 'เป้า ' + k.t + '%';
         return '<div><div class="rg" style="background:conic-gradient(' + (none ? '#E5E8EC' : col) + ' ' + k.p + '%,#E5E8EC 0)"><i style="color:' + col + '">' + (k.ok ? '✓' : '') + '</i></div><b>' + KL[k.k] + '</b><small>' + val + (tgt ? '<br>' + tgt : '') + '</small></div>';
       }).join('') + '</div><div class="note" style="font-size:12px;margin-bottom:8px">เขียว = ถึงเป้า · เหลือง = อีกนิด</div>';
     }
@@ -296,7 +296,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
         return (x.gap ? '<div style="text-align:center;color:var(--mute);font-size:12px;line-height:.8">⋯</div>' : '') + '<div class="r' + (me ? ' me' : '') + '"><b>' + (x.n && x.n <= 3 ? ['🥇', '🥈', '🥉'][x.n - 1] : '') + '</b>' + h(x.b) +
           '<span style="color:#F2A900;font-size:12px;letter-spacing:1px">' + new Array(x.s + 1).join('★') + new Array(NK - x.s + 1).join('☆') + '</span><span style="margin-left:8px">' + x.p + '</span></div>';
       }).join('') + '<details style="margin-top:6px;font-size:12px;color:var(--mute);line-height:1.5"><summary style="cursor:pointer;font-weight:700">คะแนนคิดยังไง</summary>' +
-        '• ลีกรายเดือน นับตั้งแต่วันที่ 1 ถึงเมื่อวาน เริ่มใหม่ทุกต้นเดือน<br>• ทำถึงเป้าครบทุกข้อ = 95 คะแนน<br>• ยอดขายกับออดิทสำคัญที่สุด เท่ากัน รองลงมาคือยอดต่อแก้ว Selected เบเกอรี่ นับสต็อก<br>• ข้อไหนยังไม่ถึงเป้า คะแนนลดตามระยะห่างจากเป้า<br>• ยอดขายโตเกินเป้า ทุก 1% ได้เพิ่ม +1 คะแนน (เต็ม 100)</details>' + '</div>';
+        '• ลีกรายเดือน นับตั้งแต่วันที่ 1 ถึงเมื่อวาน เริ่มใหม่ทุกต้นเดือน<br>• ทำถึงเป้าครบทุกข้อ = 95 คะแนน<br>• ยอดขายกับออดิทสำคัญที่สุด เท่ากัน รองลงมาคือยอดขายต่อพนักงานที่เข้ากะ ยอดต่อแก้ว Selected เบเกอรี่ นับสต็อก<br>• ยอดขายต่อคน แบ่ง 5 ขั้นเทียบทุกสาขา ขั้นต่ำสุดก็ยังได้คะแนน<br>• ของเสีย (ตัดจ่าย) เทียบยอดสั่งซื้อ ยิ่งมากยิ่งหักคะแนน ไม่มีของเสียไม่หัก<br>• ข้อไหนยังไม่ถึงเป้า คะแนนลดตามระยะห่างจากเป้า<br>• ยอดขายโตเกินเป้า ทุก 1% ได้เพิ่ม +1 คะแนน (เต็ม 100)</details>' + '</div>';
     }
     var a = g.audit;
     if (a && parts.audit) {
@@ -1680,7 +1680,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = '20261212w';
+  var BUILD = '20261212x';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
