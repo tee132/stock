@@ -296,6 +296,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
         '<div><div style="font-size:24px;font-weight:800;color:' + cc[1] + ';line-height:1.2">' + cc[0] + '</div>' + (g.score != null ? '<div style="font-size:14px">คะแนนสาขา <b>' + g.score + '</b></div>' : '') + '</div></div>' +
         (g.comm.x && g.comm.x.raw != null ? '<div style="font-size:13px;margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px"><span>ก่อนออดิท</span>' + commChip(g.comm.x.base, g.comm.x.raw) + '<span>→ หลังออดิท</span>' + commChip(g.comm.c, g.comm.x.sc) + '</div>' : '') +
         (g.comm.x && g.comm.x.mult > 1 ? '<div style="font-size:13px;margin-top:6px">⭐ ออดิท 95 ขึ้นไป · ' + (g.comm.x.base < 3 ? 'สีขยับขึ้น 1 ขั้น' : 'สีเขียวอยู่แล้ว') + ' · คะแนน +10%</div>' : g.comm.x && g.comm.x.mult < 1 ? '<div style="font-size:13px;margin-top:6px">ออดิทต่ำกว่า 90 · ' + (g.comm.x.base > 1 ? 'สีขยับลง 1 ขั้น' : 'สีเดิม') + ' · คะแนน −10% · รอบตรวจหน้าเปลี่ยนได้ 💪</div>' : '') +
+        (g.comm.x && g.comm.x.base === 1 && g.comm.c === 1 ? '<div style="font-size:13px;margin-top:6px;font-weight:700;color:#C0392B">🔴 แดงทั้งก่อนและหลังออดิท · ไม่ได้ค่าเข้ากะ</div><div class="note" style="font-size:12px">คะแนนก่อนออดิทถึง 80 หรือออดิท 95 ขึ้นไป ก็ได้ค่าเข้ากะ</div>' : '') +
         (commTrial(g) ? '<div style="font-size:13px;margin-top:6px;font-weight:700;color:var(--sky-dark,#1F6FC4)">🧪 เดือนนี้เป็นช่วงทดลอง · เริ่มใช้จริง 1 ม.ค. 2570</div>' : '') +
         (au && au.d && g.d && String(au.d).slice(0, 7) < String(g.d).slice(0, 7) ? '<div style="font-size:13px;margin-top:6px;color:var(--mute)">📋 ใช้ผลออดิทรอบเดือนที่แล้ว (' + dTh(au.d) + ') · จะเปลี่ยนเมื่อมีผลตรวจรอบใหม่</div>' : '') +
         commExplain(g) +
@@ -1867,7 +1868,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = '20261213d';
+  var BUILD = '20261213e';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
