@@ -1412,22 +1412,52 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     }
   }
   /* Tee / audit: pending requests, grouped when several branches ask for the same thing. */
+  /* Tee 14 Dec: auditors name codes that came on an invoice without a name */
+  function audNames() {
+    spinner();
+    Promise.all([catalog(), call('product.list')]).then(function (x) { if (!x[1].ok) return toast(x[1].message, true); S.unnamed = x[1].unnamed || []; prodQueue(x[1].list); }).catch(net);
+  }
+  /* Tee 14 Dec: auditors see each branch's waste in pieces, with the photo (no baht) */
+  function wasteLog(b, days) {
+    spinner();
+    call('waste.log', { days: days }).then(function (r) {
+      if (!r.ok) return toast(r.message, true);
+      var tot = {}, byB = {}, all = 0;
+      r.rows.forEach(function (x) { tot[x.b] = (tot[x.b] || 0) + x.qty; all += x.qty; (byB[x.b] = byB[x.b] || []).push(x); });
+      var html = topBar(true, null) + '<h1>ของเสียแต่ละสาขา</h1><p class="sub">' + h(thDate(r.from)) + ' ถึง ' + h(thDate(r.to)) + ' · นับเป็นชิ้น</p>' +
+        '<div class="chips" style="margin-bottom:10px">' + [7, 30].map(function (d) { return '<button class="tgl' + (d === r.days ? ' on' : '') + '" data-wd="' + d + '">' + d + ' วันล่าสุด</button>'; }).join('') + '</div>' +
+        '<div class="chips" style="margin-bottom:6px">' + [''].concat(r.branches).map(function (x) { return '<button class="tgl' + (x === b ? ' on' : '') + '" data-wb="' + h(x) + '">' + (x ? h(x) + ' ' + (tot[x] || 0) : 'ทุกสาขา ' + all) + '</button>'; }).join('') + '</div>';
+      var shown = (b ? [b] : r.branches).filter(function (x) { return byB[x]; });
+      if (!shown.length) html += '<div class="card soft note">ไม่มีของเสียในช่วงนี้ 🎉</div>';
+      shown.forEach(function (bb) {
+        html += '<div class="cat">🏪 ' + h(bb) + ' · ' + tot[bb] + ' ชิ้น</div><div class="card soft" style="padding:4px 14px">' + byB[bb].map(function (x, i) {
+          return '<div class="row"' + (i ? '' : ' style="border-top:0"') + '><div>' + h(x.name) + '<div class="note">' + h(thDate(x.d)) + ' · ' + h(x.why) + (x.by ? ' · ' + h(x.by) : '') + (x.photo ? ' · <a href="' + h(x.photo) + '" target="_blank">ดูรูป</a>' : '') + '</div></div><b style="white-space:nowrap">' + x.qty + ' ชิ้น</b></div>';
+        }).join('') + '</div>';
+      });
+      view(html, '<button class="btn ghost" id="bk">กลับ</button>');
+      onBack(auditHome); document.getElementById('bk').onclick = auditHome;
+      $app.querySelectorAll('[data-wd]').forEach(function (x) { x.onclick = function () { wasteLog(b, +x.getAttribute('data-wd')); }; });
+      $app.querySelectorAll('[data-wb]').forEach(function (x) { x.onclick = function () { wasteLog(x.getAttribute('data-wb'), r.days); }; });
+    }).catch(net);
+  }
   function prodQueue(list) {
+    var only = !!(S.me && S.me.auditor && !S.me.admin);
     var g = {}, order = [];
     list.forEach(function (x) { var k = String(x.code || '').replace(/\D/g, '').length >= 6 ? 'c' + x.code : 'n' + dupNorm(x.name); if (!g[k]) { g[k] = []; order.push(k); } g[k].push(x); });
     var items = (S.cat && S.cat.items) || [];
     var un = S.unnamed || [];
-    var html = topBar(true, null) + '<h1>คำขอสินค้าใหม่</h1><p class="sub">' + list.length + ' คำขอ' + (un.length ? ' · ' + un.length + ' รหัสรอชื่อ' : '') + '</p>';
+    var html = topBar(true, null) + (only ? '<h1>สินค้ารอตั้งชื่อ</h1><p class="sub">' + un.length + ' รหัส</p>' : '<h1>คำขอสินค้าใหม่</h1><p class="sub">' + list.length + ' คำขอ' + (un.length ? ' · ' + un.length + ' รหัสรอชื่อ' : '') + '</p>');
+    if (only && !un.length) html += '<div class="card soft note">ไม่มีรหัสรอชื่อ 🎉</div>';
     if (un.length) html += '<div class="cat">🏷️ มีรหัสแล้ว แต่ยังไม่มีชื่อ · ' + un.length + '</div><p class="note" style="margin:0 0 8px">รหัสมาจากใบกำกับ แค่ตั้งชื่อ ไม่ต้องสร้างรหัสใหม่</p>' +
       un.map(function (u, ui) {
         var ls = u.lines || [];
         return '<div class="card soft" style="padding:12px 14px"><b style="font-size:17px">' + h(u.sku) + '</b> <span class="badge amber">รอชื่อ</span>' +
-          '<div class="note" style="font-size:13px">' + (ls.length ? ls.slice(0, 3).map(function (l) { return 'ใบกำกับ ' + h(l.inv) + ' · ' + h(l.branch) + ' · ' + l.qty + ' ' + h(l.unit || 'ชิ้น') + (l.price ? ' · ฿' + l.price.toFixed(2) : ''); }).join('<br>') + (ls.length > 3 ? '<br>และอีก ' + (ls.length - 3) + ' สาขา' : '') : (u.tmp ? 'ชื่อชั่วคราว: ' + h(u.tmp) : 'ยังไม่พบในใบกำกับ')) + '</div>' +
+          '<div class="note" style="font-size:13px">' + (ls.length ? ls.slice(0, 3).map(function (l) { return 'ใบกำกับ ' + h(l.inv) + ' · ' + h(l.branch) + ' · ' + l.qty + ' ' + h(l.unit || 'ชิ้น') + (l.price && !only ? ' · ฿' + l.price.toFixed(2) : ''); }).join('<br>') + (ls.length > 3 ? '<br>และอีก ' + (ls.length - 3) + ' สาขา' : '') : (u.tmp ? 'ชื่อชั่วคราว: ' + h(u.tmp) : 'ยังไม่พบในใบกำกับ')) + '</div>' +
           '<button class="btn" style="margin:10px 0 0" data-u="' + ui + '">ตั้งชื่อ</button></div>';
       }).join('');
-    if (un.length || order.length) html += '<div class="cat">🆕 ยังไม่มีรหัสในระบบ · ' + order.length + '</div><p class="note" style="margin:0 0 8px">รวมกับตัวเดิม หรือเพิ่มรหัสใหม่</p>';
-    if (!order.length) html += '<div class="card soft note">ไม่มีคำขอค้าง 🎉</div>';
-    html += order.map(function (k, gi) {
+    if (!only && (un.length || order.length)) html += '<div class="cat">🆕 ยังไม่มีรหัสในระบบ · ' + order.length + '</div><p class="note" style="margin:0 0 8px">รวมกับตัวเดิม หรือเพิ่มรหัสใหม่</p>';
+    if (!only && !order.length) html += '<div class="card soft note">ไม่มีคำขอค้าง 🎉</div>';
+    if (!only) html += order.map(function (k, gi) {
       var xs = g[k], x = xs[0], sim = dupFind(items, x.name, x.code).slice(0, 3);
       return '<div class="card soft" style="padding:12px 14px"><b style="font-size:17px">' + h(x.name) + '</b>' +
         '<div class="note" style="font-size:13px">' + xs.map(function (y) { return h(y.branch) + ' · ' + h(y.by) + ' · มี ' + y.qty + (y.photo ? ' · <a href="' + h(y.photo) + '" target="_blank">รูป</a>' : ''); }).join('<br>') + (x.code ? '<br>รหัสบนกล่อง ' + h(x.code) : '') + ' · ' + h(x.cat) + '</div>' +
@@ -1436,7 +1466,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
         '<button style="border:0;background:none;color:var(--mute);font:inherit;padding:8px 0 0" data-r="' + gi + '">ไม่เพิ่ม</button></div>';
     }).join('');
     view(html, '<button class="btn ghost" id="bk">กลับ</button>');
-    onBack(product); document.getElementById('bk').onclick = product;
+    onBack(only ? auditHome : product); document.getElementById('bk').onclick = only ? auditHome : product;
     var ids = function (gi) { return g[order[gi]].map(function (y) { return y.id; }); };
     var decide = function (d, msg) {
       spinner();
@@ -1445,7 +1475,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
         if (!x.ok) { toast(x.message, true); return prodQueue(list); }
         toast(msg);
         S.cat = null;
-        Promise.all([catalog(), call('product.list')]).then(function (y) { if (!y[1].ok) return product(); S.unnamed = y[1].unnamed || []; prodQueue(y[1].list); }).catch(net);
+        Promise.all([catalog(), call('product.list')]).then(function (y) { if (!y[1].ok) return only ? auditHome() : product(); S.unnamed = y[1].unnamed || []; prodQueue(y[1].list); }).catch(net);
       }).catch(net);
     };
     /* the POS code typed for a "new" item already exists with a real name: it is the same product, so offer to merge in one tap */
@@ -1521,6 +1551,8 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       S.audHome = r;
       var html = (S.me && S.me.auditor ? '' : topBar(true)) + '<h1>ตรวจนับสต็อก</h1><p class="sub">คุณ' + h(r.user.name) + ' · เริ่มตรวจได้ ' + r.opensAt + ':00–' + r.closesAt + ':00 น.</p>';
       if (r.open) html += '<button class="job" id="resume" style="border-color:var(--go)"><div class="ic" style="background:var(--go-soft)">🔎</div><div><b>ตรวจต่อ</b><span>มีการตรวจที่ยังไม่เสร็จ</span></div><div class="go">›</div></button><button class="linkbtn" id="cancelAud">ยกเลิกการตรวจนี้</button>';
+      html += '<button class="job" id="nmq"><div class="ic" style="background:' + (r.unnamed ? 'var(--amber-soft)' : 'var(--card)') + '">🏷️</div><div><b>สินค้ารอตั้งชื่อ</b><span>' + (r.unnamed ? r.unnamed + ' รหัสมาจากใบกำกับ ยังไม่มีชื่อ' : 'ไม่มีรหัสรอชื่อ') + '</span></div><div class="go">›</div></button>';
+      html += '<button class="job" id="wl"><div class="ic" style="background:var(--card)">🗑️</div><div><b>ของเสียแต่ละสาขา</b><span>ของที่ทิ้งและรับมาเสียหาย พร้อมรูป</span></div><div class="go">›</div></button>';
       if (r.tickets) html += '<button class="job" id="tk"><div class="ic" style="background:var(--amber-soft)">🎫</div><div><b>ตั๋วผลต่างจากการตรวจ</b><span>' + r.tickets + ' รายการรอตัดสิน</span></div><div class="go">›</div></button>';
       html += '<h2>เลือกสาขา</h2>' + r.branches.map(function (b) {
         var f = [b.last ? 'ตรวจล่าสุด ' + h(thDate(b.last)) + ' (' + b.days + ' วัน)' + (b.pct != null ? ' · ตรง ' + b.pct + '%' : '') : 'ยังไม่เคยตรวจ', b.score != null ? 'คะแนนนับล่าสุด ' + b.score : ''].filter(String).join(' · ');
@@ -1535,6 +1567,8 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       var rs = document.getElementById('resume'); if (rs) rs.onclick = function () { auditOpen(r.open); };
       var cx = document.getElementById('cancelAud'); if (cx) cx.onclick = function () { if (cx.dataset.sure) { call('audit.cancel', { id: r.open }, rid('ax')).then(function (x) { if (!x.ok) return toast(x.message, true); auditHome(); }).catch(net); } else { cx.dataset.sure = 1; cx.textContent = 'แตะอีกครั้งเพื่อยืนยันยกเลิก'; } };
       var tk = document.getElementById('tk'); if (tk) tk.onclick = ticketList;
+      document.getElementById('nmq').onclick = audNames;
+      document.getElementById('wl').onclick = function () { wasteLog('', 7); };
       $app.querySelectorAll('[data-b]').forEach(function (x) {
         x.onclick = function () {
           if (r.open) return toast('ตรวจที่ค้างอยู่ให้เสร็จก่อน', true);
@@ -1830,10 +1864,17 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     else if (a === 'moves') r = { ok: true, name: 'เอแคลร์วานิลลา BAAN', from: '2026-12-01', rows: [{ d: '2026-12-04', t: 'นับสต็อก', i: 0, o: 0, c: 6, note: '' }, { d: '2026-12-05', t: 'รับสินค้า', i: 6, o: 0, c: null, note: '' }, { d: '2026-12-05', t: 'ขาย POS', i: 0, o: 4, c: null, note: '' }, { d: '2026-12-05', t: 'นับสต็อก', i: 0, o: 0, c: 5, note: '' }] };
     else if (a === 'catalog') r = { ok: true, branches: ['โนนดินแดง', 'โนนดินแดง2', 'ชุมชนหนองกี่', 'เฉลิมพระเกียรติ'], codes: { '8851234567890': '1005122' }, items: D.items.map(function (x) { return [x.sku, x.name, x.cat]; }).concat([['1007781', 'เค้กใบเตยมะพร้าว PAT', 'เบเกอรี่'], ['1023117', 'เค้กกล้วยหอมคาราเมลบิสกิต PAT', 'เบเกอรี่'], ['1003306', 'มินิแซนวิชปูอัด PAT', 'เบเกอรี่']]) };
     else if (a === 'product.list') r = { ok: true, admin: true, list: (D.preq = D.preq || [{ id: 'pr1', d: '2026-12-08', branch: 'หนองกี่', name: 'เค้กใบเตย PAT', code: '', qty: 3, photo: '#', by: 'มิ้นท์', st: 'รอเพิ่ม', cat: 'เบเกอรี่' }, { id: 'pr2', d: '2026-12-08', branch: 'โนนดินแดง2', name: 'เค้กใบเตย PAT', code: '', qty: 2, photo: '#', by: 'น้ำ', st: 'รอเพิ่ม', cat: 'เบเกอรี่' }, { id: 'pr3', d: '2026-12-08', branch: 'หนองโบสถ์', name: 'ชุดของขวัญ glitter and breeze', code: '1019060', qty: 1, photo: '#', by: 'นุกนิก', st: 'รอเพิ่ม', cat: 'ทัมเบลอร์และพรีเมียม' }]).slice(), unnamed: (D.unn = D.unn || [{ sku: '1022981', inv: '0929-12112052', cat: 'วัตถุดิบ', cyc: 'รายเดือน', lines: [{ inv: '0929-12112052', branch: 'นางรอง348', qty: 2, unit: 'PC', price: 31.11 }, { inv: '0929-12112172', branch: 'โนนดินแดง', qty: 2, unit: 'PC', price: 31.11 }, { inv: '0929-12112246', branch: 'โนนดินแดง2', qty: 3, unit: 'PC', price: 31.11 }] }, { sku: '1022991', inv: '0929-12112052', cat: 'วัตถุดิบ', cyc: 'รายเดือน', lines: [{ inv: '0929-12112172', branch: 'โนนดินแดง', qty: 2, unit: 'PC', price: 32 }] }]).slice() };
+    else if (a === 'waste.log') r = { ok: true, from: d.days === 30 ? '2026-12-07' : '2026-12-08', to: '2026-12-14', days: d.days || 7, branches: ['โนนดินแดง', 'โนนดินแดง2', 'หนองกี่', 'ชุมชนหนองกี่', 'เฉลิมพระเกียรติ'], rows: [
+      { d: '2026-12-14', b: 'โนนดินแดง', sku: '1005122', name: 'ครัวซองเนยสด AMZ', qty: 3, why: 'ทิ้งตอนปิดร้าน', photo: '#', by: 'ส้ม' },
+      { d: '2026-12-14', b: 'หนองกี่', sku: '1003333', name: 'แซนด์วิชทูน่า PAT', qty: 2, why: 'ทิ้งตอนปิดร้าน', photo: '#', by: 'มิ้นท์' },
+      { d: '2026-12-13', b: 'โนนดินแดง', sku: '1004045', name: 'บราวนี่ช็อกโกแลต AMZ', qty: 1, why: 'รับของมาเสียหาย', photo: '#', by: 'ส้ม' },
+      { d: '2026-12-13', b: 'โนนดินแดง2', sku: '1003334', name: 'เค้กส้ม PAT', qty: 4, why: 'ทิ้งตอนปิดร้าน', photo: '#', by: 'น้ำ' },
+      { d: '2026-12-12', b: 'เฉลิมพระเกียรติ', sku: '1003336', name: 'พายไก่ AMZ', qty: 2, why: 'ผู้ตรวจพบขายไม่ได้', photo: '#', by: '' },
+      { d: '2026-12-11', b: 'หนองกี่', sku: '1003337', name: 'ชีสเค้ก AMZ', qty: 1, why: 'ทิ้งตอนปิดร้าน', photo: '#', by: 'มิ้นท์' }] };
     else if (a === 'product.decide' && d.act === 'new' && d.sku === '1022309') r = { ok: false, message: 'รหัสนี้มีแล้ว: GIFT SET GLITTER AND BREEZE (4 PC/BOX) ใช้ "รวมกับตัวเดิม" แทน' };
     else if (a === 'product.decide') { D.preq = (D.preq || []).filter(function (x) { return d.ids.indexOf(x.id) < 0; }); if (d.act === 'name') D.unn = (D.unn || []).filter(function (x) { return x.sku !== d.sku; }); r = { ok: true, done: d.ids.length }; }
     else if (a === 'product.create') r = d.boxCode === '1005122' ? { ok: false, dup: { sku: '1005122', name: 'ครัวซองเนยสด' }, message: 'มีแล้ว' } : { ok: true };
-    else if (a === 'audit.home') r = { ok: true, day: '2026-12-10', open: D.aud && D.aud.status === 'กำลังตรวจ' ? D.aud.id : '', canStart: true, opensAt: 5, closesAt: 12, tickets: 2, user: { name: 'ก้อย', auditor: true },
+    else if (a === 'audit.home') r = { ok: true, day: '2026-12-10', open: D.aud && D.aud.status === 'กำลังตรวจ' ? D.aud.id : '', canStart: true, opensAt: 5, closesAt: 12, tickets: 2, unnamed: (D.unn || [1, 2]).length, user: { name: 'ก้อย', auditor: true },
       branches: [{ b: 'โนนดินแดง2', last: '', days: null, pct: null, score: 62 }, { b: 'หนองกี่', last: '2026-11-28', days: 12, pct: 88, score: 81 }, { b: 'เฉลิมพระเกียรติ', last: '2026-12-03', days: 7, pct: 94, score: 90 }],
       recent: D.aud && D.aud.status !== 'กำลังตรวจ' ? [{ id: D.aud.id, branch: D.aud.branch, day: D.aud.day, status: 'รอสาขา', checked: D.aud.lines.length, matched: D.aud.lines.filter(function (l) { return !demoAudLine(l).diff; }).length }] : [] };
     else if (a === 'audit.start') { D.aud = { id: 'ademo', branch: d.branch, day: '2026-12-10', status: 'กำลังตรวจ', step: {}, witnessEmp: '', witness: '', lines: [
@@ -1867,7 +1908,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = '20261213g';
+  var BUILD = '20261214a';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
