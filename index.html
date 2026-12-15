@@ -851,8 +851,9 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
   }
   function bookView(month, all) {
     spinner();
-    call('book.view', { month: month }).then(function (r) {
-      if (!r.ok) { toast(r.message, true); return home(); }
+    var bk = S.audBr ? audBook : home;
+    call('book.view', { month: month, branch: S.audBr || '' }).then(function (r) {
+      if (!r.ok) { toast(r.message, true); return bk(); }
       var rows = r.rows, short = rows.filter(function (x) { return x.gap < 0; }).length, over = rows.filter(function (x) { return x.gap > 0; }).length;
       var ok = rows.filter(function (x) { return x.gap === 0; }).length, off = short + over;
       if (all == null) all = !off;
@@ -873,7 +874,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
           }).join('') + '</tbody></table></div>' : '<div class="card soft note">🎉 นับตรงทุกรายการ</div>') +
         '<p class="note" style="margin-top:8px;font-size:14px">เลื่อนตารางไปทางซ้ายเพื่อดู ต้นเดือน รับ ขาย ทิ้ง · แตะแถวเพื่อดูทีละวัน<br>ควรเหลือ = ต้นเดือน + รับ − ขาย − ทิ้ง ± โอน/คืน (ถึงวันที่นับล่าสุด) · ของที่ทิ้งหักออก เพราะขายต่อไม่ได้ แต่ยังนับเป็นของเสีย · การนับไม่เปลี่ยนตัวเลขนี้ · ดูได้อย่างเดียว' + (r.blind ? '<br>แสดงเฉพาะสินค้าที่นับแล้ว ถึงวันที่นับล่าสุด' : '') + '</p>';
       view(html);
-      onBack(home);
+      onBack(bk);
       document.getElementById('fOff').onclick = function () { bookView(month, false); };
       document.getElementById('fAll').onclick = function () { bookView(month, true); };
       $app.querySelectorAll('[data-sku]').forEach(function (t) { t.onclick = function () { bookItem(month, t.getAttribute('data-sku'), all); }; });
@@ -881,7 +882,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
   }
   function bookItem(month, sku, all) {
     spinner();
-    call('book.item', { month: month, sku: sku }).then(function (r) {
+    call('book.item', { month: month, sku: sku, branch: S.audBr || '' }).then(function (r) {
       if (!r.ok) { toast(r.message, true); return bookView(month, all); }
       var td = 'padding:9px 5px;text-align:right;border-top:1px solid var(--line);white-space:nowrap';
       var html = topBar(true, null, '') + '<h1>' + h(r.name) + '</h1><p class="sub">ทีละวัน · ' + h(r.label) + '</p>' +
@@ -1552,6 +1553,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       var html = (S.me && S.me.auditor ? '' : topBar(true)) + '<h1>ตรวจนับสต็อก</h1><p class="sub">คุณ' + h(r.user.name) + ' · เริ่มตรวจได้ ' + r.opensAt + ':00–' + r.closesAt + ':00 น.</p>';
       if (r.open) html += '<button class="job" id="resume" style="border-color:var(--go)"><div class="ic" style="background:var(--go-soft)">🔎</div><div><b>ตรวจต่อ</b><span>มีการตรวจที่ยังไม่เสร็จ</span></div><div class="go">›</div></button><button class="linkbtn" id="cancelAud">ยกเลิกการตรวจนี้</button>';
       html += '<button class="job" id="nmq"><div class="ic" style="background:' + (r.unnamed ? 'var(--amber-soft)' : 'var(--card)') + '">🏷️</div><div><b>สินค้ารอตั้งชื่อ</b><span>' + (r.unnamed ? r.unnamed + ' รหัสมาจากใบกำกับ ยังไม่มีชื่อ' : 'ไม่มีรหัสรอชื่อ') + '</span></div><div class="go">›</div></button>';
+      html += '<button class="job" id="bkAll"><div class="ic" style="background:var(--sky-soft)">📒</div><div><b>สมุดสต็อกทุกสาขา</b><span>ดูยอดควรเหลือ นับได้ และความเคลื่อนไหวรายวัน ทุกวัน</span></div><div class="go">›</div></button>';
       html += '<button class="job" id="wl"><div class="ic" style="background:var(--card)">🗑️</div><div><b>ของเสียแต่ละสาขา</b><span>ของที่ทิ้งและรับมาเสียหาย พร้อมรูป</span></div><div class="go">›</div></button>';
       if (r.tickets) html += '<button class="job" id="tk"><div class="ic" style="background:var(--amber-soft)">🎫</div><div><b>ตั๋วผลต่างจากการตรวจ</b><span>' + r.tickets + ' รายการรอตัดสิน</span></div><div class="go">›</div></button>';
       html += '<h2>เลือกสาขา</h2>' + r.branches.map(function (b) {
@@ -1569,6 +1571,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       var tk = document.getElementById('tk'); if (tk) tk.onclick = ticketList;
       document.getElementById('nmq').onclick = audNames;
       document.getElementById('wl').onclick = function () { wasteLog('', 7); };
+      document.getElementById('bkAll').onclick = function () { S.audBr = ''; audBook(); };
       $app.querySelectorAll('[data-b]').forEach(function (x) {
         x.onclick = function () {
           if (r.open) return toast('ตรวจที่ค้างอยู่ให้เสร็จก่อน', true);
@@ -1577,6 +1580,19 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
         };
       });
     }).catch(net);
+  }
+  /* Tee 15 Dec: auditors open any branch's stock book every day (full view, no request limit). */
+  function audBook() {
+    var br = (S.audHome && S.audHome.branches || []).map(function (x) { return x.b; });
+    var d = new Date(Date.now() + 7 * 3600000 - 5 * 3600000), cur = d.toISOString().slice(0, 7), ms = [];
+    for (var m = '2026-12'; m <= cur; ) { ms.unshift(m); var y = +m.slice(0, 4), mo = +m.slice(5, 7) + 1; if (mo > 12) { y++; mo = 1; } m = y + '-' + (mo < 10 ? '0' : '') + mo; }
+    if (!S.audM || ms.indexOf(S.audM) < 0) S.audM = ms[0];
+    view(topBar(true, null, '') + '<h1>สมุดสต็อกทุกสาขา</h1><p class="sub">เลือกเดือนและสาขา</p>' +
+      (ms.length > 1 ? '<div class="seg" style="margin:4px 0 10px">' + ms.map(function (m) { return '<button data-mm="' + h(m) + '" class="' + (m === S.audM ? 'on' : '') + '">' + h(mTh(m)) + '</button>'; }).join('') + '</div>' : '') +
+      br.map(function (b) { return '<button class="job" data-bb="' + h(b) + '"><div class="ic" style="background:var(--card)">🏪</div><div><b>' + h(b) + '</b><span>' + h(mTh(S.audM)) + '</span></div><div class="go">›</div></button>'; }).join(''));
+    onBack(function () { S.audBr = ''; auditHome(); });
+    $app.querySelectorAll('[data-mm]').forEach(function (x) { x.onclick = function () { S.audM = x.getAttribute('data-mm'); audBook(); }; });
+    $app.querySelectorAll('[data-bb]').forEach(function (x) { x.onclick = function () { S.audBr = x.getAttribute('data-bb'); bookView(S.audM); }; });
   }
   function auditStart(b) {
     view(topBar(true) + '<h1>เริ่มตรวจ ' + h(b) + '</h1><div class="card soft"><b>ก่อนเริ่ม</b><div class="note" style="margin-top:6px;line-height:1.6">1. ให้สาขากดรับของที่มาถึงแล้วในแอปให้ครบ<br>2. ขอดูทุกที่ที่เก็บของ และของที่แยกไว้ (รอทิ้ง รอคืน)<br>3. นับเองทุกรายการ พนักงานขายตามปกติ<br>4. ระหว่างนับจะไม่เห็นยอดในระบบจนกว่าจะล็อก</div></div>',
