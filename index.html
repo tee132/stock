@@ -482,7 +482,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     call('me').then(function (r) {
       if (!r.ok) return view('<p class="empty">' + h(r.message) + '</p>');
       if (!r.registered) { S.reg = r; return register(); }
-      S.me = r.user; if (r.user && r.user.auditor) return auditHome(); home();
+      S.me = r.user; if (r.user && r.user.auditor) return audMain(); home();
     }).catch(function (e) { view('<p class="empty">เชื่อมต่อไม่ได้ ลองปิดแล้วเปิดใหม่</p>'); console.log(e); });
   }
 
@@ -1541,6 +1541,184 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
   }
 
 
+  /* ---------------- auditor tabs (Tee 16 Dec): หน้าแรก · สาขา · สต็อก · ตรวจนับ ----------------
+   * Same numbers the branch manager sees, for every branch (auditors also see baht of sales, never commission). */
+  var AUD_TABS = [['home', '🏠', 'หน้าแรก'], ['branch', '🏪', 'สาขา'], ['stock', '📦', 'สต็อก'], ['count', '🔎', 'ตรวจนับ']];
+  function isAud() { return !!(S.me && S.me.auditor); }
+  function audView(html, tab, cta) {
+    S.at = tab;
+    view(html + '<nav class="tabs"><div>' + AUD_TABS.map(function (x) { return '<button class="' + (x[0] === tab ? 'on' : '') + '" data-at="' + x[0] + '"><span>' + x[1] + '</span>' + x[2] + '</button>'; }).join('') + '</div></nav>', cta);
+    var tb = $app.querySelector('.tabs'); if (tb && !cta) $app.style.paddingBottom = (tb.offsetHeight + 20) + 'px';
+    if (cta) { var c = $app.querySelector('.cta'); if (c && tb) { c.style.bottom = tb.offsetHeight + 'px'; $app.style.paddingBottom = (tb.offsetHeight + c.offsetHeight + 20) + 'px'; } }
+    $app.querySelectorAll('[data-at]').forEach(function (b) { b.onclick = function () { audGo(b.getAttribute('data-at')); }; });
+  }
+  function audGo(t) { if (t === 'home') audMain(); else if (t === 'branch') audBranch(S.audB || ''); else if (t === 'stock') { S.audBr = ''; audBook(); } else auditHome(); }
+  function audBoard(cb, fresh) {
+    if (S.board && !fresh && Date.now() - S.board.t < 600000) return cb(S.board);
+    spinner();
+    call('aud.board').then(function (r) { if (!r.ok) return view('<p class="empty">' + h(r.message) + '</p>'); r.t = Date.now(); S.board = r; cb(r); }).catch(net);
+  }
+  var f1a = function (v) { return v == null ? '-' : (Math.round(v * 10) / 10).toFixed(1); };
+  var baht = function (v) { return v == null ? '-' : '฿' + Math.round(v).toLocaleString(); };
+  var LVN = { tgt: 'ยอดขาย', bpc: 'ยอดต่อแก้ว', sel: 'Selected', bak: 'เบเกอรี่', stock: 'ของขายดีห้ามหมด', waste: 'ของเสีย' };
+  /* points still open on each lever, biggest first (sales counted up to the target) */
+  function audLevers(r) {
+    var x = r.x; if (!x) return [];
+    var bt = x.bt || 76, L = [];
+    var gT = x.big || x.hot || x.pct >= 100 ? 0 : Math.max(0, 60 - x.pts[0]);
+    L.push({ k: 'tgt', g: gT, txt: 'ยอดขาย ' + Math.round(x.pct) + '% → 100% เป้า' });
+    [['bpc', 1], ['sel', 2], ['bak', 3]].forEach(function (p) {
+      var v = x.v[p[1]], T = x.tt[p[1]], g = Math.max(0, x.max[p[1]] - x.pts[p[1]]);
+      var txt = p[0] === 'bpc' ? 'ยอดต่อแก้ว ' + (v == null ? '-' : f1a(v * bt / 100)) + ' → ' + bt + ' บาท' : LVN[p[0]] + ' ' + (v == null ? '-' : f1a(v)) + '% → ' + T + '%';
+      L.push({ k: p[0], g: g, txt: txt, v: v });
+    });
+    return L.sort(function (a, b) { return b.g - a.g; });
+  }
+  function audChip(c, sc) { return commChip(c, sc); }
+  function audMain() {
+    audBoard(function (B) {
+      var rows = B.br.slice(), cnt = { 1: 0, 2: 0, 3: 0 };
+      rows.forEach(function (r) { if (r.base) cnt[r.base]++; });
+      var help = rows.filter(function (r) { return r.base && (r.base < 3 || r.c < r.base); }).sort(function (a, b) { return (a.raw || 0) - (b.raw || 0); });
+      var ok = rows.filter(function (r) { return help.indexOf(r) < 0; });
+      var html = '<h1>หน้าแรกทีมออดิท</h1><p class="sub">คุณ' + h(S.me.name) + (B.last ? ' · ยอดขายถึง ' + h(thDate(B.last)) : '') + '</p>' +
+        '<div class="note" style="font-weight:700;margin:4px 0 6px">สีก่อนออดิท · เดือนนี้</div><div class="card soft kpis">' +
+        [[3, 'สาขาเขียว'], [2, 'สาขาเหลือง'], [1, 'สาขาแดง']].map(function (c) { return '<div><b style="color:' + CMC[c[0]][1] + '">' + cnt[c[0]] + '</b><span>' + c[1] + '</span></div>'; }).join('') + '</div>';
+      if (help.length) html += '<h2>ต้องช่วยก่อน <small class="note" style="font-weight:400">· คะแนนต่ำก่อน · สีก่อน → หลังออดิท</small></h2>' + help.map(function (r) {
+        var L = audLevers(r), best = L[0], gap = r.raw != null ? Math.max(0, 93 - r.raw) : null;
+        return '<button class="job" data-ab="' + h(r.b) + '" style="align-items:flex-start"><div class="ic" style="background:' + CMC[r.base][2] + ';color:' + CMC[r.base][1] + ';font-weight:800;font-size:17px">' + f1a(r.raw) + '</div><div>' +
+          '<b>' + h(r.b) + '</b><span style="display:block;margin:2px 0">' + audChip(r.base) + (r.c !== r.base ? ' → ' + audChip(r.c) : '') + '</span>' +
+          '<span style="display:block">' + (gap ? 'ขาด ' + f1a(gap) + ' คะแนนถึงเขียว · ' : '') + 'ยอดขาย ' + (r.tg != null ? r.tg + '% เป้า' : '-') + '</span>' +
+          (best && best.g >= 0.5 ? '<span style="display:block;color:var(--go-dark);font-weight:700">ช่วยเรื่องนี้: ' + h(best.txt) + ' +' + f1a(best.g) + ' คะแนน</span>' : r.c < r.base ? '<span style="display:block;color:var(--red)">ออดิท ' + r.aud + ' ต่ำกว่า 90 สีลง 1 ขั้น</span>' : '') +
+          '</div><div class="go">›</div></button>';
+      }).join('');
+      if (ok.length) html += '<h2>เขียวแล้ว ' + ok.length + ' สาขา</h2><div class="card soft" style="padding:4px 14px">' + ok.map(function (r, i) {
+        return '<div class="row" data-ab="' + h(r.b) + '" style="cursor:pointer' + (i ? '' : ';border-top:0') + '"><div>' + h(r.b) + '</div><b style="color:' + CMC[r.c || 3][1] + '">' + f1a(r.raw) + ' ›</b></div>';
+      }).join('') + '</div>';
+      // team results this month: branches visited, levers better after 7 days, score change
+      var mo = B.day.slice(0, 7), vs = B.visits.filter(function (v) { return v.d.slice(0, 7) === mo; }), seen = {}, fu = audFollowAll(B, vs);
+      vs.forEach(function (v) { seen[v.b] = 1; });
+      html += '<h2>ผลงานทีมเดือนนี้</h2><button class="card soft kpis" id="tm" style="width:100%;border:0;font:inherit;cursor:pointer">' +
+        '<div><b>' + Object.keys(seen).length + '/' + rows.length + '</b><span>สาขาที่ไปแล้ว</span></div><div><b>' + fu.up + '/' + fu.done + '</b><span>เรื่องที่ดีขึ้น</span></div><div><b>' + (fu.n ? (fu.d >= 0 ? '+' : '') + f1a(fu.d / fu.n) : '-') + '</b><span>คะแนนสาขา</span></div></button>' +
+        (vs.length ? '' : '<p class="note" style="margin:-4px 0 0">ยังไม่มีการบันทึกไปสาขาเดือนนี้ · บันทึกได้ในหน้าการ์ดสาขา</p>');
+      html += '<h2>เครื่องมือ</h2><div style="display:flex;gap:8px"><button class="btn ghost" style="flex:1;margin:0;font-size:15px" id="t1">📒 สมุดสต็อก</button><button class="btn ghost" style="flex:1;margin:0;font-size:15px" id="t2">🗑️ ของเสีย</button><button class="btn ghost" style="flex:1;margin:0;font-size:15px" id="t3">🔎 ตรวจนับ</button></div>';
+      audView(html, 'home');
+      onBack(audMain);
+      $app.querySelectorAll('[data-ab]').forEach(function (x) { x.onclick = function () { audBranch(x.getAttribute('data-ab')); }; });
+      document.getElementById('tm').onclick = audFollow;
+      document.getElementById('t1').onclick = function () { S.audBr = ''; audBook(); };
+      document.getElementById('t2').onclick = function () { wasteLog('', 7); };
+      document.getElementById('t3').onclick = auditHome;
+    });
+  }
+  /* follow-up of logged visits: lever value at the visit vs now (month to date); judged after 7 days */
+  function audFollowOne(B, v) {
+    var r = (B.br || []).filter(function (z) { return z.b === v.b; })[0], x = r && r.x, now = {}, same = v.v0 && v.v0.d && x && B.last && String(v.v0.d).slice(0, 7) === B.last.slice(0, 7);
+    if (x) { now.tgt = x.v[0]; now.bpc = x.v[1]; now.sel = x.v[2]; now.bak = x.v[3]; now.raw = x.raw; }
+    var age = Math.round((Date.parse(B.day) - Date.parse(v.d)) / 86400000), out = [];
+    v.lv.forEach(function (k) {
+      var a = v.v0 ? v.v0[k] : null, b = now[k], o = { k: k, a: a, b: b, st: 'n' };
+      if (a == null || b == null || !same) o.st = 'n'; else if (age < 7) o.st = 'w'; else o.st = b - a > 0.2 ? 'up' : b - a < -0.2 ? 'down' : 'eq';
+      out.push(o);
+    });
+    return { age: age, lv: out, raw0: v.v0 ? v.v0.raw : null, raw: now.raw, same: same };
+  }
+  function audFollowAll(B, vs) {
+    var t = { up: 0, done: 0, d: 0, n: 0 };
+    vs.forEach(function (v) { var f = audFollowOne(B, v); f.lv.forEach(function (o) { if (o.st === 'up' || o.st === 'eq' || o.st === 'down') { t.done++; if (o.st === 'up') t.up++; } }); if (f.age >= 7 && f.same && f.raw0 != null && f.raw != null) { t.d += f.raw - f.raw0; t.n++; } });
+    return t;
+  }
+  function audFmt(k, v, bt) { return v == null ? '-' : k === 'bpc' ? f1a(v * (bt || 76) / 100) + ' บาท' : k === 'tgt' ? Math.round(v) + '%' : f1a(v) + '%'; }
+  function audFollow() {
+    audBoard(function (B) {
+      var ST = { up: ['ดีขึ้น', 'var(--go-dark)', 'var(--go-soft)'], eq: ['เท่าเดิม', '#8A5A00', 'var(--amber-soft)'], down: ['ลดลง', 'var(--red)', 'var(--red-soft)'], w: ['กำลังวัดผล', 'var(--sky-dark)', 'var(--sky-soft)'], n: ['ดูในสมุดสต็อก', 'var(--mute)', 'var(--card)'] };
+      var html = topBar(true, null) + '<h1>ติดตามผลการไปสาขา</h1><p class="sub">เทียบค่าตอนไป กับตอนนี้ (สะสมเดือนนี้) · ตัดสินหลังไป 7 วัน</p>';
+      if (!B.visits.length) html += '<div class="card soft note">ยังไม่มีการบันทึกไปสาขา · ไปที่แท็บสาขา เลือกสาขา แล้วกด "บันทึกการไปสาขา"</div>';
+      html += B.visits.map(function (v) {
+        var f = audFollowOne(B, v), r = B.br.filter(function (z) { return z.b === v.b; })[0], bt = r && r.x ? r.x.bt : 76;
+        return '<div class="card soft" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + h(v.b) + '</b><small class="note">' + h(thDate(v.d)) + ' · ' + h(v.by) + '</small></div>' +
+          f.lv.map(function (o) { var s = ST[o.st]; return '<div class="row" style="border-top:1px solid var(--line)"><div>' + h(LVN[o.k] || o.k) + (o.a != null ? '<div class="note">' + audFmt(o.k, o.a, bt) + ' → ' + audFmt(o.k, o.b, bt) + '</div>' : '') + '</div><span class="pill" style="background:' + s[2] + ';color:' + s[1] + '">' + s[0] + (o.st === 'w' ? ' ' + Math.max(0, 7 - f.age) + ' วัน' : '') + '</span></div>'; }).join('') +
+          (f.raw0 != null && f.raw != null && f.same ? '<div class="note" style="margin-top:6px">คะแนนสาขา ' + f1a(f.raw0) + ' → <b>' + f1a(f.raw) + '</b> (' + (f.raw - f.raw0 >= 0 ? '+' : '') + f1a(f.raw - f.raw0) + ')</div>' : f.same ? '' : '<div class="note" style="margin-top:6px">ข้ามเดือนแล้ว ตัวเลขเริ่มนับใหม่</div>') +
+          (v.note ? '<div class="note" style="margin-top:4px">💬 ' + h(v.note) + '</div>' : '') + '</div>';
+      }).join('');
+      audView(html, 'home');
+      onBack(audMain);
+    });
+  }
+  function audBranch(b) {
+    audBoard(function (B) {
+      if (!b) {
+        var html0 = '<h1>การ์ดสาขา</h1><p class="sub">เลือกสาขา · คะแนนต่ำอยู่บน</p>' + B.br.slice().sort(function (p, q) { return (p.raw || 0) - (q.raw || 0); }).map(function (r) {
+          return '<button class="job" data-ab="' + h(r.b) + '"><div class="ic" style="background:' + (CMC[r.base] || CMC[2])[2] + ';color:' + (CMC[r.base] || CMC[2])[1] + ';font-weight:800;font-size:17px">' + f1a(r.raw) + '</div><div><b>' + h(r.b) + '</b><span>ยอดขาย ' + (r.tg != null ? r.tg + '% เป้า' : '-') + ' · ออดิท ' + (r.aud != null ? r.aud : '-') + '</span></div><div class="go">›</div></button>';
+        }).join('');
+        audView(html0, 'branch'); onBack(audMain);
+        $app.querySelectorAll('[data-ab]').forEach(function (x) { x.onclick = function () { audBranch(x.getAttribute('data-ab')); }; });
+        return;
+      }
+      S.audB = b;
+      spinner();
+      call('aud.branch', { branch: b }).then(function (R) {
+        if (!R.ok) return toast(R.message, true);
+        var r = B.br.filter(function (z) { return z.b === b; })[0] || {}, g = R.game;
+        var sel = '<select id="abSel" style="width:100%;height:44px;border:2px solid var(--line);border-radius:12px;padding:0 10px;font:inherit;font-size:17px;font-weight:700;background:#fff;color:var(--ink);margin:2px 0 8px">' +
+          B.br.map(function (z) { return '<option' + (z.b === b ? ' selected' : '') + '>' + h(z.b) + '</option>'; }).join('') + '</select>';
+        var html = '<h1>การ์ดสาขา</h1>' + sel;
+        // sales in baht (auditors may see it) and what a day needs to reach 100% of the target by month end
+        if (r.s != null) {
+          var last = r.d || B.last, dd = last ? Number(last.slice(8)) : 0, dim = last ? new Date(Date.UTC(+last.slice(0, 4), +last.slice(5, 7), 0)).getUTCDate() : 30, left = dim - dd;
+          var tMtd = r.tg ? r.s * 100 / r.tg : null, perDay = tMtd && dd ? tMtd / dd : null, need = perDay && left > 0 ? (perDay * dim - r.s) / left : null;
+          html += '<div class="card soft" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;gap:8px"><b>ยอดขายเดือนนี้ ' + baht(r.s) + '</b><span class="note">ถึง ' + h(thDate(last)) + '</span></div>' +
+            '<div class="note">' + (r.tg != null ? r.tg + '% ของเป้า · ' : '') + (r.yb != null ? 'ปีก่อน ' + (r.yb >= 0 ? '+' : '') + r.yb + '% · ' : '') + r.cups.toLocaleString() + ' แก้ว' + (r.ys ? ' · เมื่อวาน ' + baht(r.ys) : '') + '</div>' +
+            (need ? '<div style="margin-top:4px;font-size:15px">ให้ถึงเป้าทั้งเดือน ต้องขายเฉลี่ย <b>' + baht(need) + '/วัน</b> อีก ' + left + ' วัน' + (r.ys && need > r.ys ? ' (มากกว่าเมื่อวาน ' + baht(need - r.ys) + ')' : '') + '</div>' : '') + '</div>';
+        }
+        html += g ? gameCards(g, { kpi: 1, league: 1, audit: 1 }) : '<div class="card soft note">ยังไม่มีข้อมูลเป้าของสาขานี้</div>';
+        // stock that hurts sales
+        html += '<h2>สต็อกของสาขานี้</h2>';
+        if (R.card) html += '<div class="card soft kpis"><div><b style="color:var(--go)">' + R.card.matched + '</b><span>นับตรง</span></div><div><b style="color:var(--amber-dark)">' + R.card.recount + '</b><span>ต้องนับซ้ำ</span></div><div><b style="color:var(--red)">฿' + R.card.loss.toLocaleString() + '</b><span>ขาดจริง</span></div></div><p class="note" style="margin:-4px 0 6px">ผลนับคืน ' + h(thDate(R.card.day)) + '</p>';
+        if (R.miss && R.miss.items.length) html += '<div class="card soft" style="padding:4px 14px"><div class="note" style="padding-top:8px">นับไม่ตรง ' + R.miss.total + ' จาก ' + R.miss.counted + ' รายการ · คืน ' + h(thDate(R.miss.day)) + '</div>' + R.miss.items.map(function (m) {
+          return '<div class="row"><div>' + h(m.name) + (m.expected != null ? '<div class="note">ควรเหลือ ' + m.expected + ' · นับได้ ' + m.counted + '</div>' : '') + '</div><b style="color:' + (m.gap < 0 ? 'var(--red)' : 'var(--amber-dark)') + '">' + (m.gap > 0 ? '+' : '') + m.gap + '</b></div>';
+        }).join('') + '</div>';
+        if (R.top && R.top.items.length) html += '<div class="card soft" style="padding:4px 14px"><div class="note" style="padding-top:8px">เบเกอรี่ขายดี 7 วัน · ' + h(thDate(R.top.from)) + '–' + h(thDate(R.top.to)) + ' · อย่าให้หมด</div>' + R.top.items.map(function (t) {
+          return '<div class="row"><div>' + h(t.name) + '</div><b>' + t.qty + ' ชิ้น' + (t.baht != null ? ' <small class="note">' + baht(t.baht) + '</small>' : '') + '</b></div>';
+        }).join('') + '</div>';
+        html += '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost" style="flex:1;margin:0;font-size:15px" id="abBook">📒 สมุดสต็อก</button><button class="btn ghost" style="flex:1;margin:0;font-size:15px" id="abWaste">🗑️ ของเสีย</button></div>';
+        if (R.visits && R.visits.length) html += '<h2>เคยไปสาขานี้</h2><div class="card soft" style="padding:4px 14px">' + R.visits.map(function (v, i) {
+          return '<div class="row"' + (i ? '' : ' style="border-top:0"') + '><div>' + h(thDate(v.d)) + ' · ' + h(v.by) + '<div class="note">' + v.lv.map(function (k) { return h(LVN[k] || k); }).join(', ') + (v.note ? ' · ' + h(v.note) : '') + '</div></div></div>';
+        }).join('') + '</div>';
+        audView(html, 'branch', '<button class="btn" id="abVisit">บันทึกการไปสาขา (เลือกเรื่องที่ช่วย)</button>');
+        onBack(audMain);
+        document.getElementById('abSel').onchange = function (e) { audBranch(e.target.value); };
+        document.getElementById('abBook').onclick = function () { S.audBr = b; bookView(new Date(Date.now() + 2 * 3600000).toISOString().slice(0, 7)); };
+        document.getElementById('abWaste').onclick = function () { wasteLog(b, 7); };
+        document.getElementById('abVisit').onclick = function () { audVisit(b); };
+      }).catch(net);
+    });
+  }
+  function audVisit(b) {
+    var r = (S.board.br.filter(function (z) { return z.b === b; })[0]) || {}, L = audLevers(r), pick = {};
+    var TIP = { tgt: 'ของขายดีอย่าให้หมด · จัดคนช่วงคนเยอะ', bpc: 'แนะนำแก้วใหญ่ เพิ่มช็อต ท็อปปิ้ง', sel: 'ยืนดู 20 นาที นับว่าชวนกี่คน · สอนประโยคชวน', bak: 'จัดตู้ให้เต็มก่อนเปิด · ของขายดีอยู่แถวหน้า', stock: 'ตั้งยอดสั่งขั้นต่ำกับ ผจก.', waste: 'ดูของที่ทิ้งบ่อย · ลดยอดสั่งของขายช้า' };
+    var opts = L.map(function (l) { return { k: l.k, t: l.txt, g: l.g }; }).concat([{ k: 'stock', t: 'ของขายดีห้ามหมด' }, { k: 'waste', t: 'ลดของเสีย' }]);
+    var draw = function () {
+      var html = topBar(true, null) + '<h1>' + h(b) + ': วันนี้ช่วยเรื่องไหน</h1><p class="sub">เลือก 1–2 เรื่อง · ระบบติดตามผลให้ 7 วัน</p>' + opts.map(function (o) {
+        var on = !!pick[o.k];
+        return '<button class="job" data-vk="' + o.k + '" style="align-items:flex-start;' + (on ? 'border-color:var(--go);background:var(--go-soft)' : '') + '"><div class="ic" style="background:' + (on ? 'var(--go)' : 'var(--card)') + ';color:#fff">' + (on ? '✓' : '') + '</div><div><b>' + h(o.t) + '</b>' +
+          (o.g != null ? '<span style="display:block;color:var(--go-dark);font-weight:700">' + (o.g >= 0.5 ? '+' + f1a(o.g) + ' คะแนน' : 'ถึงเป้าแล้ว') + '</span>' : '') + '<span style="display:block">' + h(TIP[o.k]) + '</span></div></button>';
+      }).join('') + '<div class="field"><label>คุยกับ ผจก. ว่าอะไร</label><textarea id="vn" rows="3" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:16px">' + h(S.vnote || '') + '</textarea></div>';
+      view(html, '<button class="btn" id="vs">บันทึก เริ่มติดตาม 7 วัน</button>');
+      onBack(function () { audBranch(b); });
+      $app.querySelectorAll('[data-vk]').forEach(function (x) { x.onclick = function () { S.vnote = document.getElementById('vn').value; var k = x.getAttribute('data-vk'); if (pick[k]) delete pick[k]; else { if (Object.keys(pick).length >= 3) return toast('เลือกได้ไม่เกิน 3 เรื่อง', true); pick[k] = 1; } draw(); }; });
+      document.getElementById('vs').onclick = function () {
+        var ks = Object.keys(pick); if (!ks.length) return toast('เลือกอย่างน้อย 1 เรื่อง', true);
+        var note = document.getElementById('vn').value.trim(); spinner();
+        call('visit.create', { branch: b, levers: ks, note: note }, rid('vs-')).then(function (x) {
+          if (!x.ok) { toast(x.message, true); return draw(); }
+          S.vnote = ''; toast('บันทึกแล้ว ติดตามผล 7 วัน'); S.board = null; audBoard(function () { audFollow(); }, true);
+        }).catch(net);
+      };
+    };
+    S.vnote = ''; draw();
+  }
+
   /* ---------------- audit (Tee 10 Dec): auditor count, branch witness + manager, tickets ---------------- */
   // Process: count blind -> lock -> POS sold today for items that differ -> joint recount -> result with finding + photo.
   function audBack() { if (S.me && S.me.auditor) auditHome(); else home(); }
@@ -1555,6 +1733,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       html += '<button class="job" id="nmq"><div class="ic" style="background:' + (r.unnamed ? 'var(--amber-soft)' : 'var(--card)') + '">🏷️</div><div><b>สินค้ารอตั้งชื่อ</b><span>' + (r.unnamed ? r.unnamed + ' รหัสมาจากใบกำกับ ยังไม่มีชื่อ' : 'ไม่มีรหัสรอชื่อ') + '</span></div><div class="go">›</div></button>';
       html += '<button class="job" id="bkAll"><div class="ic" style="background:var(--sky-soft)">📒</div><div><b>สมุดสต็อกทุกสาขา</b><span>ดูยอดควรเหลือ นับได้ และความเคลื่อนไหวรายวัน ทุกวัน</span></div><div class="go">›</div></button>';
       html += '<button class="job" id="wl"><div class="ic" style="background:var(--card)">🗑️</div><div><b>ของเสียแต่ละสาขา</b><span>ของที่ทิ้งและรับมาเสียหาย พร้อมรูป</span></div><div class="go">›</div></button>';
+      if (isAud()) html += '<button class="job" id="fu"><div class="ic" style="background:var(--go-soft)">📈</div><div><b>ติดตามผลการไปสาขา</b><span>เรื่องที่เลือกช่วย ดีขึ้นไหมหลัง 7 วัน</span></div><div class="go">›</div></button>';
       if (r.tickets) html += '<button class="job" id="tk"><div class="ic" style="background:var(--amber-soft)">🎫</div><div><b>ตั๋วผลต่างจากการตรวจ</b><span>' + r.tickets + ' รายการรอตัดสิน</span></div><div class="go">›</div></button>';
       html += '<h2>เลือกสาขา</h2>' + r.branches.map(function (b) {
         var f = [b.last ? 'ตรวจล่าสุด ' + h(thDate(b.last)) + ' (' + b.days + ' วัน)' + (b.pct != null ? ' · ตรง ' + b.pct + '%' : '') : 'ยังไม่เคยตรวจ', b.score != null ? 'คะแนนนับล่าสุด ' + b.score : ''].filter(String).join(' · ');
@@ -1564,8 +1743,9 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
         var st = a.status === 'ใช้ยอดแล้ว' ? '<span class="pill ok">' + h(a.mgrDecision || 'ใช้ยอดแล้ว') + '</span>' : a.status === 'รอสาขา' ? '<span class="pill am">รอสาขา</span>' : '<span class="pill">' + h(a.status) + '</span>';
         return '<div class="row"' + (i ? '' : ' style="border-top:0"') + '><div>' + h(a.branch) + ' · ' + h(thDate(a.day)) + '<div class="note">' + (a.checked ? 'ตรวจ ' + a.checked + ' ตรง ' + a.matched : 'ยังตรวจไม่เสร็จ') + (a.mgrNote ? ' · ผจก.: ' + h(a.mgrNote) : '') + '</div></div>' + st + '</div>';
       }).join('') + '</div>';
-      view(html);
-      onBack(home);
+      if (isAud()) audView(html, 'count'); else view(html);
+      onBack(isAud() ? audMain : home);
+      var fu = document.getElementById('fu'); if (fu) fu.onclick = audFollow;
       var rs = document.getElementById('resume'); if (rs) rs.onclick = function () { auditOpen(r.open); };
       var cx = document.getElementById('cancelAud'); if (cx) cx.onclick = function () { if (cx.dataset.sure) { call('audit.cancel', { id: r.open }, rid('ax')).then(function (x) { if (!x.ok) return toast(x.message, true); auditHome(); }).catch(net); } else { cx.dataset.sure = 1; cx.textContent = 'แตะอีกครั้งเพื่อยืนยันยกเลิก'; } };
       var tk = document.getElementById('tk'); if (tk) tk.onclick = ticketList;
@@ -1583,14 +1763,15 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
   }
   /* Tee 15 Dec: auditors open any branch's stock book every day (full view, no request limit). */
   function audBook() {
-    var br = (S.audHome && S.audHome.branches || []).map(function (x) { return x.b; });
+    var br = (S.audHome && S.audHome.branches || S.board && S.board.br || []).map(function (x) { return x.b; });
+    if (!br.length && isAud()) return audBoard(function () { audBook(); });
     var d = new Date(Date.now() + 7 * 3600000 - 5 * 3600000), cur = d.toISOString().slice(0, 7), ms = [];
     for (var m = '2026-12'; m <= cur; ) { ms.unshift(m); var y = +m.slice(0, 4), mo = +m.slice(5, 7) + 1; if (mo > 12) { y++; mo = 1; } m = y + '-' + (mo < 10 ? '0' : '') + mo; }
     if (!S.audM || ms.indexOf(S.audM) < 0) S.audM = ms[0];
-    view(topBar(true, null, '') + '<h1>สมุดสต็อกทุกสาขา</h1><p class="sub">เลือกเดือนและสาขา</p>' +
+    (isAud() ? function (x) { audView(x, 'stock'); } : view)((isAud() ? '' : topBar(true, null, '')) + '<h1>สมุดสต็อกทุกสาขา</h1><p class="sub">เลือกเดือนและสาขา</p>' +
       (ms.length > 1 ? '<div class="seg" style="margin:4px 0 10px">' + ms.map(function (m) { return '<button data-mm="' + h(m) + '" class="' + (m === S.audM ? 'on' : '') + '">' + h(mTh(m)) + '</button>'; }).join('') + '</div>' : '') +
       br.map(function (b) { return '<button class="job" data-bb="' + h(b) + '"><div class="ic" style="background:var(--card)">🏪</div><div><b>' + h(b) + '</b><span>' + h(mTh(S.audM)) + '</span></div><div class="go">›</div></button>'; }).join(''));
-    onBack(function () { S.audBr = ''; auditHome(); });
+    onBack(function () { S.audBr = ''; isAud() ? audMain() : auditHome(); });
     $app.querySelectorAll('[data-mm]').forEach(function (x) { x.onclick = function () { S.audM = x.getAttribute('data-mm'); audBook(); }; });
     $app.querySelectorAll('[data-bb]').forEach(function (x) { x.onclick = function () { S.audBr = x.getAttribute('data-bb'); bookView(S.audM); }; });
   }
@@ -1862,6 +2043,22 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       }) };
   }
   function demoAudHome() { return { jobs: D.audDecided ? [] : [{ id: 'adone', role: 'manager', day: '2026-12-10', auditor: 'ก้อย' }], last: { id: 'adone', day: '2026-12-10', checked: 212, matched: 207, items: [{ name: 'ครัวซองเนยสด AMZ', diff: -1 }, { name: 'เอแคลร์วานิลลา BAAN', diff: 2 }] }, tickets: D.tkDone ? 0 : 2 }; }
+  function demoAudBr(d, g) { var x = demoCallSync_br(d); x.game = g; return x; }
+  function demoCallSync_br(d) { return { ok: true, branch: d.branch, day: '2026-12-16', card: { day: '2026-12-15', matched: 82, recount: 6, loss: 1240 }, miss: { day: '2026-12-15', counted: 140, total: 9, items: [{ name: 'เครปเค้กสตรอว์เบอร์รี่ CHEW', gap: -6, expected: 6, counted: 0 }, { name: 'ชุดโรลฝอยทอง', gap: 6, expected: -1, counted: 5 }, { name: 'แซนด์วิชแฮมชีส CHEW', gap: -1, expected: 6, counted: 5 }] }, top: { from: '2026-12-09', to: '2026-12-15', items: [{ name: 'ครัวซองเนยสด AMZ', qty: 96, baht: 6240 }, { name: 'เค้กมะพร้าวอ่อน BAAN', qty: 41, baht: 3485 }] }, visits: (D.visits || []).filter(function (v) { return v.b === d.branch; }) }; }
+  function demoAudBoard() {
+    var R = [['ชุมชนหนองกี่', 101.2, 3, 3, 150580, 1951, 19.9, 104, 77.2, 12, 12.8, 99.03], ['โนนดินแดง', 100.2, 3, 3, 287506, 3435, 20, 112, 83.7, 10.9, 14.2, 96.93], ['หนองกี่', 99, 3, 3, 332933, 4385, 18.3, 111, 75.9, 11.4, 11.2, 94.13],
+      ['โนนดินแดง2', 97.4, 3, 3, 313409, 3868, 10.3, 103, 81, 10.1, 11.8, 93.5], ['นางรอง348', 94.8, 3, 3, 402824, 5336, 21.1, 113, 75.5, 9.6, 10.7, 97.93], ['ตลาด ลําปลายมาศ', 93, 3, 3, 281750, 3775, 23.5, 115, 74.6, 6.6, 11.2, 96.33],
+      ['หนองหงส์', 90.3, 2, 3, 160438, 2148, 16.5, 101, 74.7, 6.8, 11.7, 98.13], ['ลำปลายมาศ', 89.5, 2, 3, 472915, 6394, 12.9, 109, 74, 6.4, 11, 96.33], ['เฉลิมพระเกียรติ', 88.3, 2, 3, 206253, 2783, 19.5, 104, 74.1, 7.3, 10.1, 95.1],
+      ['โนนสุวรรณ', 81.2, 2, 2, 159250, 2123, 15.8, 101, 75, 7.2, 7.4, 93.93], ['หนองโบสถ์', 80.8, 2, 1, 452295, 5957, -3.7, 93, 75.9, 9.7, 9.1, 88.5]];
+    var u = 40 / 3, cl = function (v) { return Math.max(0, Math.min(1, v)); };
+    var br = R.map(function (q) {
+      var pct = q[7], bpcP = q[8] / 76 * 100, p0 = pct >= 100 ? 60 * Math.min(pct, 105) / 100 : Math.max(0, 60 - (100 - pct) * 1.2);
+      var pts = [p0, u * cl((bpcP - 85) / 15), u * cl((q[9] - 3) / 10), u * cl((q[10] - 6) / 6)];
+      return { b: q[0], d: '2026-12-15', raw: q[1], base: q[2], c: q[3], s: q[4], cups: q[5], yb: q[6], tg: pct, bpc: q[8], sel: q[9], bak: q[10], aud: q[11], audD: '2026-12-11', ys: Math.round(q[4] / 15),
+        x: { pts: pts, max: [60, u, u, u], v: [pct, bpcP, q[9], q[10]], fl: [null, 85, 3, 6], tt: [100, 100, 13, 12], bt: 76, raw: q[1], base: q[2], mult: 1, pct: pct, cap: 105 } };
+    });
+    return { ok: true, day: '2026-12-16', last: '2026-12-15', br: br, visits: D.visits || [], user: { name: 'ก้อย' } };
+  }
   function demoCall(a, d) {
     var r;
     if (a === 'me' && /aud=1/.test(location.search)) r = { ok: true, registered: true, user: { name: 'ผู้ตรวจ ก้อย', auditor: true, branch: 'HQ' } };
@@ -1890,6 +2087,10 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     else if (a === 'product.decide' && d.act === 'new' && d.sku === '1022309') r = { ok: false, message: 'รหัสนี้มีแล้ว: GIFT SET GLITTER AND BREEZE (4 PC/BOX) ใช้ "รวมกับตัวเดิม" แทน' };
     else if (a === 'product.decide') { D.preq = (D.preq || []).filter(function (x) { return d.ids.indexOf(x.id) < 0; }); if (d.act === 'name') D.unn = (D.unn || []).filter(function (x) { return x.sku !== d.sku; }); r = { ok: true, done: d.ids.length }; }
     else if (a === 'product.create') r = d.boxCode === '1005122' ? { ok: false, dup: { sku: '1005122', name: 'ครัวซองเนยสด' }, message: 'มีแล้ว' } : { ok: true };
+    else if (a === 'aud.board') r = demoAudBoard();
+    else if (a === 'aud.branch') return demoCall('home', {}).then(function (hg) { return demoAudBr(d, hg.game); });
+    else if (a === 'aud.branchX') { r = { ok: true, branch: d.branch, day: '2026-12-16', game: null, card: { day: '2026-12-15', matched: 82, recount: 6, loss: 1240 }, miss: { day: '2026-12-15', counted: 140, total: 9, items: [{ name: 'เครปเค้กสตรอว์เบอร์รี่ CHEW', gap: -6, expected: 6, counted: 0 }, { name: 'ชุดโรลฝอยทอง', gap: 6, expected: -1, counted: 5 }, { name: 'แซนด์วิชแฮมชีส CHEW', gap: -1, expected: 6, counted: 5 }] }, top: { from: '2026-12-09', to: '2026-12-15', items: [{ name: 'ครัวซองเนยสด AMZ', qty: 96, baht: 6240 }, { name: 'เค้กมะพร้าวอ่อน BAAN', qty: 41, baht: 3485 }] }, visits: (D.visits || []).filter(function (v) { return v.b === d.branch; }) }; }
+    else if (a === 'visit.create') { D.visits = D.visits || []; var rw = demoAudBoard().br.filter(function (z) { return z.b === d.branch; })[0]; D.visits.unshift({ d: '2026-12-08', b: d.branch, by: 'ก้อย', lv: d.levers, note: d.note, v0: { d: '2026-12-07', raw: rw.raw - 6.2, tgt: rw.x.v[0] - 3, bpc: rw.x.v[1], sel: rw.x.v[2] - 0.8, bak: rw.x.v[3] + 0.1 } }); r = { ok: true }; }
     else if (a === 'audit.home') r = { ok: true, day: '2026-12-10', open: D.aud && D.aud.status === 'กำลังตรวจ' ? D.aud.id : '', canStart: true, opensAt: 5, closesAt: 12, tickets: 2, unnamed: (D.unn || [1, 2]).length, user: { name: 'ก้อย', auditor: true },
       branches: [{ b: 'โนนดินแดง2', last: '', days: null, pct: null, score: 62 }, { b: 'หนองกี่', last: '2026-11-28', days: 12, pct: 88, score: 81 }, { b: 'เฉลิมพระเกียรติ', last: '2026-12-03', days: 7, pct: 94, score: 90 }],
       recent: D.aud && D.aud.status !== 'กำลังตรวจ' ? [{ id: D.aud.id, branch: D.aud.branch, day: D.aud.day, status: 'รอสาขา', checked: D.aud.lines.length, matched: D.aud.lines.filter(function (l) { return !demoAudLine(l).diff; }).length }] : [] };
@@ -1924,7 +2125,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = '20261214a';
+  var BUILD = '20261216a';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
