@@ -594,6 +594,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       if (r.user.admin) P.more += '<div style="display:flex;align-items:center;gap:8px;margin:0 0 6px"><span class="note" style="white-space:nowrap">ดูสาขา</span><select id="asSel" style="flex:1;height:40px;border:2px solid var(--line);border-radius:12px;padding:0 10px;font:inherit;font-size:16px;background:#fff;color:var(--ink)">' + r.user.branches.map(function (b) { return '<option' + (b === r.user.branch ? ' selected' : '') + '>' + h(b) + '</option>'; }).join('') + '</select></div>';
       P.more = '<h1>อื่นๆ</h1>' + P.more + '<div class="card soft" style="padding:10px 14px"><b>คุณ' + h(r.user.name) + '</b><div class="note">สาขา' + h(r.user.branch) + (r.user.manager ? ' · ผู้จัดการ' : '') + '</div></div>';
       if (au.tickets) P.more += '<button class="job" id="tkt"><div class="ic" style="background:var(--amber-soft)">🎫</div><div><b>ตั๋วผลต่างจากการตรวจ</b><span>' + au.tickets + ' รายการรอตัดสิน</span></div><div class="go">›</div></button>';
+      if (r.user.admin) P.more += '<button class="job" id="audPeek"><div class="ic" style="background:var(--sky-soft)">👀</div><div><b>หน้าทีมออดิท (ดูอย่างเดียว)</b><span>เห็นเหมือนผู้ตรวจ ทั้ง 4 แท็บ</span></div><div class="go">›</div></button>';
       if (r.user.admin && !r.readOnly) P.more += '<button class="job" id="audGo"><div class="ic" style="background:var(--card)">🔎</div><div><b>ตรวจนับสต็อก (ผู้ตรวจ)</b><span>นับทุกรายการก่อนเที่ยง</span></div><div class="go">›</div></button>';
       if (r.book && r.book.pending && r.book.pending.length) P.more += bookPending(r.book.pending, r.user.admin);
       var cp = money && r.game && r.game.comm && r.game.comm.pay; // Tee 12 Dec: commission so far, managers and owner only
@@ -624,6 +625,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       $app.querySelectorAll('[data-aud]').forEach(function (b) { b.onclick = function () { auditResultView(b.getAttribute('data-aud')); }; });
       var tkt = document.getElementById('tkt'); if (tkt) tkt.onclick = ticketList;
       var ag = document.getElementById('audGo'); if (ag) ag.onclick = auditHome;
+      var ap = document.getElementById('audPeek'); if (ap) ap.onclick = function () { S.peek = true; audMain(); };
       var asSel = document.getElementById('asSel'); if (asSel) asSel.onchange = function () { store('as', asSel.value); S.cat = null; home(); };
       $app.querySelectorAll('[data-bk]').forEach(function (b) { b.onclick = function () { bookDecide(b.getAttribute('data-bk'), b.getAttribute('data-ok') === '1', b); }; });
       var rk = document.getElementById('riskAll'); if (rk) rk.onclick = function () { riskList(r.risk, r.user.manager || r.user.admin); };
@@ -1544,13 +1546,15 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
   /* ---------------- auditor tabs (Tee 16 Dec): หน้าแรก · สาขา · สต็อก · ตรวจนับ ----------------
    * Same numbers the branch manager sees, for every branch (auditors also see baht of sales, never commission). */
   var AUD_TABS = [['home', '🏠', 'หน้าแรก'], ['branch', '🏪', 'สาขา'], ['stock', '📦', 'สต็อก'], ['count', '🔎', 'ตรวจนับ']];
-  function isAud() { return !!(S.me && S.me.auditor); }
+  function isAud() { return !!(S.me && (S.me.auditor || S.peek)); }
   function audView(html, tab, cta) {
     S.at = tab;
+    if (S.peek) { html = '<button class="linkbtn" id="peekOut" style="margin:0 0 6px">‹ กลับหน้าของฉัน · กำลังดูแบบผู้ตรวจ (ดูอย่างเดียว)</button>' + html; cta = ''; }
     view(html + '<nav class="tabs"><div>' + AUD_TABS.map(function (x) { return '<button class="' + (x[0] === tab ? 'on' : '') + '" data-at="' + x[0] + '"><span>' + x[1] + '</span>' + x[2] + '</button>'; }).join('') + '</div></nav>', cta);
     var tb = $app.querySelector('.tabs'); if (tb && !cta) $app.style.paddingBottom = (tb.offsetHeight + 20) + 'px';
     if (cta) { var c = $app.querySelector('.cta'); if (c && tb) { c.style.bottom = tb.offsetHeight + 'px'; $app.style.paddingBottom = (tb.offsetHeight + c.offsetHeight + 20) + 'px'; } }
     $app.querySelectorAll('[data-at]').forEach(function (b) { b.onclick = function () { audGo(b.getAttribute('data-at')); }; });
+    var po = document.getElementById('peekOut'); if (po) po.onclick = function () { S.peek = false; home(); };
   }
   function audGo(t) { if (t === 'home') audMain(); else if (t === 'branch') audBranch(S.audB || ''); else if (t === 'stock') { S.audBr = ''; audBook(); } else auditHome(); }
   function audBoard(cb, fresh) {
@@ -1690,7 +1694,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
         document.getElementById('abSel').onchange = function (e) { audBranch(e.target.value); };
         document.getElementById('abBook').onclick = function () { S.audBr = b; bookView(new Date(Date.now() + 2 * 3600000).toISOString().slice(0, 7)); };
         document.getElementById('abWaste').onclick = function () { wasteLog(b, 7); };
-        document.getElementById('abVisit').onclick = function () { audVisit(b); };
+        var av = document.getElementById('abVisit'); if (av) av.onclick = function () { audVisit(b); };
       }).catch(net);
     });
   }
@@ -1728,8 +1732,8 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     call('audit.home').then(function (r) {
       if (!r.ok) return view('<p class="empty">' + h(r.message) + '</p>');
       S.audHome = r;
-      var html = (S.me && S.me.auditor ? '' : topBar(true)) + '<h1>ตรวจนับสต็อก</h1><p class="sub">คุณ' + h(r.user.name) + ' · เริ่มตรวจได้ ' + r.opensAt + ':00–' + r.closesAt + ':00 น.</p>';
-      if (r.open) html += '<button class="job" id="resume" style="border-color:var(--go)"><div class="ic" style="background:var(--go-soft)">🔎</div><div><b>ตรวจต่อ</b><span>มีการตรวจที่ยังไม่เสร็จ</span></div><div class="go">›</div></button><button class="linkbtn" id="cancelAud">ยกเลิกการตรวจนี้</button>';
+      var html = (isAud() ? '' : topBar(true)) + '<h1>ตรวจนับสต็อก</h1><p class="sub">คุณ' + h(r.user.name) + ' · เริ่มตรวจได้ ' + r.opensAt + ':00–' + r.closesAt + ':00 น.</p>';
+      if (r.open && !S.peek) html += '<button class="job" id="resume" style="border-color:var(--go)"><div class="ic" style="background:var(--go-soft)">🔎</div><div><b>ตรวจต่อ</b><span>มีการตรวจที่ยังไม่เสร็จ</span></div><div class="go">›</div></button><button class="linkbtn" id="cancelAud">ยกเลิกการตรวจนี้</button>';
       html += '<button class="job" id="nmq"><div class="ic" style="background:' + (r.unnamed ? 'var(--amber-soft)' : 'var(--card)') + '">🏷️</div><div><b>สินค้ารอตั้งชื่อ</b><span>' + (r.unnamed ? r.unnamed + ' รหัสมาจากใบกำกับ ยังไม่มีชื่อ' : 'ไม่มีรหัสรอชื่อ') + '</span></div><div class="go">›</div></button>';
       html += '<button class="job" id="bkAll"><div class="ic" style="background:var(--sky-soft)">📒</div><div><b>สมุดสต็อกทุกสาขา</b><span>ดูยอดควรเหลือ นับได้ และความเคลื่อนไหวรายวัน ทุกวัน</span></div><div class="go">›</div></button>';
       html += '<button class="job" id="wl"><div class="ic" style="background:var(--card)">🗑️</div><div><b>ของเสียแต่ละสาขา</b><span>ของที่ทิ้งและรับมาเสียหาย พร้อมรูป</span></div><div class="go">›</div></button>';
@@ -1754,6 +1758,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       document.getElementById('bkAll').onclick = function () { S.audBr = ''; audBook(); };
       $app.querySelectorAll('[data-b]').forEach(function (x) {
         x.onclick = function () {
+          if (S.peek) return toast('โหมดดูอย่างเดียว เริ่มตรวจไม่ได้', true);
           if (r.open) return toast('ตรวจที่ค้างอยู่ให้เสร็จก่อน', true);
           if (!r.canStart) return toast('เริ่มตรวจได้ ' + r.opensAt + ':00–' + r.closesAt + ':00 น.', true);
           auditStart(x.getAttribute('data-b'));
@@ -2125,7 +2130,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = 'sb20261216b';
+  var BUILD = 'sb20261219p';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
