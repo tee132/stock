@@ -189,7 +189,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
 (function () {
   'use strict';
   var LIFF_ID = '2013002799-QFtibAIb';
-  var API_URL = 'https://script.google.com/macros/s/AKfycbxXyxZpSk_SaNXvsOJmLXRdkEA5zzHk9Es_-HixiG-uXGQSFCE_MGt6zCEYY8Nmwg4q/exec';
+  var API_URL = 'https://iikozkqiqbucfucflefz.supabase.co/functions/v1/app-api';
   var DEMO = /[?&]demo=1/.test(location.search) || LIFF_ID.indexOf('PUT_') === 0;
 
   var $app = document.getElementById('app');
@@ -451,7 +451,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
   /* ---------------- API ---------------- */
   function call(action, data, key) {
     if (DEMO) return demoCall(action, data || {});
-    var body = { action: action, idToken: liff.getIDToken(), data: data || {}, key: key || '', as: store('as') || '' };
+    var body = { action: action, idToken: liff.getIDToken(), data: data || {}, key: key || '', as: store('as') || '', build: BUILD };
     return fetch(API_URL, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' } })
       .then(function (r) { return r.json(); })
       .then(function (res) {
@@ -2125,7 +2125,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = '20261216a';
+  var BUILD = 'sb20261216b';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
