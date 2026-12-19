@@ -1421,6 +1421,16 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     Promise.all([catalog(), call('product.list')]).then(function (x) { if (!x[1].ok) return toast(x[1].message, true); S.unnamed = x[1].unnamed || []; prodQueue(x[1].list); }).catch(net);
   }
   /* Tee 14 Dec: auditors see each branch's waste in pieces, with the photo (no baht) */
+  // full-size photo over the current screen; closing it leaves the list exactly where it was
+  function photoBox(u) {
+    var o = document.createElement('div');
+    o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center';
+    o.innerHTML = '<img src="' + h(u) + '" alt="รูป" style="max-width:100%;max-height:100%;object-fit:contain">' +
+      '<button aria-label="ปิด" style="position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:22px;border:0;background:#fff;font-size:22px;font-weight:800">✕</button>';
+    o.onclick = function () { o.remove(); };
+    o.querySelector('img').onerror = function () { o.querySelector('img').outerHTML = '<p style="color:#fff">รูปเปิดไม่ได้ ลองเปิดหน้านี้ใหม่</p>'; };
+    document.body.appendChild(o);
+  }
   function wasteLog(b, days) {
     spinner();
     call('waste.log', { days: days }).then(function (r) {
@@ -1432,13 +1442,23 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
         '<div class="chips" style="margin-bottom:6px">' + [''].concat(r.branches).map(function (x) { return '<button class="tgl' + (x === b ? ' on' : '') + '" data-wb="' + h(x) + '">' + (x ? h(x) + ' ' + (tot[x] || 0) : 'ทุกสาขา ' + all) + '</button>'; }).join('') + '</div>';
       var shown = (b ? [b] : r.branches).filter(function (x) { return byB[x]; });
       if (!shown.length) html += '<div class="card soft note">ไม่มีของเสียในช่วงนี้ 🎉</div>';
+      var P = [], pk = {};   // one entry per real photo: many lines of one close share it, and signed links differ only after '?'
+      function pidx(u) { var k = String(u).split('?')[0]; if (!(k in pk)) { pk[k] = P.length; P.push(u); } return pk[k]; }
       shown.forEach(function (bb) {
+        var seen = {};
         html += '<div class="cat">🏪 ' + h(bb) + ' · ' + tot[bb] + ' ชิ้น</div><div class="card soft" style="padding:4px 14px">' + byB[bb].map(function (x, i) {
-          return '<div class="row"' + (i ? '' : ' style="border-top:0"') + '><div>' + h(x.name) + '<div class="note">' + h(thDate(x.d)) + ' · ' + h(x.why) + (x.by ? ' · ' + h(x.by) : '') + (x.photo ? ' · <a href="' + h(x.photo) + '" target="_blank">ดูรูป</a>' : '') + '</div></div><b style="white-space:nowrap">' + x.qty + ' ชิ้น</b></div>';
+          var ph = '';
+          if (x.photo && /drive\.google\.com/.test(x.photo)) ph = '<a href="' + h(x.photo) + '" target="_blank" class="note" style="white-space:nowrap">รูปเก่า (Drive)</a>';
+          else if (x.photo) { var k = pidx(x.photo); ph = seen[k] ? '<button class="wph" data-ph="' + k + '" style="border:0;background:none;font-size:20px;padding:0 4px" aria-label="ดูรูป">📷</button>' : '<img class="wph" data-ph="' + k + '" src="' + h(x.photo) + '" loading="lazy" alt="รูป" style="width:56px;height:56px;object-fit:cover;border-radius:10px;flex:none;background:var(--card)">'; seen[k] = 1; }
+          return '<div class="row"' + (i ? '' : ' style="border-top:0"') + '><div style="display:flex;gap:10px;align-items:center;min-width:0">' + ph + '<div style="min-width:0">' + h(x.name) + '<div class="note">' + h(thDate(x.d)) + ' · ' + h(x.why) + (x.by ? ' · ' + h(x.by) : '') + '</div></div></div><b style="white-space:nowrap">' + x.qty + ' ชิ้น</b></div>';
         }).join('') + '</div>';
       });
       view(html, '<button class="btn ghost" id="bk">กลับ</button>');
       onBack(auditHome); document.getElementById('bk').onclick = auditHome;
+      $app.querySelectorAll('[data-ph]').forEach(function (x) {
+        x.onclick = function () { photoBox(P[+x.getAttribute('data-ph')]); };
+        if (x.tagName === 'IMG') x.onerror = function () { x.outerHTML = '<span class="note">รูปเปิดไม่ได้</span>'; };
+      });
       $app.querySelectorAll('[data-wd]').forEach(function (x) { x.onclick = function () { wasteLog(b, +x.getAttribute('data-wd')); }; });
       $app.querySelectorAll('[data-wb]').forEach(function (x) { x.onclick = function () { wasteLog(x.getAttribute('data-wb'), r.days); }; });
     }).catch(net);
@@ -2130,7 +2150,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = 'sb20261219p';
+  var BUILD = 'sb20261219q';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
