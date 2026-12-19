@@ -1425,7 +1425,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
   }
   /* Tee 14 Dec: auditors see each branch's waste in pieces, with the photo (no baht) */
   // full-size photo over the current screen; closing it leaves the list exactly where it was
-  function photoBox(u) {
+  function photoView(u) {
     var o = document.createElement('div');
     o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center';
     o.innerHTML = '<img src="' + h(u) + '" alt="รูป" style="max-width:100%;max-height:100%;object-fit:contain">' +
@@ -1459,7 +1459,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       view(html, '<button class="btn ghost" id="bk">กลับ</button>');
       onBack(auditHome); document.getElementById('bk').onclick = auditHome;
       $app.querySelectorAll('[data-ph]').forEach(function (x) {
-        x.onclick = function () { photoBox(P[+x.getAttribute('data-ph')]); };
+        x.onclick = function () { photoView(P[+x.getAttribute('data-ph')]); };
         if (x.tagName === 'IMG') x.onerror = function () { x.outerHTML = '<span class="note">รูปเปิดไม่ได้</span>'; };
       });
       $app.querySelectorAll('[data-wd]').forEach(function (x) { x.onclick = function () { wasteLog(b, +x.getAttribute('data-wd')); }; });
@@ -2152,7 +2152,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = 'sb20261219r';
+  var BUILD = 'sb20261220a';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
