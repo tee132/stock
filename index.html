@@ -457,7 +457,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
   function call(action, data, key) {
     if (DEMO) return demoCall(action, data || {});
     var body = { action: action, idToken: liff.getIDToken(), data: data || {}, key: key || '', as: store('as') || '', build: BUILD };
-    return fetch(API_URL, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' } })
+    return fetch(action === 'audit.export' ? API_URL.replace(/app-api$/, 'audit-export') : API_URL, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' } })
       .then(function (r) { return r.json(); })
       .then(function (res) {
         if (res && res.expired && !retried) { retried = true; liff.logout(); liff.login({ redirectUri: location.href }); return new Promise(function () {}); }
@@ -1833,6 +1833,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       html += '<button class="job" id="nmq"><div class="ic" style="background:' + (r.unnamed || r.newreq ? 'var(--amber-soft)' : 'var(--card)') + '">🏷️</div><div><b>สินค้าใหม่ · รอตั้งชื่อ</b><span>' + ((r.newreq || r.unnamed) ? [r.newreq ? r.newreq + ' คำขอยังไม่มีรหัส' : '', r.unnamed ? r.unnamed + ' รหัสรอชื่อ' : ''].filter(String).join(' · ') : 'ไม่มีรายการค้าง') + '</span></div><div class="go">›</div></button>';
       html += '<button class="job" id="bkAll"><div class="ic" style="background:var(--sky-soft)">📒</div><div><b>สมุดสต็อกทุกสาขา</b><span>ดูยอดควรเหลือ นับได้ และความเคลื่อนไหวรายวัน ทุกวัน</span></div><div class="go">›</div></button>';
       html += '<button class="job" id="wl"><div class="ic" style="background:var(--card)">🗑️</div><div><b>ของเสียแต่ละสาขา</b><span>ของที่ทิ้งและรับมาเสียหาย พร้อมรูป</span></div><div class="go">›</div></button>';
+      html += '<button class="job" id="audX"><div class="ic" style="background:var(--card)">📥</div><div><b>ใบตรวจนับสต็อก (PDF / Excel)</b><span>ยอดตามบัญชีของสาขา พร้อมพิมพ์</span></div><div class="go">›</div></button>';
       if (isAud()) html += '<button class="job" id="fu"><div class="ic" style="background:var(--go-soft)">📈</div><div><b>ติดตามผลการไปสาขา</b><span>เรื่องที่เลือกช่วย ดีขึ้นไหมหลัง 7 วัน</span></div><div class="go">›</div></button>';
       if (r.tickets) html += '<button class="job" id="tk"><div class="ic" style="background:var(--amber-soft)">🎫</div><div><b>ตั๋วผลต่างจากการตรวจ</b><span>' + r.tickets + ' รายการรอตัดสิน</span></div><div class="go">›</div></button>';
       html += '<h2>เลือกสาขา</h2>' + r.branches.map(function (b) {
@@ -1849,6 +1850,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       var rs = document.getElementById('resume'); if (rs) rs.onclick = function () { auditOpen(r.open); };
       var cx = document.getElementById('cancelAud'); if (cx) cx.onclick = function () { if (cx.dataset.sure) { call('audit.cancel', { id: r.open }, rid('ax')).then(function (x) { if (!x.ok) return toast(x.message, true); auditHome(); }).catch(net); } else { cx.dataset.sure = 1; cx.textContent = 'แตะอีกครั้งเพื่อยืนยันยกเลิก'; } };
       var tk = document.getElementById('tk'); if (tk) tk.onclick = ticketList;
+      document.getElementById('audX').onclick = function () { auditExport(r.branches.map(function (b) { return b.b; })); };
       document.getElementById('nmq').onclick = audNames;
       document.getElementById('wl').onclick = function () { wasteLog('', 7); };
       document.getElementById('bkAll').onclick = function () { S.audBr = ''; audBook(); };
@@ -1875,6 +1877,30 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     onBack(function () { S.audBr = ''; isAud() ? audMain() : auditHome(); });
     $app.querySelectorAll('[data-mm]').forEach(function (x) { x.onclick = function () { S.audM = x.getAttribute('data-mm'); audBook(); }; });
     $app.querySelectorAll('[data-bb]').forEach(function (x) { x.onclick = function () { S.audBr = x.getAttribute('data-bb'); bookView(S.audM); }; });
+  }
+  /* export (Tee 13 Dec): branch stock in the audit team's Excel layout (tab ดึงสต๊อก), book figures */
+  function openOut(url) { try { if (!DEMO && liff.isInClient()) return liff.openWindow({ url: url, external: true }); } catch (e) {} window.open(url, '_blank'); }
+  function axView(html, cta) { if (isAud()) audView(html, 'count', cta); else view(html, cta); }
+  function auditExport(list) {
+    axView(topBar(true) + '<h1>ใบตรวจนับสต็อก</h1><p class="sub">ยอดตามบัญชี (ควรมี) ถึงตอนนี้ เป็น PDF สำหรับพิมพ์ และ Excel</p><h2>เลือกสาขา</h2>' +
+      list.map(function (b) { return '<button class="job" data-x="' + h(b) + '"><div class="ic" style="background:var(--card)">🏪</div><div><b>' + h(b) + '</b></div><div class="go">›</div></button>'; }).join(''));
+    onBack(auditHome);
+    $app.querySelectorAll('[data-x]').forEach(function (x) {
+      x.onclick = function () {
+        var b = x.getAttribute('data-x');
+        axView(topBar(true) + '<h1>' + h(b) + '</h1><div class="spin"></div><p class="sub" style="text-align:center">กำลังทำไฟล์ ประมาณ 10 วินาที</p>');
+        onBack(function () { auditExport(list); });
+        call('audit.export', { branch: b }).then(function (r) {
+          if (!r.ok) { toast(r.message, true); return auditExport(list); }
+          axView(topBar(true) + '<h1>' + h(r.branch) + '</h1><div class="card soft"><b>ไฟล์พร้อมแล้ว</b><div class="note" style="margin-top:6px;line-height:1.6">' +
+            r.count + ' รายการ · ' + h(thDate(r.from)) + ' ถึง ' + h(thDate(r.to)) + '<br>ยอดขาย POS ถึง ' + h(r.lastPos ? thDate(r.lastPos) : '-') + ' (ยอดขายหลังวันนั้นยังไม่รวม)<br>รับของวันนี้รวมแล้ว ถ้าสาขากดรับในแอปแล้ว</div></div>',
+            '<button class="btn" id="pd">ดาวน์โหลดใบตรวจนับ (PDF)</button><button class="btn ghost" id="dl">ดาวน์โหลด Excel</button>');
+          onBack(function () { auditExport(list); });
+          document.getElementById('dl').onclick = function () { openOut(r.xlsx); };
+          document.getElementById('pd').onclick = function () { openOut(r.pdf); };
+        }).catch(function (e) { net(e); auditExport(list); });
+      };
+    });
   }
   function auditStart(b) {
     view(topBar(true) + '<h1>เริ่มตรวจ ' + h(b) + '</h1><div class="card soft"><b>ก่อนเริ่ม</b><div class="note" style="margin-top:6px;line-height:1.6">1. ให้สาขากดรับของที่มาถึงแล้วในแอปให้ครบ<br>2. ขอดูทุกที่ที่เก็บของ และของที่แยกไว้ (รอทิ้ง รอคืน)<br>3. นับเองทุกรายการ พนักงานขายตามปกติ<br>4. ระหว่างนับจะไม่เห็นยอดในระบบจนกว่าจะล็อก</div></div>',
@@ -2204,6 +2230,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     else if (a === 'audit.home') r = { ok: true, day: '2026-12-10', open: D.aud && D.aud.status === 'กำลังตรวจ' ? D.aud.id : '', canStart: true, opensAt: 5, closesAt: 12, tickets: 2, unnamed: (D.unn || [1, 2]).length, user: { name: 'ก้อย', auditor: true },
       branches: [{ b: 'โนนดินแดง2', last: '', days: null, pct: null, score: 62 }, { b: 'หนองกี่', last: '2026-11-28', days: 12, pct: 88, score: 81 }, { b: 'เฉลิมพระเกียรติ', last: '2026-12-03', days: 7, pct: 94, score: 90 }],
       recent: D.aud && D.aud.status !== 'กำลังตรวจ' ? [{ id: D.aud.id, branch: D.aud.branch, day: D.aud.day, status: 'รอสาขา', checked: D.aud.lines.length, matched: D.aud.lines.filter(function (l) { return !demoAudLine(l).diff; }).length }] : [] };
+    else if (a === 'audit.export') r = { ok: true, branch: d.branch, from: '2026-12-07', to: '2026-12-10', lastPos: '2026-12-09', count: 140, xlsx: '#', sheet: '#', pdf: '#' };
     else if (a === 'audit.start') { D.aud = { id: 'ademo', branch: d.branch, day: '2026-12-10', status: 'กำลังตรวจ', step: {}, witnessEmp: '', witness: '', lines: [
       { sku: '1005122', name: 'ครัวซองเนยสด AMZ', cat: 'เบเกอรี่', round: 1, base: 14 }, { sku: '1005123', name: 'ครัวซองดับเบิ้ลช็อกโกแลต AMZ', cat: 'เบเกอรี่', round: 1, base: 7 },
       { sku: '1004045', name: 'เอแคลร์วานิลลา BAAN', cat: 'เบเกอรี่', round: 1, base: 5 }, { sku: '1003333', name: 'แซนวิชไส้ทูน่า VEE', cat: 'เบเกอรี่', round: 1, base: 6 },
@@ -2235,7 +2262,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = 'sb20261220c';
+  var BUILD = 'sb20261220d';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
