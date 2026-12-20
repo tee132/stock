@@ -1626,7 +1626,11 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     return '<h2>ตัดจ่ายสะสมเดือนนี้</h2><button class="card soft" id="wsAll" style="display:block;width:100%;text-align:left;border:0;font:inherit;cursor:pointer;padding:12px 14px">' +
       '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>ทุกสาขา</b><b style="font-size:22px;color:' + wCol(a.pct, W.cap) + '">' + wPct(a.pct) + '</b></div>' + wBar(a.pct, W.cap) +
       '<div class="note">ตัด ' + baht(a.w) + ' จากยอดสั่งซื้อ ' + baht(a.g) + ' · เส้น ' + W.cap + '% · ' + h(thDate(W.from)) + '–' + h(thDate(W.to)) + '</div>' +
-      '<div class="note" style="color:var(--sky-dark);font-weight:700;margin-top:4px">ดูแยกแบรนด์ และแยกสาขา ›</div></button>';
+      '<div class="note" style="color:var(--sky-dark);font-weight:700;margin-top:4px">ดูแยกแบรนด์ ›</div></button>' +
+      '<div class="card soft" style="padding:4px 14px"><div class="note" style="padding-top:8px">แยกสาขา · % สูงอยู่บน · แตะเพื่อเปิดการ์ดสาขา</div>' + (W.br || []).map(function (r) {
+        return '<div class="row" data-ab="' + h(r.b) + '" style="cursor:pointer;display:block"><div style="display:flex;justify-content:space-between;gap:8px"><div>' + h(r.b) + '</div><b style="color:' + wCol(r.pct, W.cap) + '">' + wPct(r.pct) + ' ›</b></div>' +
+          wBar(r.pct, W.cap) + '<div class="note">ตัด ' + baht(r.w) + ' · สั่ง ' + baht(r.g) + '</div></div>';
+      }).join('') + '</div>';
   }
   function audWaste() {
     audBoard(function (B) {
@@ -1634,11 +1638,11 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       var a = W.all || {}, html = topBar(true, null) + '<h1>ตัดจ่ายเทียบยอดสั่งซื้อ</h1><p class="sub">สะสมเดือนนี้ ' + h(thDate(W.from)) + '–' + h(thDate(W.to)) + ' · เบเกอรี่สด ราคาทุน · เส้น ' + W.cap + '%</p>';
       html += '<div class="card soft" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>รวมทุกสาขา</b><b style="font-size:24px;color:' + wCol(a.pct, W.cap) + '">' + wPct(a.pct) + '</b></div>' + wBar(a.pct, W.cap) +
         '<div class="note">ตัด ' + baht(a.w) + ' จากยอดสั่งซื้อ ' + baht(a.g) + '</div></div>';
-      html += '<h2>แยกแบรนด์ (ทุกสาขา)</h2><div class="card soft" style="padding:4px 14px">' + wRows(W.sup, W.cap) + '</div>';
       html += '<h2>แยกสาขา <small class="note" style="font-weight:400">· % สูงอยู่บน · แตะดูแบรนด์</small></h2>' + (W.br || []).map(function (r) {
         return '<details class="card soft" style="padding:10px 14px"><summary style="cursor:pointer;list-style:none"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + h(r.b) + '</b><b style="color:' + wCol(r.pct, W.cap) + '">' + wPct(r.pct) + ' ›</b></div>' + wBar(r.pct, W.cap) +
           '<div class="note">ตัด ' + baht(r.w) + ' · สั่ง ' + baht(r.g) + '</div></summary><div style="margin-top:6px">' + wRows(r.sup, W.cap) + '</div></details>';
       }).join('');
+      html += '<h2>แยกแบรนด์ (ทุกสาขา)</h2><div class="card soft" style="padding:4px 14px">' + wRows(W.sup, W.cap) + '</div>';
       audView(html, 'home');
       onBack(audMain);
     });
@@ -2306,7 +2310,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = 'sb20261220i';
+  var BUILD = 'sb20261220j';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
