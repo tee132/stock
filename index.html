@@ -1608,6 +1608,41 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     return L.sort(function (a, b) { return b.g - a.g; });
   }
   function audChip(c, sc) { return commChip(c, sc); }
+  /* Write-off % of purchases (Tee 20 Dec): ตัดจ่าย ÷ ยอดสั่งซื้อ(รับเข้า) เบเกอรี่สด, baht at cost, month to date, same basis as staff 4% meter */
+  function wCol(p, cap) { return p == null ? 'var(--mute)' : p <= cap ? 'var(--go-dark)' : 'var(--red)'; }
+  function wBar(p, cap) {
+    var w = p == null ? 0 : Math.min(100, p / (cap * 2) * 100);
+    return '<div style="position:relative;height:8px;background:var(--line);border-radius:4px;margin:6px 0 2px"><div style="width:' + w + '%;height:100%;border-radius:4px;background:' + wCol(p, cap) + '"></div>' +
+      '<div style="position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--ink)"></div></div>';
+  }
+  function wPct(p) { return p == null ? '-' : f1a(p) + '%'; }
+  function wRows(list, cap) {
+    return (list || []).map(function (x, i) {
+      return '<div class="row"' + (i ? '' : ' style="border-top:0"') + '><div>' + h(x.name) + '<div class="note">ตัด ' + baht(x.w) + ' · สั่ง ' + baht(x.g) + '</div></div><b style="color:' + wCol(x.pct, cap) + '">' + wPct(x.pct) + '</b></div>';
+    }).join('');
+  }
+  function audWasteCard(W) {
+    var a = W.all || {};
+    return '<h2>ตัดจ่ายสะสมเดือนนี้</h2><button class="card soft" id="wsAll" style="display:block;width:100%;text-align:left;border:0;font:inherit;cursor:pointer;padding:12px 14px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>ทุกสาขา</b><b style="font-size:22px;color:' + wCol(a.pct, W.cap) + '">' + wPct(a.pct) + '</b></div>' + wBar(a.pct, W.cap) +
+      '<div class="note">ตัด ' + baht(a.w) + ' จากยอดสั่งซื้อ ' + baht(a.g) + ' · เส้น ' + W.cap + '% · ' + h(thDate(W.from)) + '–' + h(thDate(W.to)) + '</div>' +
+      '<div class="note" style="color:var(--sky-dark);font-weight:700;margin-top:4px">ดูแยกแบรนด์ และแยกสาขา ›</div></button>';
+  }
+  function audWaste() {
+    audBoard(function (B) {
+      var W = B.waste; if (!W) return audMain();
+      var a = W.all || {}, html = topBar(true, null) + '<h1>ตัดจ่ายเทียบยอดสั่งซื้อ</h1><p class="sub">สะสมเดือนนี้ ' + h(thDate(W.from)) + '–' + h(thDate(W.to)) + ' · เบเกอรี่สด ราคาทุน · เส้น ' + W.cap + '%</p>';
+      html += '<div class="card soft" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>รวมทุกสาขา</b><b style="font-size:24px;color:' + wCol(a.pct, W.cap) + '">' + wPct(a.pct) + '</b></div>' + wBar(a.pct, W.cap) +
+        '<div class="note">ตัด ' + baht(a.w) + ' จากยอดสั่งซื้อ ' + baht(a.g) + '</div></div>';
+      html += '<h2>แยกแบรนด์ (ทุกสาขา)</h2><div class="card soft" style="padding:4px 14px">' + wRows(W.sup, W.cap) + '</div>';
+      html += '<h2>แยกสาขา <small class="note" style="font-weight:400">· % สูงอยู่บน · แตะดูแบรนด์</small></h2>' + (W.br || []).map(function (r) {
+        return '<details class="card soft" style="padding:10px 14px"><summary style="cursor:pointer;list-style:none"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + h(r.b) + '</b><b style="color:' + wCol(r.pct, W.cap) + '">' + wPct(r.pct) + ' ›</b></div>' + wBar(r.pct, W.cap) +
+          '<div class="note">ตัด ' + baht(r.w) + ' · สั่ง ' + baht(r.g) + '</div></summary><div style="margin-top:6px">' + wRows(r.sup, W.cap) + '</div></details>';
+      }).join('');
+      audView(html, 'home');
+      onBack(audMain);
+    });
+  }
   function audMain() {
     audBoard(function (B) {
       var rows = B.br.slice(), cnt = { 1: 0, 2: 0, 3: 0 };
@@ -1634,6 +1669,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       html += '<h2>ผลงานทีมเดือนนี้</h2><button class="card soft kpis" id="tm" style="width:100%;border:0;font:inherit;cursor:pointer">' +
         '<div><b>' + Object.keys(seen).length + '/' + rows.length + '</b><span>สาขาที่ไปแล้ว</span></div><div><b>' + fu.up + '/' + fu.done + '</b><span>เรื่องที่ดีขึ้น</span></div><div><b>' + (fu.n ? (fu.d >= 0 ? '+' : '') + f1a(fu.d / fu.n) : '-') + '</b><span>คะแนนสาขา</span></div></button>' +
         (vs.length ? '' : '<p class="note" style="margin:-4px 0 0">ยังไม่มีการบันทึกไปสาขาเดือนนี้ · บันทึกได้ในหน้าการ์ดสาขา</p>');
+      if (B.waste && B.waste.all) html += audWasteCard(B.waste);
       html += '<h2>เครื่องมือ</h2><div style="display:flex;gap:8px"><button class="btn ghost" style="flex:1;margin:0;font-size:15px" id="t1">📒 สมุดสต็อก</button><button class="btn ghost" style="flex:1;margin:0;font-size:15px" id="t2">🗑️ ของเสีย</button><button class="btn ghost" style="flex:1;margin:0;font-size:15px" id="t3">🔎 ตรวจนับ</button></div>';
       if (WEB && !S.peek) html += '<p style="text-align:center;margin:22px 0 0"><button class="linkbtn" id="webOut">🚪 ออกจากระบบบนเครื่องนี้</button></p>';
       audView(html, 'home');
@@ -1644,6 +1680,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       document.getElementById('t1').onclick = function () { S.audBr = ''; audBook(); };
       document.getElementById('t2').onclick = function () { wasteLog('', 7); };
       document.getElementById('t3').onclick = auditHome;
+      var wsa = document.getElementById('wsAll'); if (wsa) wsa.onclick = audWaste;
     });
   }
   /* follow-up of logged visits: lever value at the visit vs now (month to date); judged after 7 days */
@@ -1716,6 +1753,9 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
         if (R.top && R.top.items.length) html += '<div class="card soft" style="padding:4px 14px"><div class="note" style="padding-top:8px">เบเกอรี่ขายดี 7 วัน · ' + h(thDate(R.top.from)) + '–' + h(thDate(R.top.to)) + ' · อย่าให้หมด</div>' + R.top.items.map(function (t) {
           return '<div class="row"' + (t.sku ? ' data-os="' + h(t.sku) + '" style="cursor:pointer"' : '') + '><div>' + h(t.name) + '<div class="note">' + (t.qty / 7).toFixed(1) + ' ชิ้น/วัน</div></div><b>' + t.qty + ' ชิ้น' + (t.baht != null ? ' <small class="note">' + baht(t.baht) + '</small>' : '') + (t.sku ? ' ›' : '') + '</b></div>';
         }).join('') + '</div>';
+        if (R.waste && R.waste.g != null) html += '<div class="card soft" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>ตัดจ่ายเทียบยอดสั่งซื้อ</b><b style="font-size:22px;color:' + wCol(R.waste.pct, R.waste.cap) + '">' + wPct(R.waste.pct) + '</b></div>' + wBar(R.waste.pct, R.waste.cap) +
+          '<div class="note">สะสม ' + h(thDate(R.waste.from)) + '–' + h(thDate(R.waste.to)) + ' · ตัด ' + baht(R.waste.w) + ' จาก ' + baht(R.waste.g) + ' · เส้น ' + R.waste.cap + '% · ทุกสาขา ' + wPct(R.waste.allPct) + '</div>' +
+          (R.waste.sup && R.waste.sup.length ? '<div style="margin-top:6px">' + wRows(R.waste.sup, R.waste.cap) + '</div>' : '') + '</div>';
         html += '<button class="btn ghost" style="margin:8px 0 0;font-size:15px" id="abOrder">🧮 ยอดสั่งเบเกอรี่แนะนำ</button>';
         html += '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost" style="flex:1;margin:0;font-size:15px" id="abBook">📒 สมุดสต็อก</button><button class="btn ghost" style="flex:1;margin:0;font-size:15px" id="abWaste">🗑️ ของเสีย</button></div>';
         if (R.visits && R.visits.length) html += '<h2>เคยไปสาขานี้</h2><div class="card soft" style="padding:4px 14px">' + R.visits.map(function (v, i) {
@@ -2266,7 +2306,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = 'sb20261220h';
+  var BUILD = 'sb20261220i';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
