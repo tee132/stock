@@ -1797,13 +1797,14 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       P.sups.forEach(function (g, gi) {
         var pcs = g.items.reduce(function (s, x) { return s + ordQty(x); }, 0);
         html += '<div class="cat">🚚 ' + h(g.th) + ' · สั่ง' + h(g.orderDow) + ' ' + h(thDate(g.order)) + ' → ถึง' + h(g.arriveDow) + ' ' + h(thDate(g.arrive)) + '</div>';
-        html += '<p class="note" style="margin:0 0 6px">รวม ' + pcs + ' ชิ้น · ' + baht(g.baht) + ' · ขั้นต่ำ ' + baht(g.min) + (g.under ? ' · <b style="color:var(--amber-dark)">ยังขาด ' + baht(g.under) + '</b>' : g.baht ? ' · <b style="color:var(--go)">ถึงขั้นต่ำ</b>' : '') + '</p>';
+        html += '<p class="note" style="margin:0 0 6px">รวม ' + pcs + ' ชิ้น · ' + baht(g.baht) + ' · ขั้นต่ำ ' + baht(g.min) + (g.under ? ' · <b style="color:var(--amber-dark)">ยังขาด ' + baht(g.under) + '</b>' : g.baht ? ' · <b style="color:var(--go)">ถึงขั้นต่ำ</b>' : '') + (g.decision === 'order' && g.profit != null ? ' · คาดกำไร ' + baht(g.profit) : '') + '</p>';
+        if (g.decision === 'skip' || g.decision === 'topup') html += '<div class="card soft" style="padding:8px 12px;margin:0 0 6px;border-left:4px solid ' + (g.decision === 'skip' ? 'var(--amber-dark)' : 'var(--go)') + '"><b>' + (g.decision === 'skip' ? '⏭️ แนะนำข้ามรอบนี้' : '➕ เติมให้ถึงขั้นต่ำ') + '</b><div class="note">' + h(g.reason || '') + '</div></div>';
         html += '<div class="card soft" style="padding:4px 14px">' + g.items.map(function (x, i) {
           var q = ordQty(x);
-          return '<div class="row" data-oi="' + gi + '_' + i + '" style="cursor:pointer' + (i ? '' : ';border-top:0') + '"><div>' + h(x.name) + '<div class="note">' + x.rate + '/วัน · เหลือ ' + x.onHand + ' · อายุ ' + x.life + ' วัน' + (x.out ? ' · หมดก่อนปิด ' + x.out + ' วัน' : '') + (x.short ? ' · ⚠️ อายุสั้นกว่ารอบส่ง ' + x.short + ' วัน' : '') + '</div></div><b>' + q + ' ชิ้น' + (x.topup ? ' <small class="note">(+' + x.topup + ')</small>' : '') + ' ›</b></div>';
+          return '<div class="row" data-oi="' + gi + '_' + i + '" style="cursor:pointer' + (i ? '' : ';border-top:0') + '"><div>' + (x.hero ? '⭐ ' : '') + h(x.name) + '<div class="note">' + x.rate + '/วัน · เหลือ ' + x.onHand + ' · อายุ ' + x.life + ' วัน' + (x.out ? ' · หมดก่อนปิด ' + x.out + ' วัน' : '') + (x.short ? ' · ⚠️ อายุสั้นกว่ารอบส่ง ' + x.short + ' วัน' : '') + '</div></div><b>' + q + ' ชิ้น' + (x.topup ? ' <small class="note">(+' + x.topup + ')</small>' : '') + ' ›</b></div>';
         }).join('') + (pcs ? '<button class="btn ghost" data-oc="' + gi + '" style="margin:6px 0 8px;font-size:15px">📋 คัดลอกรายการสั่ง ' + h(g.th) + '</button>' : '') + '</div>';
       });
-      html += '<p class="note" style="margin:8px 0">(+n) = เติมให้ถึงขั้นต่ำของผู้ขาย</p>';
+      html += '<p class="note" style="margin:8px 0">(+n) = เติมให้ถึงขั้นต่ำของผู้ขาย' + (P.rule === 'profit' ? ' · ⭐ = ตัวขายดีของสาขา · ยอดแนะนำคิดจากกำไรที่คาดว่าจะได้ หักของที่อาจหมดอายุ' : '') + '</p>';
       view(html, '<button class="btn ghost" id="bk">กลับ</button>');
       var back = function () { audBranch(b); };
       onBack(back); document.getElementById('bk').onclick = back;
@@ -1825,15 +1826,17 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     var html = topBar(true, null) + '<h1>' + h(x.name) + '</h1><p class="sub">' + h(b) + ' · ' + h(g.th) + '</p>';
     html += '<div class="card soft" style="padding:8px 14px"><div class="note">ขายรายวัน (ชิ้น) · สีส้ม = หมดก่อนปิดร้าน</div>' + bars + '</div>';
     html += '<div class="card soft" style="padding:4px 14px">' +
-      row('ขายต่อวัน (รวมวันที่ของหมด)', x.rate + ' ชิ้น') + row('ขายต่อวัน 7 วันล่าสุด', x.rate7 + ' ชิ้น') +
+      row('ขายต่อวัน (รวมวันที่ของหมด)', x.rate + ' ชิ้น') + (x.rate7 != null ? row('ขายต่อวัน 7 วันล่าสุด', x.rate7 + ' ชิ้น') : '') +
       row('หมดก่อนปิดร้าน', x.out + ' วัน') + row('รับเข้า / ทิ้ง', x.recv + ' / ' + x.waste + ' ชิ้น') +
-      row('เหลือตอนนี้', x.onHand + ' ชิ้น') + row('อายุสินค้า', x.life + ' วัน') + row('ต้นทุน', baht(x.cost) + (x.est ? ' <small class="note">(ประมาณ)</small>' : '')) + '</div>';
+      row('เหลือตอนนี้', x.onHand + ' ชิ้น') + row('อายุสินค้า', x.life + ' วัน') + row('ต้นทุน', baht(x.cost) + (x.est ? ' <small class="note">(ประมาณ)</small>' : '')) +
+      (x.price != null ? row('ราคาขายเฉลี่ย', baht(x.price)) + row('กำไรต่อชิ้นที่ขายได้', baht(Math.round((x.price - x.cost) * 100) / 100)) : '') +
+      (x.hero ? row('⭐ ตัวขายดีของสาขา', 'ของหมด = เสียโอกาสเพิ่ม ' + baht(P.hero || 20) + '/ชิ้น') : '') + '</div>';
     html += '<div class="cat">🚚 รอบสั่ง ' + h(g.th) + '</div><div class="card soft" style="padding:4px 14px">' +
       row('สั่งวัน' + h(g.orderDow), h(thDate(g.order))) + row('ของถึงวัน' + h(g.arriveDow), h(thDate(g.arrive))) + row('รอบส่งถัดไป', h(thDate(g.next)) + ' (' + x.cover + ' วัน)') +
       row('ของที่ยังไม่หมดอายุตอนของถึง', x.left + ' ชิ้น') + row('ขั้นต่ำของผู้ขาย', baht(g.min)) + '</div>';
     if (x.short) html += '<div class="card soft note">⚠️ อายุ ' + x.life + ' วัน แต่ของมาทุก ' + x.cover + ' วัน: ' + x.short + ' วันสุดท้ายก่อนรอบใหม่จะไม่มีของที่ยังไม่หมดอายุ</div>';
     html += '<div class="card" style="text-align:center;padding:14px"><div class="note">ยอดแนะนำรอบนี้</div><div style="font-size:34px;font-weight:800;color:var(--go)">' + q + ' ชิ้น</div><div class="note">' +
-      (x.topup ? x.want + ' + เติมให้ถึงขั้นต่ำ ' + x.topup + ' · ' : '') + baht(Math.round(q * x.cost)) + '</div></div>';
+      (x.topup ? x.want + ' + เติมให้ถึงขั้นต่ำ ' + x.topup + ' · ' : '') + baht(Math.round(q * x.cost)) + '</div>' + (g.decision === 'skip' ? '<div class="note">' + h(g.reason || '') + '</div>' : q && x.pexp != null ? '<div class="note">โอกาสที่ชิ้นสุดท้ายจะหมดอายุก่อนขาย ' + Math.round(x.pexp * 100) + '%</div>' : '') + '</div>';
     view(html, '<button class="btn ghost" id="bk">กลับ</button>');
     var back = function () { orderView(b); };
     onBack(back); document.getElementById('bk').onclick = back;
@@ -2263,14 +2266,14 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     else if (a === 'product.decide') { D.preq = (D.preq || []).filter(function (x) { return d.ids.indexOf(x.id) < 0; }); if (d.act === 'name') D.unn = (D.unn || []).filter(function (x) { return x.sku !== d.sku; }); r = { ok: true, done: d.ids.length }; }
     else if (a === 'product.create') r = d.boxCode === '1005122' ? { ok: false, dup: { sku: '1005122', name: 'ครัวซองเนยสด' }, message: 'มีแล้ว' } : { ok: true };
     else if (a === 'aud.board') r = demoAudBoard();
-    else if (a === 'aud.order') r = { ok: true, branch: d.branch, day: '2026-12-19', from: '2026-12-07', to: '2026-12-18', days: 12, sups: [
-      { sup: 'AMZ', th: 'อบเอง AMZ', order: '2026-12-21', orderDow: 'จันทร์', arrive: '2026-12-25', arriveDow: 'ศุกร์', next: '2026-12-29', min: 1200, baht: 523, under: 677, items: [
-        { sku: '1005236', name: 'ครอฟเฟิลชูการ์ AMZ', life: 6, cost: 24.85, est: false, rate: 2.5, rate7: 3, out: 2, waste: 0, recv: 12, onHand: 7, left: 0, cover: 4, short: 0, want: 11, topup: 0,
+    else if (a === 'aud.order') r = { ok: true, branch: d.branch, day: '2026-12-19', from: '2026-12-07', to: '2026-12-18', days: 12, rule: 'profit', hero: 20, sups: [
+      { sup: 'AMZ', th: 'อบเอง AMZ', order: '2026-12-21', orderDow: 'จันทร์', arrive: '2026-12-25', arriveDow: 'ศุกร์', next: '2026-12-29', min: 1200, baht: 1222, under: 0, decision: 'topup', profit: 23, reason: 'ยอดที่คุ้มสั่ง ฿579 ต่ำกว่าขั้นต่ำ ฿1200 · เติมให้ถึงขั้นต่ำคาดกำไร ฿23 ดีกว่าข้ามรอบ (฿-149)', items: [
+        { sku: '1005236', name: 'ครอฟเฟิลชูการ์ AMZ', life: 6, cost: 24.85, est: false, price: 41.58, hero: true, pexp: 0.31, rate: 2.5, rate7: 3, out: 2, waste: 0, recv: 12, onHand: 7, left: 0, cover: 4, short: 0, want: 11, topup: 0,
           daily: [['07/12', 4, 0], ['08/12', 1, 0], ['09/12', 2, 1], ['10/12', 1, 0], ['11/12', 0, 0], ['12/12', 1, 0], ['13/12', 7, 1], ['14/12', 1, 0], ['15/12', 6, 0], ['16/12', 3, 0], ['17/12', 2, 0], ['18/12', 3, 0]] },
-        { sku: '1005235', name: 'ครอฟเฟิลออริจินัล AMZ', life: 6, cost: 24.93, est: false, rate: 2.2, rate7: 2.6, out: 0, waste: 0, recv: 8, onHand: 5, left: 0, cover: 4, short: 0, want: 9, topup: 1,
+        { sku: '1005235', name: 'ครอฟเฟิลออริจินัล AMZ', life: 6, cost: 24.93, est: false, price: 41.97, hero: false, pexp: 0.44, rate: 2.2, rate7: 2.6, out: 0, waste: 0, recv: 8, onHand: 5, left: 0, cover: 4, short: 0, want: 9, topup: 1,
           daily: [['07/12', 3, 0], ['08/12', 0, 0], ['09/12', 2, 0], ['10/12', 2, 0], ['11/12', 0, 0], ['12/12', 3, 0], ['13/12', 5, 0], ['14/12', 3, 0], ['15/12', 2, 0], ['16/12', 1, 0], ['17/12', 3, 0], ['18/12', 2, 0]] }] },
-      { sup: 'VEE', th: 'วีรพัชญ์', order: '2026-12-25', orderDow: 'ศุกร์', arrive: '2026-12-28', arriveDow: 'จันทร์', next: '2027-01-04', min: 950, baht: 1376, under: 0, items: [
-        { sku: '1005836', name: 'แซนวิชไส้ทูน่า VEE', life: 6, cost: 39.3, est: false, rate: 1.7, rate7: 1.7, out: 1, waste: 0, recv: 20, onHand: 0, left: 0, cover: 7, short: 1, want: 11, topup: 0,
+      { sup: 'VEE', th: 'วีรพัชญ์', order: '2026-12-25', orderDow: 'ศุกร์', arrive: '2026-12-28', arriveDow: 'จันทร์', next: '2027-01-04', min: 950, baht: 0, under: 0, decision: 'skip', profit: 0, reason: 'ข้ามรอบนี้: ยอดที่คุ้มสั่ง ฿421 ต่ำกว่าขั้นต่ำ ฿950 · ถ้าเติมให้ถึงขั้นต่ำคาดได้ ฿-135 · ตัวขายดียังมีพอถึงรอบหน้า · รอบหน้าคิดใหม่', items: [
+        { sku: '1005836', name: 'แซนวิชไส้ทูน่า VEE', life: 6, cost: 39.3, est: false, rate: 1.7, rate7: 1.7, out: 1, waste: 0, recv: 20, onHand: 0, left: 0, cover: 7, short: 1, want: 0, topup: 0, price: 59.82, hero: true, pexp: 0,
           daily: [['07/12', 0, 0], ['08/12', 2, 0], ['09/12', 1, 0], ['10/12', 4, 1], ['11/12', 2, 0], ['12/12', 0, 0], ['13/12', 0, 0], ['14/12', 0, 0], ['15/12', 4, 0], ['16/12', 2, 0], ['17/12', 2, 0], ['18/12', 3, 0]] }] }] };
     else if (a === 'aud.branch') return demoCall('home', {}).then(function (hg) { return demoAudBr(d, hg.game); });
     else if (a === 'aud.branchX') { r = { ok: true, branch: d.branch, day: '2026-12-16', game: null, card: { day: '2026-12-15', matched: 82, recount: 6, loss: 1240 }, miss: { day: '2026-12-15', counted: 140, total: 9, items: [{ name: 'เครปเค้กสตรอว์เบอร์รี่ CHEW', gap: -6, expected: 6, counted: 0 }, { name: 'ชุดโรลฝอยทอง', gap: 6, expected: -1, counted: 5 }, { name: 'แซนด์วิชแฮมชีส CHEW', gap: -1, expected: 6, counted: 5 }] }, top: { from: '2026-12-09', to: '2026-12-15', items: [{ name: 'ครัวซองเนยสด AMZ', qty: 96, baht: 6240 }, { name: 'เค้กมะพร้าวอ่อน BAAN', qty: 41, baht: 3485 }] }, visits: (D.visits || []).filter(function (v) { return v.b === d.branch; }) }; }
@@ -2310,7 +2313,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = 'sb20261220j';
+  var BUILD = 'sb20261220k';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
