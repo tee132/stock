@@ -1798,6 +1798,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
         var pcs = g.items.reduce(function (s, x) { return s + ordQty(x); }, 0);
         html += '<div class="cat">🚚 ' + h(g.th) + ' · สั่ง' + h(g.orderDow) + ' ' + h(thDate(g.order)) + ' → ถึง' + h(g.arriveDow) + ' ' + h(thDate(g.arrive)) + '</div>';
         html += '<p class="note" style="margin:0 0 6px">รวม ' + pcs + ' ชิ้น · ' + baht(g.baht) + ' · ขั้นต่ำ ' + baht(g.min) + (g.under ? ' · <b style="color:var(--amber-dark)">ยังขาด ' + baht(g.under) + '</b>' : g.baht ? ' · <b style="color:var(--go)">ถึงขั้นต่ำ</b>' : '') + (g.decision === 'order' && g.profit != null ? ' · คาดกำไร ' + baht(g.profit) : '') + '</p>';
+        if (g.pending && g.pending.length) html += '<div class="card soft" style="padding:8px 12px;margin:0 0 6px;border-left:4px solid var(--sky,#0369A1)"><b>📄 มีใบกำกับรอส่งแล้ว</b><div class="note">' + g.pending.map(function (p) { return h(p.ref) + ' ถึง ' + h(thDate(p.day)); }).join(' · ') + ' · อาจสั่งรอบนี้ไปแล้ว ตรวจก่อนสั่งซ้ำ</div></div>';
         if (g.decision === 'skip' || g.decision === 'topup') html += '<div class="card soft" style="padding:8px 12px;margin:0 0 6px;border-left:4px solid ' + (g.decision === 'skip' ? 'var(--amber-dark)' : 'var(--go)') + '"><b>' + (g.decision === 'skip' ? '⏭️ แนะนำข้ามรอบนี้' : '➕ เติมให้ถึงขั้นต่ำ') + '</b><div class="note">' + h(g.reason || '') + '</div></div>';
         html += '<div class="card soft" style="padding:4px 14px">' + g.items.map(function (x, i) {
           var q = ordQty(x);
@@ -2313,7 +2314,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = 'sb20261220k';
+  var BUILD = 'sb20261220l';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
