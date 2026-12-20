@@ -1881,7 +1881,8 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     $app.querySelectorAll('[data-bb]').forEach(function (x) { x.onclick = function () { S.audBr = x.getAttribute('data-bb'); bookView(S.audM); }; });
   }
   /* export (Tee 13 Dec): branch stock in the audit team's Excel layout (tab ดึงสต๊อก), book figures */
-  function openOut(url) { try { if (!DEMO && liff.isInClient()) return liff.openWindow({ url: url, external: true }); } catch (e) {} window.open(url, '_blank'); }
+  // links are real <a href> (work in any browser, long-press to copy); inside LINE they open in the phone's browser
+  function openOut(url, ev) { try { if (!DEMO && liff.isInClient()) { liff.openWindow({ url: url, external: true }); if (ev) ev.preventDefault(); } } catch (e) {} }
   function axView(html, cta) { if (isAud()) audView(html, 'count', cta); else view(html, cta); }
   function auditExport(list) {
     axView(topBar(true) + '<h1>ใบตรวจนับสต็อก</h1><p class="sub">ยอดตามบัญชี (ควรมี) ถึงตอนนี้ เป็น PDF สำหรับพิมพ์ และ Excel</p><h2>เลือกสาขา</h2>' +
@@ -1896,10 +1897,10 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
           if (!r.ok) { toast(r.message, true); return auditExport(list); }
           axView(topBar(true) + '<h1>' + h(r.branch) + '</h1><div class="card soft"><b>ไฟล์พร้อมแล้ว</b><div class="note" style="margin-top:6px;line-height:1.6">' +
             r.count + ' รายการ · ' + h(thDate(r.from)) + ' ถึง ' + h(thDate(r.to)) + '<br>ยอดขาย POS ถึง ' + h(r.lastPos ? thDate(r.lastPos) : '-') + ' (ยอดขายหลังวันนั้นยังไม่รวม)<br>รับของวันนี้รวมแล้ว ถ้าสาขากดรับในแอปแล้ว</div></div>',
-            '<button class="btn" id="pd">ดาวน์โหลดใบตรวจนับ (PDF)</button><button class="btn ghost" id="dl">ดาวน์โหลด Excel</button>');
+            '<a class="btn" id="pd" href="' + h(r.pdf) + '" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box">ดาวน์โหลดใบตรวจนับ (PDF)</a><a class="btn ghost" id="dl" href="' + h(r.xlsx) + '" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box">ดาวน์โหลด Excel</a><p class="note" style="text-align:center;margin:6px 0 0">กดแล้วไม่เปิด ให้กดค้างที่ปุ่ม แล้วเลือกเปิดในเบราว์เซอร์</p>');
           onBack(function () { auditExport(list); });
-          document.getElementById('dl').onclick = function () { openOut(r.xlsx); };
-          document.getElementById('pd').onclick = function () { openOut(r.pdf); };
+          document.getElementById('dl').onclick = function (e) { openOut(r.xlsx, e); };
+          document.getElementById('pd').onclick = function (e) { openOut(r.pdf, e); };
         }).catch(function (e) { net(e); auditExport(list); });
       };
     });
@@ -2264,7 +2265,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = 'sb20261220e';
+  var BUILD = 'sb20261220f';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
