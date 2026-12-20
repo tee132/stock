@@ -1714,8 +1714,9 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
           return '<div class="row"><div>' + h(m.name) + (m.expected != null ? '<div class="note">ควรเหลือ ' + m.expected + ' · นับได้ ' + m.counted + '</div>' : '') + '</div><b style="color:' + (m.gap < 0 ? 'var(--red)' : 'var(--amber-dark)') + '">' + (m.gap > 0 ? '+' : '') + m.gap + '</b></div>';
         }).join('') + '</div>';
         if (R.top && R.top.items.length) html += '<div class="card soft" style="padding:4px 14px"><div class="note" style="padding-top:8px">เบเกอรี่ขายดี 7 วัน · ' + h(thDate(R.top.from)) + '–' + h(thDate(R.top.to)) + ' · อย่าให้หมด</div>' + R.top.items.map(function (t) {
-          return '<div class="row"><div>' + h(t.name) + '</div><b>' + t.qty + ' ชิ้น' + (t.baht != null ? ' <small class="note">' + baht(t.baht) + '</small>' : '') + '</b></div>';
+          return '<div class="row"' + (t.sku ? ' data-os="' + h(t.sku) + '" style="cursor:pointer"' : '') + '><div>' + h(t.name) + '<div class="note">' + (t.qty / 7).toFixed(1) + ' ชิ้น/วัน</div></div><b>' + t.qty + ' ชิ้น' + (t.baht != null ? ' <small class="note">' + baht(t.baht) + '</small>' : '') + (t.sku ? ' ›' : '') + '</b></div>';
         }).join('') + '</div>';
+        html += '<button class="btn ghost" style="margin:8px 0 0;font-size:15px" id="abOrder">🧮 ยอดสั่งเบเกอรี่แนะนำ</button>';
         html += '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost" style="flex:1;margin:0;font-size:15px" id="abBook">📒 สมุดสต็อก</button><button class="btn ghost" style="flex:1;margin:0;font-size:15px" id="abWaste">🗑️ ของเสีย</button></div>';
         if (R.visits && R.visits.length) html += '<h2>เคยไปสาขานี้</h2><div class="card soft" style="padding:4px 14px">' + R.visits.map(function (v, i) {
           return '<div class="row"' + (i ? '' : ' style="border-top:0"') + '><div>' + h(thDate(v.d)) + ' · ' + h(v.by) + '<div class="note">' + v.lv.map(function (k) { return h(LVN[k] || k); }).join(', ') + (v.note ? ' · ' + h(v.note) : '') + '</div></div></div>';
@@ -1725,9 +1726,73 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
         document.getElementById('abSel').onchange = function (e) { audBranch(e.target.value); };
         document.getElementById('abBook').onclick = function () { S.audBr = b; bookView(new Date(Date.now() + 2 * 3600000).toISOString().slice(0, 7)); };
         document.getElementById('abWaste').onclick = function () { wasteLog(b, 7); };
+        document.getElementById('abOrder').onclick = function () { orderView(b); };
+        $app.querySelectorAll('[data-os]').forEach(function (x) { x.onclick = function () { orderView(b, x.getAttribute('data-os')); }; });
         var av = document.getElementById('abVisit'); if (av) av.onclick = function () { audVisit(b); };
       }).catch(net);
     });
+  }
+  // Procurement (Tee 19 Dec 2026): suggested fresh-bakery order per supplier round. Auditors, Tee and Sampan only.
+  function orderLoad(b, cb) {
+    var o = S.ord && S.ord[b];
+    if (o && Date.now() - o.t < 600000) return cb(o);
+    spinner();
+    call('aud.order', { branch: b }).then(function (r) { if (!r.ok) return toast(r.message, true); r.t = Date.now(); S.ord = S.ord || {}; S.ord[b] = r; cb(r); }).catch(net);
+  }
+  function ordQty(x) { return x.want + (x.topup || 0); }
+  function ordText(b, g) {
+    var L = g.items.filter(function (x) { return ordQty(x) > 0; });
+    return 'สั่ง ' + g.th + ' · ' + b + '\nส่งวัน' + g.arriveDow + ' ' + thDate(g.arrive) + '\n' + L.map(function (x) { return '- ' + x.name + ' ' + ordQty(x) + ' ชิ้น'; }).join('\n') +
+      '\nรวม ' + L.reduce(function (s, x) { return s + ordQty(x); }, 0) + ' ชิ้น';
+  }
+  function orderView(b, sku) {
+    orderLoad(b, function (P) {
+      if (sku) { var hit = null; P.sups.forEach(function (g) { g.items.forEach(function (x) { if (x.sku === sku) hit = { g: g, x: x }; }); }); if (hit) return orderItem(b, hit.g, hit.x); toast('ไม่มีข้อมูลรอบสั่งของสินค้านี้', true); }
+      var html = topBar(true, null) + '<h1>ยอดสั่งเบเกอรี่แนะนำ</h1><p class="sub">' + h(b) + ' · ขายจริง ' + P.days + ' วัน (' + h(thDate(P.from)) + '–' + h(thDate(P.to)) + ')</p>';
+      if (!P.sups.length) html += '<div class="card soft note">ยังไม่มีข้อมูลเบเกอรี่ของสาขานี้</div>';
+      P.sups.forEach(function (g, gi) {
+        var pcs = g.items.reduce(function (s, x) { return s + ordQty(x); }, 0);
+        html += '<div class="cat">🚚 ' + h(g.th) + ' · สั่ง' + h(g.orderDow) + ' ' + h(thDate(g.order)) + ' → ถึง' + h(g.arriveDow) + ' ' + h(thDate(g.arrive)) + '</div>';
+        html += '<p class="note" style="margin:0 0 6px">รวม ' + pcs + ' ชิ้น · ' + baht(g.baht) + ' · ขั้นต่ำ ' + baht(g.min) + (g.under ? ' · <b style="color:var(--amber-dark)">ยังขาด ' + baht(g.under) + '</b>' : g.baht ? ' · <b style="color:var(--go)">ถึงขั้นต่ำ</b>' : '') + '</p>';
+        html += '<div class="card soft" style="padding:4px 14px">' + g.items.map(function (x, i) {
+          var q = ordQty(x);
+          return '<div class="row" data-oi="' + gi + '_' + i + '" style="cursor:pointer' + (i ? '' : ';border-top:0') + '"><div>' + h(x.name) + '<div class="note">' + x.rate + '/วัน · เหลือ ' + x.onHand + ' · อายุ ' + x.life + ' วัน' + (x.out ? ' · หมดก่อนปิด ' + x.out + ' วัน' : '') + (x.short ? ' · ⚠️ อายุสั้นกว่ารอบส่ง ' + x.short + ' วัน' : '') + '</div></div><b>' + q + ' ชิ้น' + (x.topup ? ' <small class="note">(+' + x.topup + ')</small>' : '') + ' ›</b></div>';
+        }).join('') + (pcs ? '<button class="btn ghost" data-oc="' + gi + '" style="margin:6px 0 8px;font-size:15px">📋 คัดลอกรายการสั่ง ' + h(g.th) + '</button>' : '') + '</div>';
+      });
+      html += '<p class="note" style="margin:8px 0">(+n) = เติมให้ถึงขั้นต่ำของผู้ขาย</p>';
+      view(html, '<button class="btn ghost" id="bk">กลับ</button>');
+      var back = function () { audBranch(b); };
+      onBack(back); document.getElementById('bk').onclick = back;
+      $app.querySelectorAll('[data-oi]').forEach(function (el) { el.onclick = function () { var p = el.getAttribute('data-oi').split('_'), g = P.sups[+p[0]]; orderItem(b, g, g.items[+p[1]]); }; });
+      $app.querySelectorAll('[data-oc]').forEach(function (el) { el.onclick = function () {
+        var t = ordText(b, P.sups[+el.getAttribute('data-oc')]);
+        var done = function () { toast('คัดลอกแล้ว วางในแชท LINE ได้เลย'); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { window.prompt('คัดลอกข้อความนี้', t); });
+        else window.prompt('คัดลอกข้อความนี้', t);
+      }; });
+    });
+  }
+  function orderItem(b, g, x) {
+    var P = S.ord[b], mx = Math.max.apply(null, x.daily.map(function (d) { return d[1]; }).concat([1]));
+    var bars = '<div style="display:flex;align-items:flex-end;gap:3px;height:96px;margin:8px 0 2px">' + x.daily.map(function (d) {
+      return '<div style="flex:1;text-align:center;font-size:11px"><div style="font-weight:700">' + d[1] + '</div><div style="height:' + Math.max(2, Math.round(d[1] / mx * 60)) + 'px;background:' + (d[2] ? 'var(--amber-dark)' : d[1] ? 'var(--go)' : 'var(--line)') + ';border-radius:4px 4px 0 0"></div><div class="note" style="font-size:10px">' + Number(d[0].slice(0, 2)) + '</div></div>';
+    }).join('') + '</div>';
+    var row = function (k, v) { return '<div class="row"><div>' + k + '</div><b>' + v + '</b></div>'; }, q = ordQty(x);
+    var html = topBar(true, null) + '<h1>' + h(x.name) + '</h1><p class="sub">' + h(b) + ' · ' + h(g.th) + '</p>';
+    html += '<div class="card soft" style="padding:8px 14px"><div class="note">ขายรายวัน (ชิ้น) · สีส้ม = หมดก่อนปิดร้าน</div>' + bars + '</div>';
+    html += '<div class="card soft" style="padding:4px 14px">' +
+      row('ขายต่อวัน (รวมวันที่ของหมด)', x.rate + ' ชิ้น') + row('ขายต่อวัน 7 วันล่าสุด', x.rate7 + ' ชิ้น') +
+      row('หมดก่อนปิดร้าน', x.out + ' วัน') + row('รับเข้า / ทิ้ง', x.recv + ' / ' + x.waste + ' ชิ้น') +
+      row('เหลือตอนนี้', x.onHand + ' ชิ้น') + row('อายุสินค้า', x.life + ' วัน') + row('ต้นทุน', baht(x.cost) + (x.est ? ' <small class="note">(ประมาณ)</small>' : '')) + '</div>';
+    html += '<div class="cat">🚚 รอบสั่ง ' + h(g.th) + '</div><div class="card soft" style="padding:4px 14px">' +
+      row('สั่งวัน' + h(g.orderDow), h(thDate(g.order))) + row('ของถึงวัน' + h(g.arriveDow), h(thDate(g.arrive))) + row('รอบส่งถัดไป', h(thDate(g.next)) + ' (' + x.cover + ' วัน)') +
+      row('ของที่ยังไม่หมดอายุตอนของถึง', x.left + ' ชิ้น') + row('ขั้นต่ำของผู้ขาย', baht(g.min)) + '</div>';
+    if (x.short) html += '<div class="card soft note">⚠️ อายุ ' + x.life + ' วัน แต่ของมาทุก ' + x.cover + ' วัน: ' + x.short + ' วันสุดท้ายก่อนรอบใหม่จะไม่มีของที่ยังไม่หมดอายุ</div>';
+    html += '<div class="card" style="text-align:center;padding:14px"><div class="note">ยอดแนะนำรอบนี้</div><div style="font-size:34px;font-weight:800;color:var(--go)">' + q + ' ชิ้น</div><div class="note">' +
+      (x.topup ? x.want + ' + เติมให้ถึงขั้นต่ำ ' + x.topup + ' · ' : '') + baht(Math.round(q * x.cost)) + '</div></div>';
+    view(html, '<button class="btn ghost" id="bk">กลับ</button>');
+    var back = function () { orderView(b); };
+    onBack(back); document.getElementById('bk').onclick = back;
   }
   function audVisit(b) {
     var r = (S.board.br.filter(function (z) { return z.b === b; })[0]) || {}, L = audLevers(r), pick = {};
@@ -2124,6 +2189,15 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     else if (a === 'product.decide') { D.preq = (D.preq || []).filter(function (x) { return d.ids.indexOf(x.id) < 0; }); if (d.act === 'name') D.unn = (D.unn || []).filter(function (x) { return x.sku !== d.sku; }); r = { ok: true, done: d.ids.length }; }
     else if (a === 'product.create') r = d.boxCode === '1005122' ? { ok: false, dup: { sku: '1005122', name: 'ครัวซองเนยสด' }, message: 'มีแล้ว' } : { ok: true };
     else if (a === 'aud.board') r = demoAudBoard();
+    else if (a === 'aud.order') r = { ok: true, branch: d.branch, day: '2026-12-19', from: '2026-12-07', to: '2026-12-18', days: 12, sups: [
+      { sup: 'AMZ', th: 'อบเอง AMZ', order: '2026-12-21', orderDow: 'จันทร์', arrive: '2026-12-25', arriveDow: 'ศุกร์', next: '2026-12-29', min: 1200, baht: 523, under: 677, items: [
+        { sku: '1005236', name: 'ครอฟเฟิลชูการ์ AMZ', life: 6, cost: 24.85, est: false, rate: 2.5, rate7: 3, out: 2, waste: 0, recv: 12, onHand: 7, left: 0, cover: 4, short: 0, want: 11, topup: 0,
+          daily: [['07/12', 4, 0], ['08/12', 1, 0], ['09/12', 2, 1], ['10/12', 1, 0], ['11/12', 0, 0], ['12/12', 1, 0], ['13/12', 7, 1], ['14/12', 1, 0], ['15/12', 6, 0], ['16/12', 3, 0], ['17/12', 2, 0], ['18/12', 3, 0]] },
+        { sku: '1005235', name: 'ครอฟเฟิลออริจินัล AMZ', life: 6, cost: 24.93, est: false, rate: 2.2, rate7: 2.6, out: 0, waste: 0, recv: 8, onHand: 5, left: 0, cover: 4, short: 0, want: 9, topup: 1,
+          daily: [['07/12', 3, 0], ['08/12', 0, 0], ['09/12', 2, 0], ['10/12', 2, 0], ['11/12', 0, 0], ['12/12', 3, 0], ['13/12', 5, 0], ['14/12', 3, 0], ['15/12', 2, 0], ['16/12', 1, 0], ['17/12', 3, 0], ['18/12', 2, 0]] }] },
+      { sup: 'VEE', th: 'วีรพัชญ์', order: '2026-12-25', orderDow: 'ศุกร์', arrive: '2026-12-28', arriveDow: 'จันทร์', next: '2027-01-04', min: 950, baht: 1376, under: 0, items: [
+        { sku: '1005836', name: 'แซนวิชไส้ทูน่า VEE', life: 6, cost: 39.3, est: false, rate: 1.7, rate7: 1.7, out: 1, waste: 0, recv: 20, onHand: 0, left: 0, cover: 7, short: 1, want: 11, topup: 0,
+          daily: [['07/12', 0, 0], ['08/12', 2, 0], ['09/12', 1, 0], ['10/12', 4, 1], ['11/12', 2, 0], ['12/12', 0, 0], ['13/12', 0, 0], ['14/12', 0, 0], ['15/12', 4, 0], ['16/12', 2, 0], ['17/12', 2, 0], ['18/12', 3, 0]] }] }] };
     else if (a === 'aud.branch') return demoCall('home', {}).then(function (hg) { return demoAudBr(d, hg.game); });
     else if (a === 'aud.branchX') { r = { ok: true, branch: d.branch, day: '2026-12-16', game: null, card: { day: '2026-12-15', matched: 82, recount: 6, loss: 1240 }, miss: { day: '2026-12-15', counted: 140, total: 9, items: [{ name: 'เครปเค้กสตรอว์เบอร์รี่ CHEW', gap: -6, expected: 6, counted: 0 }, { name: 'ชุดโรลฝอยทอง', gap: 6, expected: -1, counted: 5 }, { name: 'แซนด์วิชแฮมชีส CHEW', gap: -1, expected: 6, counted: 5 }] }, top: { from: '2026-12-09', to: '2026-12-15', items: [{ name: 'ครัวซองเนยสด AMZ', qty: 96, baht: 6240 }, { name: 'เค้กมะพร้าวอ่อน BAAN', qty: 41, baht: 3485 }] }, visits: (D.visits || []).filter(function (v) { return v.b === d.branch; }) }; }
     else if (a === 'visit.create') { D.visits = D.visits || []; var rw = demoAudBoard().br.filter(function (z) { return z.b === d.branch; })[0]; D.visits.unshift({ d: '2026-12-08', b: d.branch, by: 'ก้อย', lv: d.levers, note: d.note, v0: { d: '2026-12-07', raw: rw.raw - 6.2, tgt: rw.x.v[0] - 3, bpc: rw.x.v[1], sel: rw.x.v[2] - 0.8, bak: rw.x.v[3] + 0.1 } }); r = { ok: true }; }
@@ -2161,7 +2235,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = 'sb20261220b';
+  var BUILD = 'sb20261220c';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
