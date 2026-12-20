@@ -1828,7 +1828,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     call('audit.home').then(function (r) {
       if (!r.ok) return view('<p class="empty">' + h(r.message) + '</p>');
       S.audHome = r;
-      var html = (isAud() ? '' : topBar(true)) + '<h1>ตรวจนับสต็อก</h1><p class="sub">คุณ' + h(r.user.name) + ' · เริ่มตรวจได้ ' + r.opensAt + ':00–' + r.closesAt + ':00 น.</p>';
+      var html = (isAud() ? '' : topBar(true)) + '<h1>ตรวจนับสต็อก</h1><p class="sub">คุณ' + h(r.user.name) + ' · เริ่มตรวจได้ ' + r.opensAt + ':00–' + r.closesAt + ':00 น. เมื่อยอดขาย POS ของเมื่อวานเข้าแล้ว</p>';
       if (r.open && !S.peek) html += '<button class="job" id="resume" style="border-color:var(--go)"><div class="ic" style="background:var(--go-soft)">🔎</div><div><b>ตรวจต่อ</b><span>มีการตรวจที่ยังไม่เสร็จ</span></div><div class="go">›</div></button><button class="linkbtn" id="cancelAud">ยกเลิกการตรวจนี้</button>';
       html += '<button class="job" id="nmq"><div class="ic" style="background:' + (r.unnamed || r.newreq ? 'var(--amber-soft)' : 'var(--card)') + '">🏷️</div><div><b>สินค้าใหม่ · รอตั้งชื่อ</b><span>' + ((r.newreq || r.unnamed) ? [r.newreq ? r.newreq + ' คำขอยังไม่มีรหัส' : '', r.unnamed ? r.unnamed + ' รหัสรอชื่อ' : ''].filter(String).join(' · ') : 'ไม่มีรายการค้าง') + '</span></div><div class="go">›</div></button>';
       html += '<button class="job" id="bkAll"><div class="ic" style="background:var(--sky-soft)">📒</div><div><b>สมุดสต็อกทุกสาขา</b><span>ดูยอดควรเหลือ นับได้ และความเคลื่อนไหวรายวัน ทุกวัน</span></div><div class="go">›</div></button>';
@@ -1838,7 +1838,8 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       if (r.tickets) html += '<button class="job" id="tk"><div class="ic" style="background:var(--amber-soft)">🎫</div><div><b>ตั๋วผลต่างจากการตรวจ</b><span>' + r.tickets + ' รายการรอตัดสิน</span></div><div class="go">›</div></button>';
       html += '<h2>เลือกสาขา</h2>' + r.branches.map(function (b) {
         var f = [b.last ? 'ตรวจล่าสุด ' + h(thDate(b.last)) + ' (' + b.days + ' วัน)' + (b.pct != null ? ' · ตรง ' + b.pct + '%' : '') : 'ยังไม่เคยตรวจ', b.score != null ? 'คะแนนนับล่าสุด ' + b.score : ''].filter(String).join(' · ');
-        return '<button class="job" data-b="' + h(b.b) + '"' + (r.canStart && !r.open ? '' : ' style="opacity:.6"') + '><div class="ic" style="background:' + (b.score != null && b.score < 75 ? 'var(--amber-soft)' : 'var(--card)') + '">🏪</div><div><b>' + h(b.b) + '</b><span>' + f + '</span></div><div class="go">›</div></button>';
+        if (b.pos === false) f = 'รอยอดขาย POS เมื่อวาน · ' + f;
+        return '<button class="job" data-b="' + h(b.b) + '"' + (b.pos === false ? ' data-nopos="1"' : '') + (r.canStart && !r.open && b.pos !== false ? '' : ' style="opacity:.6"') + '><div class="ic" style="background:' + (b.score != null && b.score < 75 ? 'var(--amber-soft)' : 'var(--card)') + '">🏪</div><div><b>' + h(b.b) + '</b><span>' + f + '</span></div><div class="go">›</div></button>';
       }).join('');
       if (r.recent.length) html += '<h2>การตรวจล่าสุด</h2><div class="card soft" style="padding:4px 14px">' + r.recent.map(function (a, i) {
         var st = a.status === 'ใช้ยอดแล้ว' ? '<span class="pill ok">' + h(a.mgrDecision || 'ใช้ยอดแล้ว') + '</span>' : a.status === 'รอสาขา' ? '<span class="pill am">รอสาขา</span>' : '<span class="pill">' + h(a.status) + '</span>';
@@ -1859,6 +1860,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
           if (S.peek) return toast('โหมดดูอย่างเดียว เริ่มตรวจไม่ได้', true);
           if (r.open) return toast('ตรวจที่ค้างอยู่ให้เสร็จก่อน', true);
           if (!r.canStart) return toast('เริ่มตรวจได้ ' + r.opensAt + ':00–' + r.closesAt + ':00 น.', true);
+          if (x.getAttribute('data-nopos')) return toast('ยอดขาย POS ของเมื่อวานยังไม่เข้า เริ่มตรวจสาขานี้ได้เมื่อยอดเข้าแล้ว', true);
           auditStart(x.getAttribute('data-b'));
         };
       });
@@ -2262,7 +2264,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = 'sb20261220d';
+  var BUILD = 'sb20261220e';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
