@@ -564,6 +564,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       var line = function (icon, title, pill, body) { return '<h2 style="display:flex;align-items:center;gap:8px">' + icon + ' <span style="flex:1">' + title + '</span>' + (pill || '') + '</h2>' + body; };
       var noH2 = function (x) { return String(x).replace(/<h2[^>]*>[\s\S]*?<\/h2>/g, ''); };
       P.stock = '<h1>สต็อกสาขา</h1>';
+      if (r.user.manager) P.stock += jobBtn('order', '🧮', 'var(--go-soft)', 'ยอดสั่งเบเกอรี่แนะนำ', 'ตามรอบสั่งของแต่ละผู้ขาย', ''); // Tee 21 Dec: managers, own branch
       if (r.risk) {
         var rk0 = money ? r.risk.items : r.risk.items.filter(function (x) { return !x.late; }), late0 = r.risk.items.filter(function (x) { return x.late; }).length;
         var rkHtml = noH2(riskCard(Object.assign({}, r.risk, { wc: null }), money));
@@ -644,7 +645,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
         b.onclick = function () {
           var g = b.getAttribute('data-go');
           if (b.classList.contains('done') || b.classList.contains('wait')) { tap(b); return; }
-          ({ recv: receiveList, close: closeStart, transfer: transfer, product: product, pq: function () { spinner(); Promise.all([catalog(), call('product.list')]).then(function (x) { if (!x[1].ok) return toast(x[1].message, true); S.unnamed = x[1].unnamed || []; prodQueue(x[1].list); }).catch(net); }, 'return': giveBack, book: bookStart })[g]();
+          ({ recv: receiveList, close: closeStart, transfer: transfer, product: product, pq: function () { spinner(); Promise.all([catalog(), call('product.list')]).then(function (x) { if (!x[1].ok) return toast(x[1].message, true); S.unnamed = x[1].unnamed || []; prodQueue(x[1].list); }).catch(net); }, 'return': giveBack, book: bookStart, order: function () { orderView(r.user.branch); } })[g]();
         };
       });
     }).catch(function (e) { view('<p class="empty">เชื่อมต่อไม่ได้</p><button class="btn ghost" onclick="location.reload()">ลองใหม่</button>'); console.log(e); });
@@ -1776,7 +1777,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       }).catch(net);
     });
   }
-  // Procurement (Tee 19 Dec 2026): suggested fresh-bakery order per supplier round. Auditors, Tee and Sampan only.
+  // Procurement (Tee 19 Dec 2026): suggested fresh-bakery order per supplier round. Auditors, Tee, Sampan; branch managers for their own branch (Tee 21 Dec).
   function orderLoad(b, cb) {
     var o = S.ord && S.ord[b];
     if (o && Date.now() - o.t < 600000) return cb(o);
@@ -1807,7 +1808,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       });
       html += '<p class="note" style="margin:8px 0">(+n) = เติมให้ถึงขั้นต่ำของผู้ขาย' + (P.rule === 'profit' ? ' · ⭐ = ตัวขายดีของสาขา · ยอดแนะนำคิดจากกำไรที่คาดว่าจะได้ หักของที่อาจหมดอายุ' : '') + '</p>';
       view(html, '<button class="btn ghost" id="bk">กลับ</button>');
-      var back = function () { audBranch(b); };
+      var back = function () { if (isAud()) audBranch(b); else { S.tab = 'stock'; home(); } };
       onBack(back); document.getElementById('bk').onclick = back;
       $app.querySelectorAll('[data-oi]').forEach(function (el) { el.onclick = function () { var p = el.getAttribute('data-oi').split('_'), g = P.sups[+p[0]]; orderItem(b, g, g.items[+p[1]]); }; });
       $app.querySelectorAll('[data-oc]').forEach(function (el) { el.onclick = function () {
@@ -2314,7 +2315,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = 'sb20261220l';
+  var BUILD = 'sb20261221a';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
