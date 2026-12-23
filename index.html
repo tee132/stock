@@ -1979,6 +1979,8 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     }
     audResult();
   }
+  // redraw the same screen without moving the page (view() always starts at the top)
+  function stay(draw) { var y = window.scrollY; draw(); window.scrollTo(0, y); }
   function audDraft() { var k = 'aud_' + S.aud.id; var d = store(k) || { g: {}, b: {}, s: {}, g2: {}, b2: {}, s2: {}, seen: {}, ph: {}, extra: [] }; d.k = k; return d; }
   function audSave(d) { var c = Object.assign({}, d); delete c.ph; store(d.k, c); } // photos stay in memory only (phone storage is small)
   var AUD_RN = { 1: 'รอบ 1 · เบเกอรี่สด', 2: 'รอบ 2 · รายการอื่นทั้งหมด' };
@@ -2073,13 +2075,18 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
           return '<div class="arow' + (v !== undefined && v !== '' ? ' k' : '') + '"><div class="nm">' + h(x.name) + '</div>' + (nop ? '<span class="pill">รอ POS พรุ่งนี้</span>' : '<input data-s="' + h(x.sku) + '" type="number" inputmode="numeric" min="0" placeholder="ชิ้น" value="' + (none ? '' : h(audN(v))) + '"' + (none ? ' disabled' : '') + '>') +
             '<button class="tgl' + (none ? ' on' : '') + '" data-n="' + h(x.sku) + '">ไม่ได้ขาย</button></div>';
         }).join('') +
-        '<button class="linkbtn" id="nopos">ดู POS ไม่ได้ (ระบบคิดจาก POS พรุ่งนี้แทน)</button>' + (typed() ? photoBox(dr.posPhoto, 'ถ่ายรูปหน้าจอ POS (รูปเดียว)') : ''),
+        '<button class="linkbtn" id="nopos">ดู POS ไม่ได้ (ระบบคิดจาก POS พรุ่งนี้แทน)</button>' + '<div id="posBox"' + (typed() ? '' : ' style="display:none"') + '>' + photoBox(dr.posPhoto, 'ถ่ายรูปหน้าจอ POS (รูปเดียว)') + '</div>',
         '<button class="btn" id="nx"' + (ok() && (!typed() || dr.posPhoto) ? '' : ' disabled') + '>ถัดไป</button>');
       onBack(auditHome);
-      $app.querySelectorAll('[data-s]').forEach(function (inp) { inp.onchange = function () { dr.s[inp.getAttribute('data-s')] = inp.value === '' ? '' : Math.max(0, Math.round(Number(inp.value) || 0)); audSave(dr); draw(); }; });
-      $app.querySelectorAll('[data-n]').forEach(function (b) { b.onclick = function () { var s = b.getAttribute('data-n'); dr.s[s] = dr.s[s] === 'none' ? '' : 'none'; audSave(dr); draw(); }; });
-      document.getElementById('nopos').onclick = function () { list.forEach(function (x) { var v = dr.s[x.sku]; if (v === undefined || v === '') dr.s[x.sku] = 'nopos'; }); audSave(dr); draw(); };
-      var p = document.getElementById('photo'); if (p) p.onclick = function () { takePhoto(function (u) { dr.posPhoto = u; draw(); }); };
+      $app.querySelectorAll('[data-s]').forEach(function (inp) { inp.onchange = function () {
+        var v = dr.s[inp.getAttribute('data-s')] = inp.value === '' ? '' : Math.max(0, Math.round(Number(inp.value) || 0)); audSave(dr);
+        inp.value = v; inp.parentNode.classList.toggle('k', v !== '');
+        document.getElementById('posBox').style.display = typed() ? '' : 'none';
+        document.getElementById('nx').disabled = !(ok() && (!typed() || dr.posPhoto));
+      }; });
+      $app.querySelectorAll('[data-n]').forEach(function (b) { b.onclick = function () { var s = b.getAttribute('data-n'); dr.s[s] = dr.s[s] === 'none' ? '' : 'none'; audSave(dr); stay(draw); }; });
+      document.getElementById('nopos').onclick = function () { list.forEach(function (x) { var v = dr.s[x.sku]; if (v === undefined || v === '') dr.s[x.sku] = 'nopos'; }); audSave(dr); stay(draw); };
+      var p = document.getElementById('photo'); if (p) p.onclick = function () { takePhoto(function (u) { dr.posPhoto = u; stay(draw); }); };
       document.getElementById('nx').onclick = function () {
         var bt = this; bt.disabled = true;
         var sold = {}; list.forEach(function (x) { sold[x.sku] = dr.s[x.sku]; });
@@ -2102,7 +2109,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
         }).join(''),
         '<button class="btn" id="nx"' + (ok() ? '' : ' disabled') + '>ยืนยันผลนับซ้ำ</button>');
       onBack(auditHome);
-      var wsel = document.getElementById('wit'); wsel.onchange = function () { dr.w = wsel.value; audSave(dr); draw(); };
+      var wsel = document.getElementById('wit'); wsel.onchange = function () { dr.w = wsel.value; audSave(dr); document.getElementById('nx').disabled = !ok(); };
       $app.querySelectorAll('[data-g2],[data-b2],[data-s2]').forEach(function (inp) {
         inp.onchange = function () {
           var k = inp.hasAttribute('data-g2') ? 'g2' : inp.hasAttribute('data-b2') ? 'b2' : 's2', s = inp.getAttribute('data-' + k);
@@ -2122,31 +2129,59 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     var A = S.aud, dr = audDraft(), all = A.items;
     var diff = all.filter(function (x) { return x.diff; }), bad = all.filter(function (x) { return !x.diff && x.bad > 0; }), wait = all.filter(function (x) { return x.state === 'wait'; });
     var need = diff.concat(bad), match = all.filter(function (x) { return x.diff === 0; }).length;
-    dr.ph = S.audPh = S.audPh && S.audPh.id === A.id ? S.audPh : { id: A.id };
+    // each photo goes to the server as soon as it is taken; P only holds the ones on the way or not sent yet
+    var P = S.audPh = S.audPh && S.audPh.id === A.id ? S.audPh : { id: A.id, up: {}, wait: {} };
     dr.w = dr.w || A.witnessEmp || '';
-    function ok() { return dr.w && need.every(function (x) { return (x.photo || dr.ph[x.sku]) && (!x.diff || x.seen || dr.seen[x.sku]); }); }
+    function sendBtn() {
+      var n = need.filter(function (x) { return !done(x); }).length, b = document.getElementById('send');
+      b.classList.toggle('ghost', !!(n || !dr.w));
+      b.textContent = n ? 'เหลืออีก ' + n + ' รายการ · แตะเพื่อไปต่อ' : dr.w ? 'ส่งผลให้สาขา' : 'เลือกพนักงานที่ร่วมดูผล';
+    }
+    function done(x) { return x.photo && !P.up[x.sku] && !P.wait[x.sku] && (!x.diff || x.seen || dr.seen[x.sku]); }
+    function here() { return S.aud === A && document.getElementById('send'); }
+    function sendPhoto(x, u) {
+      P.wait[x.sku] = u; P.up[x.sku] = 1; stay(draw);
+      function end(ok, msg) {
+        delete P.up[x.sku]; if (ok) { delete P.wait[x.sku]; x.photo = 1; }
+        if (here()) stay(draw);
+        if (!ok) toast(msg || 'ส่งรูปไม่สำเร็จ แตะปุ่มรูปเพื่อส่งอีกครั้ง', true);
+      }
+      call('audit.photo', { id: A.id, sku: x.sku, photo: u, seen: dr.seen[x.sku] || '' }, rid('ah')).then(function (y) { end(y.ok, y.message); }, function (e) { console.log(e); end(false); });
+    }
     function draw() {
       view(topBar(true, 90, 'ผล') + '<h1>ผลตรวจ ' + h(A.branch) + '</h1>' +
         '<div class="card soft kpis"><div><b>' + all.length + '</b><span>ตรวจ</span></div><div><b style="color:var(--go)">' + match + '</b><span>ตรง</span></div><div><b style="color:var(--amber-dark)">' + diff.length + '</b><span>ไม่ตรง</span></div></div>' +
         (need.length ? '<p class="note">ทุกรายการที่ไม่ตรงหรือมีของขายไม่ได้: เลือกสิ่งที่เห็น และถ่ายรูป</p>' : '') +
         need.map(function (x) {
           var sn = dr.seen[x.sku] || x.seen;
-          return '<div class="card" style="padding:10px 12px"><b>' + h(x.name) + '</b>' +
+          return '<div class="card" data-nd="' + h(x.sku) + '" style="padding:10px 12px"><b>' + h(x.name) + '</b>' +
             (x.diff ? '<div class="kpis" style="margin:8px 0"><div><b>' + x.should + '</b><span>ควรมี</span></div><div><b>' + x.phys + '</b><span>นับได้</span></div><div><b style="color:' + (x.diff < 0 ? 'var(--red)' : 'var(--amber-dark)') + '">' + (x.diff < 0 ? 'ขาด ' : 'เกิน ') + Math.abs(x.diff) + '</b><span>' + (x.staff !== '' && x.staff != null ? 'พนง.นับเมื่อคืน ' + x.staff : '&nbsp;') + '</span></div></div>' +
               '<div class="chips">' + A.seenList.map(function (s) { return '<button class="tgl' + (sn === s ? ' on' : '') + '" data-se="' + h(x.sku) + '" data-v="' + h(s) + '">' + h(s) + '</button>'; }).join('') + '</div>' : '<div class="note">ขายไม่ได้ ' + x.bad + ' ชิ้น (บันทึกเป็นของเสีย)</div>') +
-            '<button class="tgl' + (x.photo || dr.ph[x.sku] ? ' on' : '') + '" data-ph="' + h(x.sku) + '" style="margin-top:8px">📷 ' + (x.photo || dr.ph[x.sku] ? 'ถ่ายแล้ว ✓' : 'ถ่ายรูป') + '</button></div>';
+            '<button class="tgl' + (x.photo && !P.wait[x.sku] ? ' on' : '') + '" data-ph="' + h(x.sku) + '"' + (P.up[x.sku] ? ' disabled' : '') + ' style="margin-top:8px">📷 ' + (P.up[x.sku] ? 'กำลังส่งรูป...' : P.wait[x.sku] ? 'ยังไม่ได้ส่ง แตะเพื่อส่งอีกครั้ง' : x.photo ? 'บันทึกรูปแล้ว ✓' : 'ถ่ายรูป') + '</button></div>';
         }).join('') +
         (wait.length ? '<div class="card soft note">⏳ รอ POS พรุ่งนี้ ' + wait.length + ' รายการ: ' + wait.map(function (x) { return h(x.name); }).join(' · ') + '</div>' : '') +
         (A.witnessEmp ? '<p class="note">พนักงานที่ร่วมดู: ' + h(A.witness) + '</p>' : '<div class="field"><label>พนักงานที่ร่วมดูผล</label><select id="wit" class="inp"><option value="">เลือกชื่อ</option>' + A.staff.map(function (s) { return '<option value="' + h(s.id) + '"' + (s.id === dr.w ? ' selected' : '') + '>' + h(s.name) + '</option>'; }).join('') + '</select></div>') +
         '<p class="note">ส่งแล้ว พนักงานกดว่าเห็นแล้วในโทรศัพท์ตัวเอง ผู้จัดการยอมรับหรือโต้แย้งในแอป ถ้าไม่ตอบใน 24 ชม. ระบบใช้ผลตรวจ</p>',
-        '<button class="btn" id="send"' + (ok() ? '' : ' disabled') + '>ส่งผลให้สาขา</button>');
+        '<button class="btn" id="send"></button>');
+      sendBtn();
       onBack(auditHome);
-      var wi = document.getElementById('wit'); if (wi) wi.onchange = function () { dr.w = wi.value; audSave(dr); draw(); };
-      $app.querySelectorAll('[data-se]').forEach(function (b) { b.onclick = function () { dr.seen[b.getAttribute('data-se')] = b.getAttribute('data-v'); audSave(dr); draw(); }; });
-      $app.querySelectorAll('[data-ph]').forEach(function (b) { b.onclick = function () { var s = b.getAttribute('data-ph'); takePhoto(function (u) { dr.ph[s] = u; draw(); }); }; });
+      var wi = document.getElementById('wit'); if (wi) wi.onchange = function () { dr.w = wi.value; audSave(dr); sendBtn(); };
+      $app.querySelectorAll('[data-se]').forEach(function (b) { b.onclick = function () { dr.seen[b.getAttribute('data-se')] = b.getAttribute('data-v'); audSave(dr); stay(draw); }; });
+      $app.querySelectorAll('[data-ph]').forEach(function (b) { b.onclick = function () { 
+        var x = need.filter(function (y) { return y.sku === b.getAttribute('data-ph'); })[0];
+        if (P.wait[x.sku]) return sendPhoto(x, P.wait[x.sku]);
+        takePhoto(function (u) { sendPhoto(x, u); });
+      }; });
       document.getElementById('send').onclick = function () {
-        var bt = this; bt.disabled = true; bt.textContent = 'กำลังส่ง...';
-        var fnd = {}; need.forEach(function (x) { fnd[x.sku] = { seen: dr.seen[x.sku] || '', photo: dr.ph[x.sku] || '' }; });
+        var bt = this, left = need.filter(function (x) { return !done(x); })[0], el;
+        if (left) {
+          el = Array.prototype.filter.call($app.querySelectorAll('[data-nd]'), function (c) { return c.getAttribute('data-nd') === left.sku; })[0];
+          el.scrollIntoView({ block: 'center' });
+          return toast(left.diff && !left.seen && !dr.seen[left.sku] ? 'เลือกสิ่งที่เห็นของรายการนี้' : P.up[left.sku] ? 'กำลังส่งรูปรายการนี้ รอสักครู่' : 'ถ่ายรูปรายการนี้');
+        }
+        if (!dr.w) { document.getElementById('wit').scrollIntoView({ block: 'center' }); return toast('เลือกพนักงานที่ร่วมดูผล'); }
+        bt.disabled = true; bt.textContent = 'กำลังส่ง...';
+        var fnd = {}; need.forEach(function (x) { fnd[x.sku] = { seen: dr.seen[x.sku] || '' }; });
         call('audit.finish', { id: A.id, witness: dr.w, findings: fnd }, rid('af')).then(function (x) {
           if (!x.ok) { bt.disabled = false; bt.textContent = 'ส่งผลให้สาขา'; return toast(x.message, true); }
           store(dr.k, null); S.audPh = null;
@@ -2250,7 +2285,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
         if (st === 'count') return o;
         o.state = c.state; o.sold = l.sold; o.mode = l.mode;
         if (st !== 'done') return o;
-        o.should = c.should; o.phys = c.phys; o.diff = c.diff; o.staff = l.round === 1 ? 12 : ''; o.bad = l.recounted ? l.bad2 : l.bad1;
+        o.should = c.should; o.phys = c.phys; o.diff = c.diff; o.staff = l.round === 1 ? 12 : ''; o.bad = l.recounted ? l.bad2 : l.bad1; o.photo = l.photo ? 1 : 0; o.seen = l.seen || '';
         return o;
       }) };
   }
@@ -2329,6 +2364,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       D.aud.step['r' + d.round] = D.aud.lines.some(function (l) { return l.round === d.round && demoAudLine(l).state === 'recount'; }) ? 'recount' : 'done'; r = { ok: true, audit: demoAudView() }; }
     else if (a === 'audit.recount') { D.aud.witnessEmp = d.witness; D.aud.witness = 'น้ำ'; d.items.forEach(function (x) { var l = D.aud.lines.filter(function (y) { return y.sku === x.sku; })[0]; l.good2 = +x.good; l.bad2 = +x.bad || 0; l.recounted = true; if (x.sold !== undefined && x.sold !== '') l.sold = +x.sold; });
       D.aud.step['r' + d.round] = 'done'; r = { ok: true, audit: demoAudView() }; }
+    else if (a === 'audit.photo') { D.aud.lines.forEach(function (l) { if (l.sku === d.sku) { l.photo = 1; l.seen = d.seen || l.seen; } }); r = { ok: true }; }
     else if (a === 'audit.finish') { D.aud.status = 'รอสาขา'; var vv = demoAudView().items; r = { ok: true, checked: vv.length, matched: vv.filter(function (x) { return !x.diff; }).length, diff: vv.filter(function (x) { return x.diff; }) }; }
     else if (a === 'audit.cancel') { D.aud = null; r = { ok: true }; }
     else if (a === 'audit.result') r = { ok: true, result: { id: d.id, branch: 'โนนดินแดง2', day: '2026-12-10', auditor: 'ก้อย', witness: 'น้ำ', checked: 212, matched: 207, wait: 1, mgrDecision: D.audDecided || '', mgrNote: '',
@@ -2347,7 +2383,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = 'sb20261223a';
+  var BUILD = 'sb20261223b';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
