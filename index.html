@@ -1982,20 +1982,34 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
   function audDraft() { var k = 'aud_' + S.aud.id; var d = store(k) || { g: {}, b: {}, s: {}, g2: {}, b2: {}, s2: {}, seen: {}, ph: {}, extra: [] }; d.k = k; return d; }
   function audSave(d) { var c = Object.assign({}, d); delete c.ph; store(d.k, c); } // photos stay in memory only (phone storage is small)
   var AUD_RN = { 1: 'รอบ 1 · เบเกอรี่สด', 2: 'รอบ 2 · รายการอื่นทั้งหมด' };
+  // search key: same word spelled two ways (แซนวิช / แซนด์วิช), spaces and capitals must not hide an item
+  function audKey(s) { return String(s || '').toLowerCase().replace(/แซน(ด์|ต์)?วิ[ชซ]/g, 'แซนวิช').replace(/[\s_]/g, ''); }
   function audCount(r) {
     var A = S.aud, dr = audDraft(), f = S.audF || 'all', q = '';
     var items = A.items.filter(function (x) { return x.round === r; }).concat((dr.extra || []).filter(function (x) { return x.round === r; }));
     function done(x) { return dr.g[x.sku] !== undefined && dr.g[x.sku] !== ''; }
+    // not finished yet: the button stays tappable and shows what is left, instead of a dead grey button
+    function lockBtn() {
+      var c = items.filter(done).length, lk = document.getElementById('lock'), left = items.length - c;
+      delete lk.dataset.sure; lk.classList.remove('amber'); lk.classList.toggle('ghost', left > 0); lk.disabled = !items.length;
+      lk.textContent = left ? 'เหลืออีก ' + left + ' รายการ · แตะเพื่อดู' : 'ล็อกรอบนี้ (' + c + '/' + items.length + ')';
+    }
+    function goRow(sku) {
+      f = S.audF = 'all'; q = ''; draw();
+      var el = Array.prototype.filter.call($app.querySelectorAll('[data-g]'), function (x) { return x.getAttribute('data-g') === sku; })[0];
+      if (el) { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); }
+    }
     function draw() {
-      var n = items.filter(done).length, list = items.filter(function (x) { return (f === 'all' || !done(x)) && (!q || x.name.indexOf(q) >= 0 || x.sku.indexOf(q) >= 0); });
+      var n = items.filter(done).length, list = items.filter(function (x) { return (f === 'all' || !done(x)) && (!q || audKey(x.name).indexOf(audKey(q)) >= 0 || x.sku.indexOf(q) >= 0); });
       var cat = '', rows = list.map(function (x) {
         var hd = x.cat !== cat ? '<div class="note" style="margin:10px 0 4px;font-weight:700">' + ic(x.cat) + ' ' + h(x.cat) + '</div>' : ''; cat = x.cat;
         return hd + '<div class="arow' + (done(x) ? ' k' : '') + '"><div class="nm">' + h(x.name) + '</div><input data-g="' + h(x.sku) + '" type="number" inputmode="numeric" min="0" placeholder="ขายได้" value="' + h(audN(dr.g[x.sku])) + '"><input data-w="' + h(x.sku) + '" class="w" type="number" inputmode="numeric" min="0" placeholder="เสีย" value="' + h(audN(dr.b[x.sku])) + '"></div>';
       }).join('');
-      view(topBar(true, 10 + 80 * n / Math.max(1, items.length), n + '/' + items.length) + '<h1>' + AUD_RN[r] + '</h1><p class="sub">' + h(A.branch) + ' · นับเองทุกรายการ ช่องแรก = ขายได้ ช่องสอง = ขายไม่ได้ (เว้นว่าง = 0)</p>' +
+      view(topBar(true, 10 + 80 * n / Math.max(1, items.length), n + '/' + items.length) + '<h1>' + AUD_RN[r] + '</h1><p class="sub">' + h(A.branch) + ' · นับเองทุกรายการ ช่องแรก = ขายได้ ช่องสอง = ขายไม่ได้ (เว้นว่าง = 0)<br>ตัวไหนไม่มีของ ให้ใส่ 0 ที่ช่องแรก ครบทุกตัวแล้วจึงล็อกได้</p>' +
         '<div class="fbar"><button class="vfb' + (f === 'all' ? ' on' : '') + '" data-f="all">ทั้งหมด</button><button class="vfb' + (f === 'left' ? ' on' : '') + '" data-f="left">ยังไม่นับ ' + (items.length - n) + '</button><input id="q" placeholder="🔍 ค้นหา" value="' + h(q) + '"></div>' +
         (rows || '<div class="card soft note">นับครบแล้ว</div>') + '<button class="linkbtn" id="add">+ เจอสินค้าที่ไม่อยู่ในรายการ</button>',
-        '<button class="btn" id="lock"' + (n === items.length && items.length ? '' : ' disabled') + '>ล็อกรอบนี้ (' + n + '/' + items.length + ')</button>');
+        '<button class="btn" id="lock"></button>');
+      lockBtn();
       onBack(auditHome);
       $app.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { f = S.audF = b.getAttribute('data-f'); draw(); }; });
       var qi = document.getElementById('q'); qi.oninput = function () { q = qi.value.trim(); var p = qi.selectionStart; draw(); var n2 = document.getElementById('q'); n2.focus(); n2.setSelectionRange(p, p); };
@@ -2005,23 +2019,41 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
           var s = inp.getAttribute('data-g') || inp.getAttribute('data-w'), v = inp.value === '' ? '' : Math.max(0, Math.min(9999, Math.round(Number(inp.value) || 0)));
           (inp.hasAttribute('data-g') ? dr.g : dr.b)[s] = v; audSave(dr);
           var row = inp.parentNode; row.classList.toggle('k', dr.g[s] !== undefined && dr.g[s] !== '');
-          var c = items.filter(done).length, lk = document.getElementById('lock'); lk.disabled = c !== items.length; lk.textContent = 'ล็อกรอบนี้ (' + c + '/' + items.length + ')';
+          lockBtn();
         };
       });
       document.getElementById('add').onclick = function () {
-        view(topBar(true) + '<h1>เพิ่มสินค้า</h1><div id="pp"></div>'); onBack(draw);
+        view(topBar(true) + '<h1>เพิ่มสินค้า</h1><p class="sub">พิมพ์ชื่อหรือรหัส แล้วกด "+ เพิ่ม" หลังชื่อสินค้า ระบบบันทึกให้ทันที</p><div id="pp"><div class="spin"></div></div>', '<button class="btn ghost" id="bk">กลับไปหน้านับ</button>');
+        onBack(draw); document.getElementById('bk').onclick = draw;
+        S.cat = null; // fetch again, so a product added a minute ago is found
         catalog().then(function (c) {
-          document.getElementById('pp').innerHTML = '<input id="pq" class="inp" placeholder="ชื่อหรือรหัส"><div id="pr"></div>';
-          var pq = document.getElementById('pq'); pq.focus();
+          var pp = document.getElementById('pp'); if (!pp) return;
+          if (!c.ok) { S.cat = null; draw(); return toast(c.message, true); }
+          pp.innerHTML = '<input id="pq" class="inp" placeholder="ชื่อหรือรหัส" autocomplete="off"><div id="pr"></div>';
+          var pq = document.getElementById('pq'), pr = document.getElementById('pr'); pq.focus();
           pq.oninput = function () {
-            var t = pq.value.trim(), hit = t.length < 2 ? [] : c.items.filter(function (x) { return (x[1].indexOf(t) >= 0 || x[0].indexOf(t) >= 0) && !A.items.concat(dr.extra).some(function (y) { return y.sku === x[0]; }); }).slice(0, 12);
-            document.getElementById('pr').innerHTML = '<div class="chips" style="margin-top:10px">' + hit.map(function (x) { return '<button class="chip" data-a="' + h(x[0]) + '">' + h(x[1]) + '</button>'; }).join('') + '</div>';
-            $app.querySelectorAll('[data-a]').forEach(function (b) { b.onclick = function () { var x = c.items.filter(function (y) { return y[0] === b.getAttribute('data-a'); })[0]; dr.extra.push({ sku: x[0], name: x[1], cat: x[2], round: r }); audSave(dr); items.push(dr.extra[dr.extra.length - 1]); draw(); }; });
+            var t = pq.value.trim().toLowerCase(), w = t.split(/\s+/).map(audKey);
+            if (t.length < 2) { pr.innerHTML = ''; return; }
+            var hit = c.items.filter(function (x) { var z = audKey(x[1]) + ' ' + x[0]; return w.every(function (k) { return z.indexOf(k) >= 0; }); }), near = !hit.length;
+            if (near) hit = dupFind(c.items, t, t).map(function (x) { return x.it; });
+            var more = hit.length > 20; hit = hit.slice(0, 20);
+            pr.innerHTML = (hit.length ? (near ? '<p class="note">ไม่เจอชื่อที่ตรงกัน ใช่ตัวไหนในนี้ไหม</p>' : '') + hit.map(function (x) {
+              var on = A.items.concat(dr.extra || []).filter(function (y) { return y.sku === x[0]; })[0];
+              return '<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0">' + ic(x[2]) + ' ' + h(x[1]) + '<span class="note" style="display:block">' + h(x[0]) + (on ? on.round === r ? ' · อยู่ในรายการแล้ว' : ' · อยู่ใน' + h(AUD_RN[on.round].split(' · ')[0]) + ' แล้ว' : '') + '</span></span>' +
+                (!on ? '<button class="chip" data-a="' + h(x[0]) + '">+ เพิ่ม</button>' : on.round === r ? '<button class="chip" data-j="' + h(x[0]) + '">ไปใส่จำนวน</button>' : '') + '</div>';
+            }).join('') + (more ? '<p class="note">มีมากกว่านี้ พิมพ์ชื่อเพิ่มอีกนิด</p>' : '') : '') +
+              (near ? '<div class="card soft note" style="margin-top:12px;line-height:1.6"><b>ถ้าไม่มีตัวที่ใช่ แปลว่ายังไม่มีในระบบ</b><br>ให้สาขาส่งคำขอที่เมนู สินค้าใหม่ แล้วทีมออดิทกดเพิ่มที่ สินค้าใหม่ · รอตั้งชื่อ จากนั้นกลับมาค้นหาอีกครั้ง</div>' : '');
+            pr.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { goRow(b.getAttribute('data-j')); }; });
+            pr.querySelectorAll('[data-a]').forEach(function (b) { b.onclick = function () {
+              var x = c.items.filter(function (y) { return y[0] === b.getAttribute('data-a'); })[0], it = { sku: x[0], name: x[1], cat: x[2], round: r };
+              dr.extra = (dr.extra || []).concat([it]); audSave(dr); items.push(it); goRow(it.sku); toast('เพิ่ม ' + x[1] + ' แล้ว ใส่จำนวนได้เลย');
+            }; });
           };
-        }).catch(net);
+        }).catch(function (e) { net(e); draw(); });
       };
       document.getElementById('lock').onclick = function () {
         var bt = this;
+        if (!items.every(done)) { f = S.audF = 'left'; q = ''; draw(); return toast('ใส่จำนวนให้ครบก่อน ตัวไหนไม่มีของ ใส่ 0'); }
         if (!bt.dataset.sure) { bt.dataset.sure = 1; bt.textContent = 'แตะอีกครั้ง: ล็อกแล้วแก้ตัวเลขไม่ได้'; bt.classList.add('amber'); return; }
         bt.disabled = true; bt.textContent = 'กำลังล็อก...';
         var body = items.map(function (x) { return { sku: x.sku, good: dr.g[x.sku], bad: dr.b[x.sku] === '' || dr.b[x.sku] == null ? 0 : dr.b[x.sku] }; });
@@ -2315,7 +2347,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = 'sb20261221a';
+  var BUILD = 'sb20261223a';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
