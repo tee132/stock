@@ -2137,7 +2137,8 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       b.classList.toggle('ghost', !!(n || !dr.w));
       b.textContent = n ? 'เหลืออีก ' + n + ' รายการ · แตะเพื่อไปต่อ' : dr.w ? 'ส่งผลให้สาขา' : 'เลือกพนักงานที่ร่วมดูผล';
     }
-    function done(x) { return x.photo && !P.up[x.sku] && !P.wait[x.sku] && (!x.diff || x.seen || dr.seen[x.sku]); }
+    // Tee 23 Dec: no photo when the auditor's count agrees with last night's staff count (server decides: stock.aud_photo_need)
+    function done(x) { return (x.needPhoto === false || x.photo && !P.up[x.sku] && !P.wait[x.sku]) && (!x.diff || x.seen || dr.seen[x.sku]); }
     function here() { return S.aud === A && document.getElementById('send'); }
     function sendPhoto(x, u) {
       P.wait[x.sku] = u; P.up[x.sku] = 1; stay(draw);
@@ -2151,13 +2152,13 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     function draw() {
       view(topBar(true, 90, 'ผล') + '<h1>ผลตรวจ ' + h(A.branch) + '</h1>' +
         '<div class="card soft kpis"><div><b>' + all.length + '</b><span>ตรวจ</span></div><div><b style="color:var(--go)">' + match + '</b><span>ตรง</span></div><div><b style="color:var(--amber-dark)">' + diff.length + '</b><span>ไม่ตรง</span></div></div>' +
-        (need.length ? '<p class="note">ทุกรายการที่ไม่ตรงหรือมีของขายไม่ได้: เลือกสิ่งที่เห็น และถ่ายรูป</p>' : '') +
+        (need.length ? '<p class="note">ทุกรายการที่ไม่ตรง เลือกสิ่งที่เห็น · ถ่ายรูปเฉพาะรายการที่มีปุ่มถ่ายรูป (' + need.filter(function (x) { return x.needPhoto !== false; }).length + ' รายการ)</p>' : '') +
         need.map(function (x) {
           var sn = dr.seen[x.sku] || x.seen;
           return '<div class="card" data-nd="' + h(x.sku) + '" style="padding:10px 12px"><b>' + h(x.name) + '</b>' +
             (x.diff ? '<div class="kpis" style="margin:8px 0"><div><b>' + x.should + '</b><span>ควรมี</span></div><div><b>' + x.phys + '</b><span>นับได้</span></div><div><b style="color:' + (x.diff < 0 ? 'var(--red)' : 'var(--amber-dark)') + '">' + (x.diff < 0 ? 'ขาด ' : 'เกิน ') + Math.abs(x.diff) + '</b><span>' + (x.staff !== '' && x.staff != null ? 'พนง.นับเมื่อคืน ' + x.staff : '&nbsp;') + '</span></div></div>' +
               '<div class="chips">' + A.seenList.map(function (s) { return '<button class="tgl' + (sn === s ? ' on' : '') + '" data-se="' + h(x.sku) + '" data-v="' + h(s) + '">' + h(s) + '</button>'; }).join('') + '</div>' : '<div class="note">ขายไม่ได้ ' + x.bad + ' ชิ้น (บันทึกเป็นของเสีย)</div>') +
-            '<button class="tgl' + (x.photo && !P.wait[x.sku] ? ' on' : '') + '" data-ph="' + h(x.sku) + '"' + (P.up[x.sku] ? ' disabled' : '') + ' style="margin-top:8px">📷 ' + (P.up[x.sku] ? 'กำลังส่งรูป...' : P.wait[x.sku] ? 'ยังไม่ได้ส่ง แตะเพื่อส่งอีกครั้ง' : x.photo ? 'บันทึกรูปแล้ว ✓' : 'ถ่ายรูป') + '</button></div>';
+            (x.needPhoto === false ? '<div class="note" style="margin-top:8px">ตรงกับที่พนักงานนับเมื่อคืน ไม่ต้องถ่ายรูป</div></div>' : '<button class="tgl' + (x.photo && !P.wait[x.sku] ? ' on' : '') + '" data-ph="' + h(x.sku) + '"' + (P.up[x.sku] ? ' disabled' : '') + ' style="margin-top:8px">📷 ' + (P.up[x.sku] ? 'กำลังส่งรูป...' : P.wait[x.sku] ? 'ยังไม่ได้ส่ง แตะเพื่อส่งอีกครั้ง' : x.photo ? 'บันทึกรูปแล้ว ✓' : 'ถ่ายรูป') + '</button></div>');
         }).join('') +
         (wait.length ? '<div class="card soft note">⏳ รอ POS พรุ่งนี้ ' + wait.length + ' รายการ: ' + wait.map(function (x) { return h(x.name); }).join(' · ') + '</div>' : '') +
         (A.witnessEmp ? '<p class="note">พนักงานที่ร่วมดู: ' + h(A.witness) + '</p>' : '<div class="field"><label>พนักงานที่ร่วมดูผล</label><select id="wit" class="inp"><option value="">เลือกชื่อ</option>' + A.staff.map(function (s) { return '<option value="' + h(s.id) + '"' + (s.id === dr.w ? ' selected' : '') + '>' + h(s.name) + '</option>'; }).join('') + '</select></div>') +
@@ -2285,7 +2286,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
         if (st === 'count') return o;
         o.state = c.state; o.sold = l.sold; o.mode = l.mode;
         if (st !== 'done') return o;
-        o.should = c.should; o.phys = c.phys; o.diff = c.diff; o.staff = l.round === 1 ? 12 : ''; o.bad = l.recounted ? l.bad2 : l.bad1; o.photo = l.photo ? 1 : 0; o.seen = l.seen || '';
+        o.should = c.should; o.phys = c.phys; o.diff = c.diff; o.staff = l.round === 1 ? 12 : ''; o.bad = l.recounted ? l.bad2 : l.bad1; o.photo = l.photo ? 1 : 0; o.needPhoto = !!o.bad || !!c.diff && !(o.staff !== '' && c.phys + (l.sold || 0) === o.staff); o.seen = l.seen || '';
         return o;
       }) };
   }
@@ -2383,7 +2384,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = 'sb20261223b';
+  var BUILD = 'sb20261223c';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
