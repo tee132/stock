@@ -177,6 +177,17 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
 .arow input{width:66px;height:42px;border:2px solid var(--line);border-radius:10px;text-align:center;font:inherit;font-size:18px;background:#fff;color:var(--ink)}
 .arow input.w{border-style:dashed;width:58px}
 .arow input:disabled{background:#eee}
+.fbar.sc{position:sticky;top:0;z-index:4;background:#fff;padding:6px 0;margin:0 0 4px}
+.scbtn{flex:0 0 auto;height:42px;padding:0 14px;border:0;border-radius:12px;background:var(--go);color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.scan{position:fixed;inset:0;z-index:28;background:#000;color:#fff;display:flex;flex-direction:column}
+.scan .vw{position:relative;flex:1;min-height:0;overflow:hidden}
+.scan video{width:100%;height:100%;object-fit:cover;display:block}
+.scan .fr{position:absolute;left:8%;right:8%;top:50%;height:150px;margin-top:-75px;border:3px solid #fff;border-radius:16px;box-shadow:0 0 0 2000px rgba(0,0,0,.35);pointer-events:none}
+.scan .ms{padding:14px 16px 6px;text-align:center;font-size:17px;line-height:1.45;min-height:60px}
+.scan .bt{display:flex;flex-wrap:wrap;gap:8px;padding:8px 16px calc(14px + env(safe-area-inset-bottom));max-width:560px;width:100%;margin:0 auto;box-sizing:border-box}
+.scan .bt button{flex:1 1 40%;min-height:48px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.scan .bt button.p{background:var(--go);border-color:var(--go);flex-basis:100%}
+.arow.hit{box-shadow:0 0 0 4px #E8B93A}
 .fbar{display:flex;gap:6px;align-items:center;margin:0 0 8px}
 .fbar input{flex:1;min-width:0;height:38px;border:2px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;font-size:15px}
 .tgl{border:2px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;color:var(--ink);white-space:nowrap}
@@ -1986,6 +1997,95 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
   var AUD_RN = { 1: 'รอบ 1 · เบเกอรี่สด', 2: 'รอบ 2 · รายการอื่นทั้งหมด' };
   // search key: same word spelled two ways (แซนวิช / แซนด์วิช), spaces and capitals must not hide an item
   function audKey(s) { return String(s || '').toLowerCase().replace(/แซน(ด์|ต์)?วิ[ชซ]/g, 'แซนวิช').replace(/[\s_]/g, ''); }
+  /* ---------------- barcode scan (Tee 27 Dec): auditors scan while counting; a scan finds the item, the number is still typed ---------------- */
+  var zxP = null;
+  function zxLoad() { // decoder is ~1 MB, so it loads only when someone scans
+    if (!zxP) zxP = new Promise(function (ok, no) {
+      var el = document.createElement('script'); el.src = 'scan/zxing-reader-3.1.9.js'; el.onload = ok; el.onerror = no; document.head.appendChild(el);
+    }).then(function () {
+      return ZXingWASM.prepareZXingModule({ overrides: { locateFile: function () { return new URL('scan/zxing-reader-3.1.9.wasm', location.href.split(/[?#]/)[0]).href; } }, fireImmediately: true });
+    }).catch(function (e) { zxP = null; throw e; });
+    return zxP;
+  }
+  function zxRead(img) {
+    return ZXingWASM.readBarcodes(img, { formats: ['EAN13', 'EAN8', 'UPCA', 'UPCE', 'ITF14', 'Code128', 'Code39'], maxNumberOfSymbols: 1, tryHarder: true })
+      .then(function (l) { return l.length && l[0].isValid ? l[0].text : ''; });
+  }
+  // a photo: the whole picture first, then closer and closer to its middle (small or slightly tilted codes read better cropped)
+  function zxPhoto(file) {
+    var u = URL.createObjectURL(file), img = new Image();
+    return new Promise(function (ok, no) { img.onload = ok; img.onerror = no; img.src = u; }).then(function () {
+      return [1, 0.7, 0.45, 0.25].reduce(function (p, z) {
+        return p.then(function (c) {
+          if (c) return c;
+          var w = img.width * z, hh = img.height * z, k = Math.min(2, 1600 / Math.max(w, hh)), cv = document.createElement('canvas');
+          cv.width = Math.round(w * k); cv.height = Math.round(hh * k);
+          var g = cv.getContext('2d'); g.drawImage(img, (img.width - w) / 2, (img.height - hh) / 2, w, hh, 0, 0, cv.width, cv.height);
+          return zxRead(g.getImageData(0, 0, cv.width, cv.height));
+        });
+      }, Promise.resolve(''));
+    }).then(function (c) { URL.revokeObjectURL(u); return c; }, function (e) { URL.revokeObjectURL(u); throw e; });
+  }
+  // a printed code -> POS code. UPC-A may be read with or without its leading 0
+  function codeSku(c, items) {
+    c = String(c || '').replace(/\s/g, ''); if (c.length < 6) return '';
+    var m = (S.cat && S.cat.codes) || {}, own = function (k) { return items.some(function (x) { return x.sku === k; }) || ((S.cat && S.cat.items) || []).some(function (x) { return x[0] === k; }); };
+    return [c, c.replace(/^0/, ''), '0' + c].reduce(function (hit, k) { return hit || (own(k) ? k : m[k] || ''); }, '');
+  }
+  // onCode(code, say) returns true to close; say(text, buttons) shows a message and pauses reading
+  function scanOpen(onCode) {
+    var o = document.createElement('div'), stream = null, dead = false, hold = false, busy = false, last = '', timer = 0;
+    o.className = 'scan';
+    o.innerHTML = '<div class="vw"><video playsinline muted autoplay></video><div class="fr"></div></div><div class="ms"></div><div class="bt"></div>';
+    document.body.appendChild(o);
+    var v = o.querySelector('video'), ms = o.querySelector('.ms'), bt = o.querySelector('.bt'), cv = document.createElement('canvas');
+    function close() { dead = true; clearTimeout(timer); if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); document.removeEventListener('visibilitychange', vis); o.remove(); }
+    function vis() { if (document.hidden) close(); }
+    document.addEventListener('visibilitychange', vis);
+    function say(text, btns) {
+      hold = !!btns; ms.textContent = text; bt.innerHTML = '';
+      (btns || []).concat([['ถ่ายรูปบาร์โค้ดแทน', shot], ['ปิด', close]]).forEach(function (b, i) {
+        var el = document.createElement('button'); el.textContent = b[0]; if (btns && !i) el.className = 'p'; el.onclick = b[1]; bt.appendChild(el);
+      });
+    }
+    function idle(t) { last = ''; say(t || (stream ? 'วางบาร์โค้ดให้อยู่ในกรอบ' : 'กด "ถ่ายรูปบาร์โค้ดแทน"')); }
+    function got(code) {
+      if (dead) return;
+      if (onCode(code, function (text, btns) { say(text, (btns || []).map(function (b) { return [b[0], function () { close(); b[1](); }]; }).concat([['สแกนต่อ', function () { idle(); }]])); })) close();
+    }
+    function shot() {
+      var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment'); inp.style.display = 'none'; o.appendChild(inp);
+      document.removeEventListener('visibilitychange', vis); // the phone camera hides the page for a moment
+      inp.onchange = function () {
+        var f = inp.files && inp.files[0]; inp.remove(); if (!f) return;
+        hold = true; ms.textContent = 'กำลังอ่านบาร์โค้ด...';
+        zxLoad().then(function () { return zxPhoto(f); }).then(function (c) { if (dead) return; if (c) got(c); else idle('อ่านไม่ออก ถ่ายใหม่ให้ใกล้และชัด หรือพิมพ์ชื่อในช่องค้นหา'); }, bad);
+      };
+      inp.click();
+    }
+    function bad(e) { console.log(e); if (!dead) say('โหลดตัวอ่านบาร์โค้ดไม่ได้ เช็กสัญญาณแล้วลองใหม่ หรือพิมพ์ชื่อในช่องค้นหา'); }
+    function loop() {
+      if (dead) return;
+      timer = setTimeout(loop, 160);
+      if (hold || busy || !v.videoWidth) return;
+      // read only what the frame shows, so a neighbouring product is not picked up
+      var W = v.videoWidth, H = v.videoHeight, k = Math.max(v.clientWidth / W, v.clientHeight / H), w = Math.min(W, v.clientWidth / k), hh = Math.min(H, 190 / k);
+      cv.width = Math.round(w); cv.height = Math.round(hh);
+      var g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(v, (W - w) / 2, (H - hh) / 2, w, hh, 0, 0, cv.width, cv.height);
+      busy = true;
+      zxRead(g.getImageData(0, 0, cv.width, cv.height)).then(function (c) {
+        busy = false; if (dead || hold || !c) return;
+        if (c === last) { try { navigator.vibrate && navigator.vibrate(60); } catch (e) {} got(c); } else last = c; // same code twice in a row = a sure read
+      }, function (e) { busy = false; console.log(e); });
+    }
+    say('กำลังเปิดกล้อง...');
+    var cam = navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } }) : Promise.reject(new Error('no camera api'));
+    cam.then(function (st) {
+      if (dead) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
+      stream = st; v.srcObject = st; var pl = v.play(); if (pl && pl.catch) pl.catch(function () {});
+      zxLoad().then(function () { if (!dead) { if (!hold) idle(); loop(); } }, bad);
+    }, function (e) { console.log(e); if (!dead) say('เปิดกล้องสดไม่ได้ กด "ถ่ายรูปบาร์โค้ดแทน"'); });
+  }
   function audCount(r) {
     var A = S.aud, dr = audDraft(), f = S.audF || 'all', q = '';
     var items = A.items.filter(function (x) { return x.round === r; }).concat((dr.extra || []).filter(function (x) { return x.round === r; }));
@@ -2000,19 +2100,39 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       f = S.audF = 'all'; q = ''; draw();
       var el = Array.prototype.filter.call($app.querySelectorAll('[data-g]'), function (x) { return x.getAttribute('data-g') === sku; })[0];
       if (el) { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); }
+      return el;
     }
+    function addItem(x) {
+      var it = { sku: x[0], name: x[1], cat: x[2], round: r };
+      dr.extra = (dr.extra || []).concat([it]); audSave(dr); items.push(it); goRow(it.sku); toast('เพิ่ม ' + x[1] + ' แล้ว ใส่จำนวนได้เลย');
+    }
+    function scanned(code, say) {
+      var all = A.items.concat(dr.extra || []), sku = codeSku(code, all), on = sku && all.filter(function (x) { return x.sku === sku; })[0];
+      if (on && on.round === r) { var el = goRow(sku); if (el) { el.parentNode.classList.add('hit'); setTimeout(function () { el.parentNode.classList.remove('hit'); }, 2500); } return true; }
+      if (on) { say(on.name + ' อยู่ใน' + AUD_RN[on.round].split(' · ')[0]); return; }
+      var x = sku && S.cat.items.filter(function (y) { return y[0] === sku; })[0];
+      if (x) { say(x[1] + ' ไม่อยู่ในรายการของรอบนี้', [['+ เพิ่มในรายการ', function () { addItem(x); }]]); return; }
+      say(sku ? 'รหัส ' + sku + ' เป็นสินค้าที่ไม่ต้องนับในรอบตรวจ' : 'ยังไม่รู้จักบาร์โค้ด ' + code + ' ค้นหาด้วยชื่อแทน');
+    }
+    function scan() {
+      if (S.cat && S.cat.ok) return scanOpen(scanned);
+      S.cat = null; toast('กำลังโหลดรายการบาร์โค้ด...');
+      catalog().then(function (c) { if (!c.ok) { S.cat = null; return toast(c.message, true); } if (document.getElementById('sc')) scanOpen(scanned); }).catch(net);
+    }
+    if (!S.cat) catalog().catch(function (e) { console.log(e); }); // so a barcode typed in the search box works too
     function draw() {
-      var n = items.filter(done).length, list = items.filter(function (x) { return (f === 'all' || !done(x)) && (!q || audKey(x.name).indexOf(audKey(q)) >= 0 || x.sku.indexOf(q) >= 0); });
+      var n = items.filter(done).length, list = items.filter(function (x) { return (f === 'all' || !done(x)) && (!q || audKey(x.name).indexOf(audKey(q)) >= 0 || x.sku.indexOf(q) >= 0 || (q.length > 7 && codeSku(q, items) === x.sku)); });
       var cat = '', rows = list.map(function (x) {
         var hd = x.cat !== cat ? '<div class="note" style="margin:10px 0 4px;font-weight:700">' + ic(x.cat) + ' ' + h(x.cat) + '</div>' : ''; cat = x.cat;
         return hd + '<div class="arow' + (done(x) ? ' k' : '') + '"><div class="nm">' + h(x.name) + '</div><input data-g="' + h(x.sku) + '" type="number" inputmode="numeric" min="0" placeholder="ขายได้" value="' + h(audN(dr.g[x.sku])) + '"><input data-w="' + h(x.sku) + '" class="w" type="number" inputmode="numeric" min="0" placeholder="เสีย" value="' + h(audN(dr.b[x.sku])) + '"></div>';
       }).join('');
       view(topBar(true, 10 + 80 * n / Math.max(1, items.length), n + '/' + items.length) + '<h1>' + AUD_RN[r] + '</h1><p class="sub">' + h(A.branch) + ' · นับเองทุกรายการ ช่องแรก = ขายได้ ช่องสอง = ขายไม่ได้ (เว้นว่าง = 0)<br>ตัวไหนไม่มีของ ให้ใส่ 0 ที่ช่องแรก ครบทุกตัวแล้วจึงล็อกได้</p>' +
-        '<div class="fbar"><button class="vfb' + (f === 'all' ? ' on' : '') + '" data-f="all">ทั้งหมด</button><button class="vfb' + (f === 'left' ? ' on' : '') + '" data-f="left">ยังไม่นับ ' + (items.length - n) + '</button><input id="q" placeholder="🔍 ค้นหา" value="' + h(q) + '"></div>' +
+        '<div class="fbar"><button class="vfb' + (f === 'all' ? ' on' : '') + '" data-f="all">ทั้งหมด</button><button class="vfb' + (f === 'left' ? ' on' : '') + '" data-f="left">ยังไม่นับ ' + (items.length - n) + '</button></div><div class="fbar sc"><input id="q" placeholder="🔍 ค้นหา" value="' + h(q) + '"><button class="scbtn" id="sc">📷 สแกน</button></div>' +
         (rows || '<div class="card soft note">นับครบแล้ว</div>') + '<button class="linkbtn" id="add">+ เจอสินค้าที่ไม่อยู่ในรายการ</button>',
         '<button class="btn" id="lock"></button>');
       lockBtn();
       onBack(auditHome);
+      document.getElementById('sc').onclick = scan;
       $app.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { f = S.audF = b.getAttribute('data-f'); draw(); }; });
       var qi = document.getElementById('q'); qi.oninput = function () { q = qi.value.trim(); var p = qi.selectionStart; draw(); var n2 = document.getElementById('q'); n2.focus(); n2.setSelectionRange(p, p); };
       $app.querySelectorAll('[data-g],[data-w]').forEach(function (inp) {
@@ -2036,7 +2156,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
           pq.oninput = function () {
             var t = pq.value.trim().toLowerCase(), w = t.split(/\s+/).map(audKey);
             if (t.length < 2) { pr.innerHTML = ''; return; }
-            var hit = c.items.filter(function (x) { var z = audKey(x[1]) + ' ' + x[0]; return w.every(function (k) { return z.indexOf(k) >= 0; }); }), near = !hit.length;
+            var hit = c.items.filter(function (x) { var z = audKey(x[1]) + ' ' + x[0]; return x[0] === (t.length > 7 && codeSku(t, [])) || w.every(function (k) { return z.indexOf(k) >= 0; }); }), near = !hit.length;
             if (near) hit = dupFind(c.items, t, t).map(function (x) { return x.it; });
             var more = hit.length > 20; hit = hit.slice(0, 20);
             pr.innerHTML = (hit.length ? (near ? '<p class="note">ไม่เจอชื่อที่ตรงกัน ใช่ตัวไหนในนี้ไหม</p>' : '') + hit.map(function (x) {
@@ -2047,8 +2167,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
               (near ? '<div class="card soft note" style="margin-top:12px;line-height:1.6"><b>ถ้าไม่มีตัวที่ใช่ แปลว่ายังไม่มีในระบบ</b><br>ให้สาขาส่งคำขอที่เมนู สินค้าใหม่ แล้วทีมออดิทกดเพิ่มที่ สินค้าใหม่ · รอตั้งชื่อ จากนั้นกลับมาค้นหาอีกครั้ง</div>' : '');
             pr.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { goRow(b.getAttribute('data-j')); }; });
             pr.querySelectorAll('[data-a]').forEach(function (b) { b.onclick = function () {
-              var x = c.items.filter(function (y) { return y[0] === b.getAttribute('data-a'); })[0], it = { sku: x[0], name: x[1], cat: x[2], round: r };
-              dr.extra = (dr.extra || []).concat([it]); audSave(dr); items.push(it); goRow(it.sku); toast('เพิ่ม ' + x[1] + ' แล้ว ใส่จำนวนได้เลย');
+              var x = c.items.filter(function (y) { return y[0] === b.getAttribute('data-a'); })[0]; addItem(x);
             }; });
           };
         }).catch(function (e) { net(e); draw(); });
@@ -2323,7 +2442,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     else if (a === 'close.submit') { D.closed = true; D.lastClose = d; r = { ok: true, streak: 7 }; }
     else if (a === 'transfer.create') { if (d.tip) D.tipDone = true; D.lastTransfer = d; r = { ok: true, id: 'demo' }; }
     else if (a === 'moves') r = { ok: true, name: 'เอแคลร์วานิลลา BAAN', from: '2026-12-01', rows: [{ d: '2026-12-04', t: 'นับสต็อก', i: 0, o: 0, c: 6, note: '' }, { d: '2026-12-05', t: 'รับสินค้า', i: 6, o: 0, c: null, note: '' }, { d: '2026-12-05', t: 'ขาย POS', i: 0, o: 4, c: null, note: '' }, { d: '2026-12-05', t: 'นับสต็อก', i: 0, o: 0, c: 5, note: '' }] };
-    else if (a === 'catalog') r = { ok: true, branches: ['โนนดินแดง', 'โนนดินแดง2', 'ชุมชนหนองกี่', 'เฉลิมพระเกียรติ'], codes: { '8851234567890': '1005122' }, items: D.items.map(function (x) { return [x.sku, x.name, x.cat]; }).concat([['1007781', 'เค้กใบเตยมะพร้าว PAT', 'เบเกอรี่'], ['1023117', 'เค้กกล้วยหอมคาราเมลบิสกิต PAT', 'เบเกอรี่'], ['1003306', 'มินิแซนวิชปูอัด PAT', 'เบเกอรี่']]) };
+    else if (a === 'catalog') r = { ok: true, branches: ['โนนดินแดง', 'โนนดินแดง2', 'ชุมชนหนองกี่', 'เฉลิมพระเกียรติ'], codes: { '8852124018285': '1005122', '8852124021964': '1018001', '18852124021961': '1007781', '8850370351118': '1000197' }, items: D.items.map(function (x) { return [x.sku, x.name, x.cat]; }).concat([['1007781', 'เค้กใบเตยมะพร้าว PAT', 'เบเกอรี่'], ['1023117', 'เค้กกล้วยหอมคาราเมลบิสกิต PAT', 'เบเกอรี่'], ['1003306', 'มินิแซนวิชปูอัด PAT', 'เบเกอรี่']]) };
     else if (a === 'product.list') r = { ok: true, admin: true, list: (D.preq = D.preq || [{ id: 'pr1', d: '2026-12-08', branch: 'หนองกี่', name: 'เค้กใบเตย PAT', code: '', qty: 3, photo: '#', by: 'มิ้นท์', st: 'รอเพิ่ม', cat: 'เบเกอรี่' }, { id: 'pr2', d: '2026-12-08', branch: 'โนนดินแดง2', name: 'เค้กใบเตย PAT', code: '', qty: 2, photo: '#', by: 'น้ำ', st: 'รอเพิ่ม', cat: 'เบเกอรี่' }, { id: 'pr3', d: '2026-12-08', branch: 'หนองโบสถ์', name: 'ชุดของขวัญ glitter and breeze', code: '1019060', qty: 1, photo: '#', by: 'นุกนิก', st: 'รอเพิ่ม', cat: 'ทัมเบลอร์และพรีเมียม' }]).slice(), unnamed: (D.unn = D.unn || [{ sku: '1022981', inv: '0929-12112052', cat: 'วัตถุดิบ', cyc: 'รายเดือน', lines: [{ inv: '0929-12112052', branch: 'นางรอง348', qty: 2, unit: 'PC', price: 31.11 }, { inv: '0929-12112172', branch: 'โนนดินแดง', qty: 2, unit: 'PC', price: 31.11 }, { inv: '0929-12112246', branch: 'โนนดินแดง2', qty: 3, unit: 'PC', price: 31.11 }] }, { sku: '1022991', inv: '0929-12112052', cat: 'วัตถุดิบ', cyc: 'รายเดือน', lines: [{ inv: '0929-12112172', branch: 'โนนดินแดง', qty: 2, unit: 'PC', price: 32 }] }]).slice() };
     else if (a === 'waste.log') r = { ok: true, from: d.days === 30 ? '2026-12-07' : '2026-12-08', to: '2026-12-14', days: d.days || 7, branches: ['โนนดินแดง', 'โนนดินแดง2', 'หนองกี่', 'ชุมชนหนองกี่', 'เฉลิมพระเกียรติ'], rows: [
       { d: '2026-12-14', b: 'โนนดินแดง', sku: '1005122', name: 'ครัวซองเนยสด AMZ', qty: 3, why: 'ทิ้งตอนปิดร้าน', photo: '#', by: 'ส้ม' },
@@ -2384,7 +2503,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = 'sb20261223c';
+  var BUILD = 'sb20261227a';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
