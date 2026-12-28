@@ -576,6 +576,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       var noH2 = function (x) { return String(x).replace(/<h2[^>]*>[\s\S]*?<\/h2>/g, ''); };
       P.stock = '<h1>สต็อกสาขา</h1>';
       if (r.user.manager) P.stock += jobBtn('order', '🧮', 'var(--go-soft)', 'ยอดสั่งเบเกอรี่แนะนำ', 'ตามรอบสั่งของแต่ละผู้ขาย', ''); // Tee 21 Dec: managers, own branch
+      if (money) P.stock += jobBtn('wlog', '🗑️', 'var(--card)', 'บันทึกของทิ้ง', 'ทิ้งอะไร เมื่อไหร่ ใครบันทึก พร้อมรูป', ''); // Tee 28 Dec: managers + admins
       if (r.risk) {
         var rk0 = money ? r.risk.items : r.risk.items.filter(function (x) { return !x.late; }), late0 = r.risk.items.filter(function (x) { return x.late; }).length;
         var rkHtml = noH2(riskCard(Object.assign({}, r.risk, { wc: null }), money));
@@ -656,7 +657,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
         b.onclick = function () {
           var g = b.getAttribute('data-go');
           if (b.classList.contains('done') || b.classList.contains('wait')) { tap(b); return; }
-          ({ recv: receiveList, close: closeStart, transfer: transfer, product: product, pq: function () { spinner(); Promise.all([catalog(), call('product.list')]).then(function (x) { if (!x[1].ok) return toast(x[1].message, true); S.unnamed = x[1].unnamed || []; prodQueue(x[1].list); }).catch(net); }, 'return': giveBack, book: bookStart, order: function () { orderView(r.user.branch); } })[g]();
+          ({ recv: receiveList, close: closeStart, transfer: transfer, product: product, pq: function () { spinner(); Promise.all([catalog(), call('product.list')]).then(function (x) { if (!x[1].ok) return toast(x[1].message, true); S.unnamed = x[1].unnamed || []; prodQueue(x[1].list); }).catch(net); }, 'return': giveBack, book: bookStart, order: function () { orderView(r.user.branch); }, wlog: function () { wasteLog(r.user.branch, 7, function () { S.tab = 'stock'; home(); }); } })[g]();
         };
       });
     }).catch(function (e) { view('<p class="empty">เชื่อมต่อไม่ได้</p><button class="btn ghost" onclick="location.reload()">ลองใหม่</button>'); console.log(e); });
@@ -1453,36 +1454,80 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     o.querySelector('img').onerror = function () { o.querySelector('img').outerHTML = '<p style="color:#fff">รูปเปิดไม่ได้ ลองเปิดหน้านี้ใหม่</p>'; };
     document.body.appendChild(o);
   }
-  function wasteLog(b, days) {
+  /* ทิ้ง log (Tee 28 Dec): every thrown item, grouped by closing, tap to trace. Auditors: all branches. Managers: own branch (server decides). */
+  function wasteLog(b, days, back) {
+    if (back) S.wlBack = back;
+    var out = function () { (S.wlBack || (isAud() ? auditHome : home))(); };
     spinner();
-    call('waste.log', { days: days }).then(function (r) {
-      if (!r.ok) return toast(r.message, true);
-      var tot = {}, byB = {}, all = 0;
-      r.rows.forEach(function (x) { tot[x.b] = (tot[x.b] || 0) + x.qty; all += x.qty; (byB[x.b] = byB[x.b] || []).push(x); });
-      var html = topBar(true, null) + '<h1>ของเสียแต่ละสาขา</h1><p class="sub">' + h(thDate(r.from)) + ' ถึง ' + h(thDate(r.to)) + ' · นับเป็นชิ้น</p>' +
-        '<div class="chips" style="margin-bottom:10px">' + [7, 30].map(function (d) { return '<button class="tgl' + (d === r.days ? ' on' : '') + '" data-wd="' + d + '">' + d + ' วันล่าสุด</button>'; }).join('') + '</div>' +
-        '<div class="chips" style="margin-bottom:6px">' + [''].concat(r.branches).map(function (x) { return '<button class="tgl' + (x === b ? ' on' : '') + '" data-wb="' + h(x) + '">' + (x ? h(x) + ' ' + (tot[x] || 0) : 'ทุกสาขา ' + all) + '</button>'; }).join('') + '</div>';
-      var shown = (b ? [b] : r.branches).filter(function (x) { return byB[x]; });
-      if (!shown.length) html += '<div class="card soft note">ไม่มีของเสียในช่วงนี้ 🎉</div>';
-      var P = [], pk = {};   // one entry per real photo: many lines of one close share it, and signed links differ only after '?'
-      function pidx(u) { var k = String(u).split('?')[0]; if (!(k in pk)) { pk[k] = P.length; P.push(u); } return pk[k]; }
-      shown.forEach(function (bb) {
-        var seen = {};
-        html += '<div class="cat">🏪 ' + h(bb) + ' · ' + tot[bb] + ' ชิ้น</div><div class="card soft" style="padding:4px 14px">' + byB[bb].map(function (x, i) {
-          var ph = '';
-          if (x.photo && /drive\.google\.com/.test(x.photo)) ph = '<a href="' + h(x.photo) + '" target="_blank" class="note" style="white-space:nowrap">รูปเก่า (Drive)</a>';
-          else if (x.photo) { var k = pidx(x.photo); ph = seen[k] ? '<button class="wph" data-ph="' + k + '" style="border:0;background:none;font-size:20px;padding:0 4px" aria-label="ดูรูป">📷</button>' : '<img class="wph" data-ph="' + k + '" src="' + h(x.photo) + '" loading="lazy" alt="รูป" style="width:56px;height:56px;object-fit:cover;border-radius:10px;flex:none;background:var(--card)">'; seen[k] = 1; }
-          return '<div class="row"' + (i ? '' : ' style="border-top:0"') + '><div style="display:flex;gap:10px;align-items:center;min-width:0">' + ph + '<div style="min-width:0">' + h(x.name) + '<div class="note">' + h(thDate(x.d)) + ' · ' + h(x.why) + (x.by ? ' · ' + h(x.by) : '') + '</div></div></div><b style="white-space:nowrap">' + x.qty + ' ชิ้น</b></div>';
+    call('waste.log', { days: days, v: 2 }).then(function (r) {
+      if (!r.ok) { toast(r.message, true); return out(); }
+      S.wl = { r: r, b: r.branches.length > 1 ? b : '', q: '', out: out }; wasteList();
+    }).catch(net);
+  }
+  function wasteList(y) {
+    var W = S.wl, r = W.r, many = r.branches.length > 1, tot = {}, all = 0;
+    r.rows.forEach(function (x) { if (!x.void) { tot[x.b] = (tot[x.b] || 0) + x.qty; all += x.qty; } });
+    view(topBar(true, null) + '<h1>🗑️ บันทึกของทิ้ง</h1><p class="sub">' + (many ? '' : 'สาขา' + h(r.branches[0] || '') + ' · ') + h(thDate(r.from)) + ' ถึง ' + h(thDate(r.to)) + ' · รวม ' + all + ' ชิ้น · แตะรายการเพื่อดูที่มา</p>' +
+      '<div class="chips" style="margin-bottom:10px">' + [7, 30].map(function (d) { return '<button class="tgl' + (d === r.days ? ' on' : '') + '" data-wd="' + d + '">' + d + ' วันล่าสุด</button>'; }).join('') + '</div>' +
+      (many ? '<div class="chips" style="margin-bottom:10px">' + [''].concat(r.branches).map(function (x) { return '<button class="tgl' + (x === W.b ? ' on' : '') + '" data-wb="' + h(x) + '">' + (x ? h(x) + ' · ' + (tot[x] || 0) : 'ทุกสาขา · ' + all) + '</button>'; }).join('') + '</div>' : '') +
+      '<input id="wq" type="search" autocomplete="off" placeholder="ค้นหาสินค้า" aria-label="ค้นหาสินค้า" value="' + h(W.q) + '" style="width:100%;height:46px;border:2px solid var(--line);border-radius:12px;padding:0 14px;font:inherit;font-size:16px;background:#fff;color:var(--ink)"><div id="wrows"></div>',
+      '<button class="btn ghost" id="bk">กลับ</button>');
+    onBack(W.out); document.getElementById('bk').onclick = W.out;
+    var q = document.getElementById('wq'); q.oninput = function () { W.q = q.value; wasteRows(); };
+    $app.querySelectorAll('[data-wd]').forEach(function (x) { x.onclick = function () { wasteLog(W.b, +x.getAttribute('data-wd')); }; });
+    $app.querySelectorAll('[data-wb]').forEach(function (x) { x.onclick = function () { W.b = x.getAttribute('data-wb'); wasteList(); }; });
+    wasteRows();
+    if (y) window.scrollTo(0, y);
+  }
+  function wasteRows() {
+    var W = S.wl, r = W.r, el = document.getElementById('wrows'), many = r.branches.length > 1, g = {}, order = [];
+    var norm = function (t) { return String(t).toLowerCase().replace(/\s+/g, ''); }, q = norm(W.q);
+    r.rows.forEach(function (x, i) {
+      if ((W.b && x.b !== W.b) || (q && norm(x.name + x.sku).indexOf(q) < 0)) return;
+      var k = [x.d, x.b, x.why, x.by, x.void ? 1 : (x.p == null ? '' : x.p)].join('|');
+      if (!g[k]) { g[k] = { x: x, n: 0, it: [] }; order.push(k); }
+      g[k].it.push(i); g[k].n += x.qty;
+    });
+    var day = '', html = '';
+    order.forEach(function (k) {
+      var G = g[k], x = G.x, u = x.p == null ? '' : r.photos[x.p].photo, ph = '';
+      if (x.d !== day) { day = x.d; html += '<div class="cat">📅 ' + h(thDate(day)) + '</div>'; }
+      if (u && /drive\.google\.com/.test(u)) ph = '<a href="' + h(u) + '" target="_blank" class="note" style="white-space:nowrap">รูปเก่า (Drive)</a>';
+      else if (u) ph = '<img data-ph="' + x.p + '" src="' + h(u) + '" loading="lazy" alt="รูปของที่ทิ้ง" style="width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none;background:var(--card)">';
+      html += '<div class="card soft" style="padding:4px 14px;margin-bottom:10px"><div style="display:flex;align-items:center;gap:10px;padding:8px 0"><div style="flex:1;min-width:0"><b>' + (many ? h(x.b) + ' · ' : '') + G.n + ' ชิ้น</b>' +
+        '<div class="note">' + (x.void ? 'ยกเลิกแล้ว ปิดร้านรอบหลังไม่มีรายการนี้ (ไม่นับรวม)' : h(x.why) + (x.at ? ' ' + h(x.at) + ' น.' : '') + (x.by ? ' · โดย ' + h(x.by) : '')) + '</div></div>' + ph + '</div>' +
+        G.it.map(function (i) {
+          var y = r.rows[i], t = y.id != null;
+          return '<div class="row"' + (t ? ' data-wt="' + i + '" role="button" style="cursor:pointer"' : '') + '><div style="min-width:0' + (y.void ? ';text-decoration:line-through;color:var(--mute)' : '') + '">' + h(y.name) + '</div><b style="white-space:nowrap">' + y.qty + ' ชิ้น' + (t ? ' <span style="color:var(--sky)">›</span>' : '') + '</b></div>';
         }).join('') + '</div>';
-      });
+    });
+    el.innerHTML = html || '<div class="card soft note" style="margin-top:10px">' + (q ? 'ไม่พบสินค้านี้ในช่วงที่เลือก' : 'ไม่มีของทิ้งในช่วงนี้ 🎉') + '</div>';
+    el.querySelectorAll('[data-ph]').forEach(function (x) {
+      x.onclick = function () { photoView(r.photos[+x.getAttribute('data-ph')].photo); };
+      x.onerror = function () { x.outerHTML = '<span class="note">รูปเปิดไม่ได้</span>'; };
+    });
+    el.querySelectorAll('[data-wt]').forEach(function (x) { x.onclick = function () { wasteTrace(r.rows[+x.getAttribute('data-wt')]); }; });
+  }
+  function wasteTrace(x) {
+    var y = window.scrollY, back = function () { wasteList(y); };
+    spinner();
+    call('waste.log', { id: x.id }).then(function (t) {
+      if (!t.ok) { toast(t.message, true); return back(); }
+      var u = x.p == null ? '' : S.wl.r.photos[x.p].photo;
+      var row = function (a, b) { return '<div class="row"><div>' + a + '</div><b style="text-align:right">' + b + '</b></div>'; };
+      var box = function (a) { return '<div class="card soft" style="padding:4px 14px">' + a + '</div>'; };
+      var html = topBar(true, null) + '<h1>' + h(t.name) + '</h1><p class="sub">สาขา' + h(t.b) + ' · รหัส ' + h(t.sku) + '</p>' +
+        '<div class="card soft" style="padding:12px 14px"><b style="font-size:28px;color:var(--red)">ทิ้ง ' + t.qty + ' ชิ้น</b><div class="note">' + h(thDate(t.d)) + (t.at ? ' ' + h(t.at) + ' น.' : '') + ' · ' + h(x.why) + (t.by ? ' · โดย ' + h(t.by) : '') + '</div>' + (t.void ? '<div class="note">ยกเลิกแล้ว ไม่นับรวม</div>' : '') + '</div>';
+      if (u && /drive\.google\.com/.test(u)) html += '<a class="btn ghost" style="display:block;text-align:center;text-decoration:none" href="' + h(u) + '" target="_blank">รูปเก่า (Drive)</a>';
+      else if (u) html += '<img id="wtp" src="' + h(u) + '" alt="รูปของที่ทิ้งคืนนั้น" style="width:100%;max-height:320px;object-fit:cover;border-radius:14px;margin-top:10px;background:var(--card)"><div class="note">รูปรวมของที่ทิ้งคืนนั้น · แตะเพื่อดูเต็ม</div>';
+      html += '<div class="cat">วันนั้น</div>' + box(row('ขายได้ (POS)', t.sold == null ? 'ยอดยังไม่เข้า' : t.sold + ' ชิ้น') + row('ทิ้ง', t.qty + ' ชิ้น') + row('เหลือหลังปิดร้าน', t.left == null ? 'ไม่ได้นับ' : t.left + ' ชิ้น'));
+      html += '<div class="cat">รับเข้าก่อนทิ้ง (ล่าสุด 3 ครั้ง)</div>' + box(t.recv.length ? t.recv.map(function (v) {
+        return row(h(thDate(v.d)) + '<div class="note">' + (v.tr ? 'โอนจากสาขาอื่น' : 'ใบส่งของ') + (v.ref ? ' ' + h(v.ref) : '') + (v.by ? ' · รับโดย ' + h(v.by) : '') + '</div>', '+' + v.qty + ' ชิ้น'); }).join('') : '<div class="note" style="padding:8px 0">ไม่พบการรับเข้าตั้งแต่ 7 ธ.ค. 2569</div>');
+      if (t.edits.length) html += '<div class="cat">ปิดร้านรอบอื่นในคืนเดียวกัน</div>' + box(t.edits.map(function (v) { return row(h(v.at) + ' น.' + (v.by ? ' · ' + h(v.by) : ''), 'ใส่ทิ้ง ' + v.qty + ' ชิ้น'); }).join(''));
+      html += '<div class="cat">เคยทิ้งก่อนหน้านี้</div>' + box(t.prev.length ? t.prev.map(function (v) { return row(h(thDate(v.d)), v.qty + ' ชิ้น'); }).join('') : '<div class="note" style="padding:8px 0">ไม่เคย</div>');
       view(html, '<button class="btn ghost" id="bk">กลับ</button>');
-      onBack(auditHome); document.getElementById('bk').onclick = auditHome;
-      $app.querySelectorAll('[data-ph]').forEach(function (x) {
-        x.onclick = function () { photoView(P[+x.getAttribute('data-ph')]); };
-        if (x.tagName === 'IMG') x.onerror = function () { x.outerHTML = '<span class="note">รูปเปิดไม่ได้</span>'; };
-      });
-      $app.querySelectorAll('[data-wd]').forEach(function (x) { x.onclick = function () { wasteLog(b, +x.getAttribute('data-wd')); }; });
-      $app.querySelectorAll('[data-wb]').forEach(function (x) { x.onclick = function () { wasteLog(x.getAttribute('data-wb'), r.days); }; });
+      onBack(back); document.getElementById('bk').onclick = back;
+      var im = document.getElementById('wtp'); if (im) { im.onclick = function () { photoView(u); }; im.onerror = function () { im.outerHTML = '<div class="note">รูปเปิดไม่ได้</div>'; }; }
     }).catch(net);
   }
   function prodQueue(list) {
@@ -1686,7 +1731,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
         '<div><b>' + Object.keys(seen).length + '/' + rows.length + '</b><span>สาขาที่ไปแล้ว</span></div><div><b>' + fu.up + '/' + fu.done + '</b><span>เรื่องที่ดีขึ้น</span></div><div><b>' + (fu.n ? (fu.d >= 0 ? '+' : '') + f1a(fu.d / fu.n) : '-') + '</b><span>คะแนนสาขา</span></div></button>' +
         (vs.length ? '' : '<p class="note" style="margin:-4px 0 0">ยังไม่มีการบันทึกไปสาขาเดือนนี้ · บันทึกได้ในหน้าการ์ดสาขา</p>');
       if (B.waste && B.waste.all) html += audWasteCard(B.waste);
-      html += '<h2>เครื่องมือ</h2><div style="display:flex;gap:8px"><button class="btn ghost" style="flex:1;margin:0;font-size:15px" id="t1">📒 สมุดสต็อก</button><button class="btn ghost" style="flex:1;margin:0;font-size:15px" id="t2">🗑️ ของเสีย</button><button class="btn ghost" style="flex:1;margin:0;font-size:15px" id="t3">🔎 ตรวจนับ</button></div>';
+      html += '<h2>เครื่องมือ</h2><div style="display:flex;gap:8px"><button class="btn ghost" style="flex:1;margin:0;font-size:15px" id="t1">📒 สมุดสต็อก</button><button class="btn ghost" style="flex:1;margin:0;font-size:15px" id="t2">🗑️ ของทิ้ง</button><button class="btn ghost" style="flex:1;margin:0;font-size:15px" id="t3">🔎 ตรวจนับ</button></div>';
       if (WEB && !S.peek) html += '<p style="text-align:center;margin:22px 0 0"><button class="linkbtn" id="webOut">🚪 ออกจากระบบบนเครื่องนี้</button></p>';
       audView(html, 'home');
       onBack(audMain);
@@ -1694,7 +1739,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       $app.querySelectorAll('[data-ab]').forEach(function (x) { x.onclick = function () { audBranch(x.getAttribute('data-ab')); }; });
       document.getElementById('tm').onclick = audFollow;
       document.getElementById('t1').onclick = function () { S.audBr = ''; audBook(); };
-      document.getElementById('t2').onclick = function () { wasteLog('', 7); };
+      document.getElementById('t2').onclick = function () { wasteLog('', 7, audMain); };
       document.getElementById('t3').onclick = auditHome;
       var wsa = document.getElementById('wsAll'); if (wsa) wsa.onclick = audWaste;
     });
@@ -1773,7 +1818,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
           '<div class="note">สะสม ' + h(thDate(R.waste.from)) + '–' + h(thDate(R.waste.to)) + ' · ตัด ' + baht(R.waste.w) + ' จาก ' + baht(R.waste.g) + ' · เส้น ' + R.waste.cap + '% · ทุกสาขา ' + wPct(R.waste.allPct) + '</div>' +
           (R.waste.sup && R.waste.sup.length ? '<div style="margin-top:6px">' + wRows(R.waste.sup, R.waste.cap) + '</div>' : '') + '</div>';
         html += '<button class="btn ghost" style="margin:8px 0 0;font-size:15px" id="abOrder">🧮 ยอดสั่งเบเกอรี่แนะนำ</button>';
-        html += '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost" style="flex:1;margin:0;font-size:15px" id="abBook">📒 สมุดสต็อก</button><button class="btn ghost" style="flex:1;margin:0;font-size:15px" id="abWaste">🗑️ ของเสีย</button></div>';
+        html += '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost" style="flex:1;margin:0;font-size:15px" id="abBook">📒 สมุดสต็อก</button><button class="btn ghost" style="flex:1;margin:0;font-size:15px" id="abWaste">🗑️ ของทิ้ง</button></div>';
         if (R.visits && R.visits.length) html += '<h2>เคยไปสาขานี้</h2><div class="card soft" style="padding:4px 14px">' + R.visits.map(function (v, i) {
           return '<div class="row"' + (i ? '' : ' style="border-top:0"') + '><div>' + h(thDate(v.d)) + ' · ' + h(v.by) + '<div class="note">' + v.lv.map(function (k) { return h(LVN[k] || k); }).join(', ') + (v.note ? ' · ' + h(v.note) : '') + '</div></div></div>';
         }).join('') + '</div>';
@@ -1781,7 +1826,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
         onBack(audMain);
         document.getElementById('abSel').onchange = function (e) { audBranch(e.target.value); };
         document.getElementById('abBook').onclick = function () { S.audBr = b; bookView(new Date(Date.now() + 2 * 3600000).toISOString().slice(0, 7)); };
-        document.getElementById('abWaste').onclick = function () { wasteLog(b, 7); };
+        document.getElementById('abWaste').onclick = function () { wasteLog(b, 7, function () { audBranch(b); }); };
         document.getElementById('abOrder').onclick = function () { orderView(b); };
         $app.querySelectorAll('[data-os]').forEach(function (x) { x.onclick = function () { orderView(b, x.getAttribute('data-os')); }; });
         var av = document.getElementById('abVisit'); if (av) av.onclick = function () { audVisit(b); };
@@ -1892,7 +1937,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       if (r.open && !S.peek) html += '<button class="job" id="resume" style="border-color:var(--go)"><div class="ic" style="background:var(--go-soft)">🔎</div><div><b>ตรวจต่อ</b><span>มีการตรวจที่ยังไม่เสร็จ</span></div><div class="go">›</div></button><button class="linkbtn" id="cancelAud">ยกเลิกการตรวจนี้</button>';
       html += '<button class="job" id="nmq"><div class="ic" style="background:' + (r.unnamed || r.newreq ? 'var(--amber-soft)' : 'var(--card)') + '">🏷️</div><div><b>สินค้าใหม่ · รอตั้งชื่อ</b><span>' + ((r.newreq || r.unnamed) ? [r.newreq ? r.newreq + ' คำขอยังไม่มีรหัส' : '', r.unnamed ? r.unnamed + ' รหัสรอชื่อ' : ''].filter(String).join(' · ') : 'ไม่มีรายการค้าง') + '</span></div><div class="go">›</div></button>';
       html += '<button class="job" id="bkAll"><div class="ic" style="background:var(--sky-soft)">📒</div><div><b>สมุดสต็อกทุกสาขา</b><span>ดูยอดควรเหลือ นับได้ และความเคลื่อนไหวรายวัน ทุกวัน</span></div><div class="go">›</div></button>';
-      html += '<button class="job" id="wl"><div class="ic" style="background:var(--card)">🗑️</div><div><b>ของเสียแต่ละสาขา</b><span>ของที่ทิ้งและรับมาเสียหาย พร้อมรูป</span></div><div class="go">›</div></button>';
+      html += '<button class="job" id="wl"><div class="ic" style="background:var(--card)">🗑️</div><div><b>บันทึกของทิ้ง</b><span>ทุกสาขา แตะรายการเพื่อดูที่มา</span></div><div class="go">›</div></button>';
       html += '<button class="job" id="audX"><div class="ic" style="background:var(--card)">📥</div><div><b>ใบตรวจนับสต็อก (PDF / Excel)</b><span>ยอดตามบัญชีของสาขา พร้อมพิมพ์</span></div><div class="go">›</div></button>';
       if (isAud()) html += '<button class="job" id="fu"><div class="ic" style="background:var(--go-soft)">📈</div><div><b>ติดตามผลการไปสาขา</b><span>เรื่องที่เลือกช่วย ดีขึ้นไหมหลัง 7 วัน</span></div><div class="go">›</div></button>';
       if (r.tickets) html += '<button class="job" id="tk"><div class="ic" style="background:var(--amber-soft)">🎫</div><div><b>ตั๋วผลต่างจากการตรวจ</b><span>' + r.tickets + ' รายการรอตัดสิน</span></div><div class="go">›</div></button>';
@@ -1913,7 +1958,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       var tk = document.getElementById('tk'); if (tk) tk.onclick = ticketList;
       document.getElementById('audX').onclick = function () { auditExport(r.branches.map(function (b) { return b.b; })); };
       document.getElementById('nmq').onclick = audNames;
-      document.getElementById('wl').onclick = function () { wasteLog('', 7); };
+      document.getElementById('wl').onclick = function () { wasteLog('', 7, auditHome); };
       document.getElementById('bkAll').onclick = function () { S.audBr = ''; audBook(); };
       $app.querySelectorAll('[data-b]').forEach(function (x) {
         x.onclick = function () {
@@ -2444,13 +2489,14 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     else if (a === 'moves') r = { ok: true, name: 'เอแคลร์วานิลลา BAAN', from: '2026-12-01', rows: [{ d: '2026-12-04', t: 'นับสต็อก', i: 0, o: 0, c: 6, note: '' }, { d: '2026-12-05', t: 'รับสินค้า', i: 6, o: 0, c: null, note: '' }, { d: '2026-12-05', t: 'ขาย POS', i: 0, o: 4, c: null, note: '' }, { d: '2026-12-05', t: 'นับสต็อก', i: 0, o: 0, c: 5, note: '' }] };
     else if (a === 'catalog') r = { ok: true, branches: ['โนนดินแดง', 'โนนดินแดง2', 'ชุมชนหนองกี่', 'เฉลิมพระเกียรติ'], codes: { '8852124018285': '1005122', '8852124021964': '1018001', '18852124021961': '1007781', '8850370351118': '1000197' }, items: D.items.map(function (x) { return [x.sku, x.name, x.cat]; }).concat([['1007781', 'เค้กใบเตยมะพร้าว PAT', 'เบเกอรี่'], ['1023117', 'เค้กกล้วยหอมคาราเมลบิสกิต PAT', 'เบเกอรี่'], ['1003306', 'มินิแซนวิชปูอัด PAT', 'เบเกอรี่']]) };
     else if (a === 'product.list') r = { ok: true, admin: true, list: (D.preq = D.preq || [{ id: 'pr1', d: '2026-12-08', branch: 'หนองกี่', name: 'เค้กใบเตย PAT', code: '', qty: 3, photo: '#', by: 'มิ้นท์', st: 'รอเพิ่ม', cat: 'เบเกอรี่' }, { id: 'pr2', d: '2026-12-08', branch: 'โนนดินแดง2', name: 'เค้กใบเตย PAT', code: '', qty: 2, photo: '#', by: 'น้ำ', st: 'รอเพิ่ม', cat: 'เบเกอรี่' }, { id: 'pr3', d: '2026-12-08', branch: 'หนองโบสถ์', name: 'ชุดของขวัญ glitter and breeze', code: '1019060', qty: 1, photo: '#', by: 'นุกนิก', st: 'รอเพิ่ม', cat: 'ทัมเบลอร์และพรีเมียม' }]).slice(), unnamed: (D.unn = D.unn || [{ sku: '1022981', inv: '0929-12112052', cat: 'วัตถุดิบ', cyc: 'รายเดือน', lines: [{ inv: '0929-12112052', branch: 'นางรอง348', qty: 2, unit: 'PC', price: 31.11 }, { inv: '0929-12112172', branch: 'โนนดินแดง', qty: 2, unit: 'PC', price: 31.11 }, { inv: '0929-12112246', branch: 'โนนดินแดง2', qty: 3, unit: 'PC', price: 31.11 }] }, { sku: '1022991', inv: '0929-12112052', cat: 'วัตถุดิบ', cyc: 'รายเดือน', lines: [{ inv: '0929-12112172', branch: 'โนนดินแดง', qty: 2, unit: 'PC', price: 32 }] }]).slice() };
-    else if (a === 'waste.log') r = { ok: true, from: d.days === 30 ? '2026-12-07' : '2026-12-08', to: '2026-12-14', days: d.days || 7, branches: ['โนนดินแดง', 'โนนดินแดง2', 'หนองกี่', 'ชุมชนหนองกี่', 'เฉลิมพระเกียรติ'], rows: [
-      { d: '2026-12-14', b: 'โนนดินแดง', sku: '1005122', name: 'ครัวซองเนยสด AMZ', qty: 3, why: 'ทิ้งตอนปิดร้าน', photo: '#', by: 'ส้ม' },
-      { d: '2026-12-14', b: 'หนองกี่', sku: '1003333', name: 'แซนด์วิชทูน่า PAT', qty: 2, why: 'ทิ้งตอนปิดร้าน', photo: '#', by: 'มิ้นท์' },
-      { d: '2026-12-13', b: 'โนนดินแดง', sku: '1004045', name: 'บราวนี่ช็อกโกแลต AMZ', qty: 1, why: 'รับของมาเสียหาย', photo: '#', by: 'ส้ม' },
-      { d: '2026-12-13', b: 'โนนดินแดง2', sku: '1003334', name: 'เค้กส้ม PAT', qty: 4, why: 'ทิ้งตอนปิดร้าน', photo: '#', by: 'น้ำ' },
-      { d: '2026-12-12', b: 'เฉลิมพระเกียรติ', sku: '1003336', name: 'พายไก่ AMZ', qty: 2, why: 'ผู้ตรวจพบขายไม่ได้', photo: '#', by: '' },
-      { d: '2026-12-11', b: 'หนองกี่', sku: '1003337', name: 'ชีสเค้ก AMZ', qty: 1, why: 'ทิ้งตอนปิดร้าน', photo: '#', by: 'มิ้นท์' }] };
+    else if (a === 'waste.log' && d.id) r = { ok: true, id: d.id, d: '2026-12-14', sku: '1005122', qty: 3, b: 'โนนดินแดง', name: 'ครัวซองเนยสด AMZ', by: 'ส้ม', at: '19:42', left: 2, sold: 5, recv: [{ d: '2026-12-12', qty: 8, ref: 'DEMO-001', by: 'ส้ม' }], edits: [], prev: [{ d: '2026-12-10', qty: 1 }] };
+    else if (a === 'waste.log') r = { ok: true, photos: [], from: d.days === 30 ? '2026-12-07' : '2026-12-08', to: '2026-12-14', days: d.days || 7, branches: ['โนนดินแดง', 'โนนดินแดง2', 'หนองกี่', 'ชุมชนหนองกี่', 'เฉลิมพระเกียรติ'], rows: [
+      { id: 1, d: '2026-12-14', b: 'โนนดินแดง', sku: '1005122', name: 'ครัวซองเนยสด AMZ', qty: 3, why: 'ทิ้งตอนปิดร้าน', by: 'ส้ม' },
+      { id: 2, d: '2026-12-14', b: 'หนองกี่', sku: '1003333', name: 'แซนด์วิชทูน่า PAT', qty: 2, why: 'ทิ้งตอนปิดร้าน', by: 'มิ้นท์' },
+      { id: 3, d: '2026-12-13', b: 'โนนดินแดง', sku: '1004045', name: 'บราวนี่ช็อกโกแลต AMZ', qty: 1, why: 'รับของมาเสียหาย', by: 'ส้ม' },
+      { id: 4, d: '2026-12-13', b: 'โนนดินแดง2', sku: '1003334', name: 'เค้กส้ม PAT', qty: 4, why: 'ทิ้งตอนปิดร้าน', by: 'น้ำ' },
+      { id: 5, d: '2026-12-12', b: 'เฉลิมพระเกียรติ', sku: '1003336', name: 'พายไก่ AMZ', qty: 2, why: 'ผู้ตรวจพบขายไม่ได้', by: '' },
+      { id: 6, d: '2026-12-11', b: 'หนองกี่', sku: '1003337', name: 'ชีสเค้ก AMZ', qty: 1, why: 'ทิ้งตอนปิดร้าน', by: 'มิ้นท์' }] };
     else if (a === 'product.decide' && d.act === 'new' && d.sku === '1022309') r = { ok: false, message: 'รหัสนี้มีแล้ว: GIFT SET GLITTER AND BREEZE (4 PC/BOX) ใช้ "รวมกับตัวเดิม" แทน' };
     else if (a === 'product.decide') { D.preq = (D.preq || []).filter(function (x) { return d.ids.indexOf(x.id) < 0; }); if (d.act === 'name') D.unn = (D.unn || []).filter(function (x) { return x.sku !== d.sku; }); r = { ok: true, done: d.ids.length }; }
     else if (a === 'product.create') r = d.boxCode === '1005122' ? { ok: false, dup: { sku: '1005122', name: 'ครัวซองเนยสด' }, message: 'มีแล้ว' } : { ok: true };
@@ -2503,7 +2549,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = 'sb20261227a';
+  var BUILD = 'sb20261228a';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
