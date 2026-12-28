@@ -182,6 +182,8 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
 .scan{position:fixed;inset:0;z-index:28;background:#000;color:#fff;display:flex;flex-direction:column}
 .scan .vw{position:relative;flex:1;min-height:0;overflow:hidden}
 .scan video{width:100%;height:100%;object-fit:cover;display:block}
+.scan .pv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.scan .pv[hidden]{display:none}
 .scan .fr{position:absolute;left:8%;right:8%;top:50%;height:150px;margin-top:-75px;border:3px solid #fff;border-radius:16px;box-shadow:0 0 0 2000px rgba(0,0,0,.35);pointer-events:none}
 .scan .ms{padding:14px 16px 6px;text-align:center;font-size:17px;line-height:1.45;min-height:60px}
 .scan .bt{display:flex;flex-wrap:wrap;gap:8px;padding:8px 16px calc(14px + env(safe-area-inset-bottom));max-width:560px;width:100%;margin:0 auto;box-sizing:border-box}
@@ -431,37 +433,76 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     })();
   }
 
-  /* ---------------- photo: resize to 1280 px JPEG on the phone ---------------- */
-  function takePhoto(cb) {
+  /* ---------------- photo: 1280 px JPEG on the phone ----------------
+     28 Dec: the iPhone camera app covers the page, and iOS can then drop the page to free memory: the photo was lost and
+     the app restarted at Home. So the picture is now taken inside the page. The phone's own camera is only the fallback. */
+  function shrink(src, w, hh) {
+    var k = Math.min(1, 1280 / Math.max(w, hh)), cv = document.createElement('canvas');
+    cv.width = Math.round(w * k); cv.height = Math.round(hh * k);
+    cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
+    var out = cv.toDataURL('image/jpeg', 0.72); cv.width = cv.height = 0; // give the memory back at once
+    return out && out.length > 1000 ? out : '';
+  }
+  function photoFile(cb, capture) {
     // The input stays in the page until the photo is in: on iPhone an input that is not in the page can be dropped
     // while the camera is open, and then the photo never comes back.
     var old = document.getElementById('camInput'); if (old) old.remove();
-    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.capture = 'environment';
+    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; if (capture) inp.setAttribute('capture', 'environment');
     inp.id = 'camInput'; inp.style.cssText = 'position:absolute;left:-9999px;width:1px;height:1px;opacity:0';
     document.body.appendChild(inp);
-    var fail = function () { inp.remove(); toast('แนบรูปไม่สำเร็จ แตะเพื่อถ่ายใหม่อีกครั้ง', true); };
     inp.onchange = function () {
       var f = inp.files && inp.files[0]; if (!f) return;
-      var rd = new FileReader();
-      rd.onerror = fail;
-      rd.onload = function () {
-        var img = new Image();
-        img.onerror = fail;
-        img.onload = function () {
-          try {
-            var k = Math.min(1, 1280 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
-            cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
-            cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-            var out = cv.toDataURL('image/jpeg', 0.72);
-            if (!out || out.length < 1000) return fail();
-            inp.remove(); cb(out);
-          } catch (e) { fail(); }
-        };
-        img.src = rd.result;
-      };
-      rd.readAsDataURL(f);
+      var u = URL.createObjectURL(f), img = new Image(); // a link to the file, not a full copy of it in memory
+      function end(out) { URL.revokeObjectURL(u); img.src = ''; inp.remove(); if (out) cb(out); else toast('แนบรูปไม่สำเร็จ แตะเพื่อถ่ายใหม่อีกครั้ง', true); }
+      img.onerror = function () { img.onerror = null; end(''); };
+      img.onload = function () { img.onload = img.onerror = null; var out = ''; try { out = shrink(img, img.width, img.height); } catch (e) { console.log(e); } end(out); };
+      img.src = u;
     };
     inp.click();
+  }
+  function takePhoto(cb) {
+    var md = navigator.mediaDevices;
+    if (!md || !md.getUserMedia || !navigator.maxTouchPoints) return photoFile(cb, true); // old phone, or a computer
+    var old = document.getElementById('camLive'); if (old) return;
+    var o = document.createElement('div'), stream = null, dead = false, pic = '', timer = 0, turn = 0;
+    o.className = 'scan'; o.id = 'camLive';
+    o.innerHTML = '<div class="vw"><video playsinline muted autoplay></video><img class="pv" alt="" hidden></div><div class="ms"></div><div class="bt"></div>';
+    document.body.appendChild(o);
+    var v = o.querySelector('video'), im = o.querySelector('img'), ms = o.querySelector('.ms'), bt = o.querySelector('.bt');
+    function off() { clearTimeout(timer); if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; v.srcObject = null; }
+    function close() { dead = true; off(); document.removeEventListener('visibilitychange', vis); o.remove(); }
+    function say(text, btns) {
+      ms.textContent = text; bt.innerHTML = '';
+      btns.forEach(function (b) { var el = document.createElement('button'); el.textContent = b[0]; if (b[2]) el.className = 'p'; el.onclick = b[1]; bt.appendChild(el); });
+    }
+    function viaFile(capture) { return function () { close(); photoFile(cb, capture); }; }
+    function failed(e) {
+      console.log(e); if (dead) return; off();
+      say('เปิดกล้องในแอปไม่ได้ กดอนุญาตให้ใช้กล้องแล้วลองใหม่', [['ลองใหม่', live, true], ['ใช้กล้องของเครื่อง', viaFile(true)], ['เลือกรูปในเครื่อง', viaFile(false)], ['ปิด', close]]);
+    }
+    function snap() {
+      if (!v.videoWidth) return;
+      try { pic = shrink(v, v.videoWidth, v.videoHeight); } catch (e) { return failed(e); }
+      if (!pic) return failed(new Error('empty picture'));
+      off(); im.src = pic; im.hidden = false; v.style.visibility = 'hidden';
+      say('รูปชัดไหม?', [['ใช้รูปนี้', function () { var u = pic; close(); cb(u); }, true], ['ถ่ายใหม่', live], ['ปิด', close]]);
+    }
+    function live() {
+      off(); pic = ''; im.hidden = true; im.removeAttribute('src'); v.style.visibility = '';
+      var my = ++turn;
+      say('กำลังเปิดกล้อง...', [['ปิด', close]]);
+      md.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 960 } } }).then(function (st) {
+        if (dead || my !== turn) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
+        stream = st;
+        v.onloadeddata = function () { clearTimeout(timer); if (!dead && my === turn && !pic) say('ถ่ายให้เห็นของชัด ๆ', [['📸 ถ่ายรูป', snap, true], ['ปิด', close]]); };
+        v.srcObject = st; var pl = v.play(); if (pl && pl.catch) pl.catch(function () {});
+        timer = setTimeout(function () { if (!dead && my === turn && !v.videoWidth) failed(new Error('no picture from camera')); }, 8000);
+      }).catch(function (e) { if (my === turn) failed(e); });
+    }
+    // coming back from another app: iOS may have stopped the camera
+    function vis() { if (!document.hidden && !pic && stream && stream.getVideoTracks().every(function (t) { return t.readyState === 'ended'; })) live(); }
+    document.addEventListener('visibilitychange', vis);
+    live();
   }
 
   /* ---------------- API ---------------- */
@@ -503,7 +544,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       if (!r.registered) { S.reg = r; return register(); }
       S.me = r.user;
       try { if (sessionStorage.getItem('goNew')) { sessionStorage.removeItem('goNew'); if (r.user && (r.user.auditor || r.user.admin)) return audNames(); } } catch (e) {}
-      if (r.user && r.user.auditor) return audMain(); home();
+      if (r.user && r.user.auditor) return audMain(); if (closeResume()) return; home();
     }).catch(function (e) { view('<p class="empty">เชื่อมต่อไม่ได้ ลองปิดแล้วเปิดใหม่</p>'); console.log(e); });
   }
 
@@ -543,6 +584,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
 
   /* ---------------- home ---------------- */
   function home() {
+    store('closeAt', null);
     if (S.updateReady) return reloadNow();
     spinner();
     call('home').then(function (r) {
@@ -1039,10 +1081,23 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
   }
 
   /* ---------------- close ---------------- */
-  function closeStart() {
+  /* Where the count was, so a page that iOS restarts opens at the same step instead of Home. Home and a sent close clear it. */
+  function mark(i) { store('closeAt', { k: S.close.dk, b: S.me.branch, i: i, t: Date.now() }); }
+  function closeResume() {
+    var m = store('closeAt'); if (!m || !(Date.now() - m.t < 2 * 3600e3)) return false;
+    try { if (sessionStorage.getItem('goScore')) return false; } catch (e) {}
+    var dr = store(m.k); if (!dr || dr.v !== 2) return false;
+    if (m.b !== S.me.branch) { // the owner can work as another branch; everyone else only as their own
+      if (!S.me.admin || store('as') !== m.b) return false;
+      S.me = Object.assign({}, S.me, { branch: m.b });
+    }
+    closeStart(m); return true;
+  }
+  function closeStart(at) {
+    at = at && at.k ? at : null;
     spinner();
     call('close.list').then(function (r) {
-      if (!r.ok) return toast(r.message, true);
+      if (!r.ok) { if (at) home(); return toast(r.message, true); }
       var dk = 'close:' + r.day + ':' + S.me.branch, dr = store(dk);
       if (!dr || dr.v !== 2) dr = { v: 2, id: rid('c-'), pick: {}, out: {}, left: {}, waste: {}, sold: false, photo: '' };
       dr.out = dr.out || {};
@@ -1058,8 +1113,12 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
         return;
       }
       if (!r.items.length) { view('<div class="hero">' + cup('sleep', 92) + '<div class="bubble">วันนี้ไม่มีรายการต้องนับ</div></div>', '<button class="btn ghost" id="n">กลับหน้าแรก</button>'); document.getElementById('n').onclick = home; return; }
+      if (at && at.k === dk) {
+        toast('กลับมาต่อที่เดิมให้แล้ว');
+        return at.i < 0 || at.i >= picked().length ? confirmClose() : enter(at.i);
+      }
       pick();
-    }).catch(net);
+    }).catch(function (e) { if (at) home(); net(e); });
   }
   function save() { store(S.close.dk, S.close.dr); }
   /* Tee 10 Dec: daily items need one tap each, มีเหลือ/ทิ้ง or หมด (not on opening night, not recount or pinned items) */
@@ -1197,6 +1256,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
   function enter(i) {
     var list = picked(), it = list[i], dr = S.close.dr;
     if (!it) return confirmClose();
+    mark(i);
     if (dr.left[it.sku] == null) dr.left[it.sku] = 0;
     if (dr.waste[it.sku] == null) dr.waste[it.sku] = 0;
     view(topBar(true, 15 + 70 * (i / list.length), (i + 1) + ' / ' + list.length, it.recount) +
@@ -1210,6 +1270,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     document.getElementById('nx').onclick = function () { enter(i + 1); };
   }
   function confirmClose() {
+    mark(-1);
     var C = S.close, dr = C.dr, list = picked(), wasteAny = list.some(function (x) { return dr.waste[x.sku] > 0; });
     var rest = C.items.length - list.length, v2 = !C.opening;
     var outs = C.items.filter(function (x) { return dr.out[x.sku] && !dr.pick[x.sku]; });
@@ -1242,7 +1303,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       if (v2) outs.forEach(function (x) { items.push({ sku: x.sku, left: 0, waste: 0, sold: true }); });
       call('close.submit', { v: v2 ? 2 : 1, items: items, soldOut: true, photo: wasteAny ? dr.photo : '' }, dr.id).then(function (x) {
         if (!x.ok) { btn.disabled = false; btn.textContent = 'ส่งปิดร้าน'; return toast(x.message, true); }
-        store(C.dk, null);
+        store(C.dk, null); store('closeAt', null);
         full('green', 'cheer', 'ปิดร้านเรียบร้อย!', x.streak ? '🔥 นับต่อเนื่อง ' + x.streak + ' วัน' : 'ขอบคุณที่ช่วยกันนะ', 'เสร็จแล้ว', home);
         confetti();
       }).catch(function (e) { btn.disabled = false; btn.textContent = 'ส่งปิดร้าน'; net(e); });
@@ -2549,7 +2610,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = 'sb20261228b';
+  var BUILD = 'sb20261228c';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
