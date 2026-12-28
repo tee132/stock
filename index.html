@@ -179,10 +179,10 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
 .arow input:disabled{background:#eee}
 .fbar.sc{position:sticky;top:0;z-index:4;background:#fff;padding:6px 0;margin:0 0 4px}
 .scbtn{flex:0 0 auto;height:42px;padding:0 14px;border:0;border-radius:12px;background:var(--go);color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
-.scan{position:fixed;inset:0;z-index:28;background:#000;color:#fff;display:flex;flex-direction:column}
+.scan{position:fixed;top:0;right:0;bottom:0;left:0;z-index:28;background:#000;color:#fff;display:flex;flex-direction:column}
 .scan .vw{position:relative;flex:1;min-height:0;overflow:hidden}
 .scan video{width:100%;height:100%;object-fit:cover;display:block}
-.scan .pv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.scan .pv{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:contain;background:#000}
 .scan .pv[hidden]{display:none}
 .scan .fr{position:absolute;left:8%;right:8%;top:50%;height:150px;margin-top:-75px;border:3px solid #fff;border-radius:16px;box-shadow:0 0 0 2000px rgba(0,0,0,.35);pointer-events:none}
 .scan .ms{padding:14px 16px 6px;text-align:center;font-size:17px;line-height:1.45;min-height:60px}
@@ -473,7 +473,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     function close() { dead = true; off(); document.removeEventListener('visibilitychange', vis); o.remove(); }
     function say(text, btns) {
       ms.textContent = text; bt.innerHTML = '';
-      btns.forEach(function (b) { var el = document.createElement('button'); el.textContent = b[0]; if (b[2]) el.className = 'p'; el.onclick = b[1]; bt.appendChild(el); });
+      btns.forEach(function (b) { var el = document.createElement('button'); el.textContent = b[0]; if (b[2]) el.className = 'p'; el.onclick = b[1]; if (b[3]) { el.disabled = true; setTimeout(function () { el.disabled = false; }, 500); } bt.appendChild(el); });
     }
     function viaFile(capture) { return function () { close(); photoFile(cb, capture); }; }
     function failed(e) {
@@ -485,22 +485,25 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       try { pic = shrink(v, v.videoWidth, v.videoHeight); } catch (e) { return failed(e); }
       if (!pic) return failed(new Error('empty picture'));
       off(); im.src = pic; im.hidden = false; v.style.visibility = 'hidden';
-      say('รูปชัดไหม?', [['ใช้รูปนี้', function () { var u = pic; close(); cb(u); }, true], ['ถ่ายใหม่', live], ['ปิด', close]]);
+      say('รูปชัดไหม?', [['ใช้รูปนี้', function () { var u = pic; close(); cb(u); }, true, true], ['ถ่ายใหม่', live], ['ปิด', close]]);
     }
     function live() {
       off(); pic = ''; im.hidden = true; im.removeAttribute('src'); v.style.visibility = '';
       var my = ++turn;
-      say('กำลังเปิดกล้อง...', [['ปิด', close]]);
+      say('กำลังเปิดกล้อง...', [['ใช้กล้องของเครื่อง', viaFile(true)], ['ปิด', close]]);
+      function ready() { clearTimeout(timer); if (!dead && my === turn && !pic) say('ถ่ายให้เห็นของชัด ๆ', [['📸 ถ่ายรูป', snap, true], ['ใช้กล้องของเครื่อง', viaFile(true)], ['ปิด', close]]); }
+      // 10 s without a picture, also when the phone never answers: offer the other ways
+      timer = setTimeout(function () { if (dead || my !== turn) return; if (stream && v.videoWidth) ready(); else { turn++; failed(new Error('no picture from camera')); } }, 10000);
       md.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 960 } } }).then(function (st) {
         if (dead || my !== turn) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
         stream = st;
-        v.onloadeddata = function () { clearTimeout(timer); if (!dead && my === turn && !pic) say('ถ่ายให้เห็นของชัด ๆ', [['📸 ถ่ายรูป', snap, true], ['ปิด', close]]); };
+        v.onloadeddata = ready;
+        st.getVideoTracks().forEach(function (t) { t.onended = function () { if (!dead && my === turn && !pic) failed(new Error('camera stopped')); }; });
         v.srcObject = st; var pl = v.play(); if (pl && pl.catch) pl.catch(function () {});
-        timer = setTimeout(function () { if (!dead && my === turn && !v.videoWidth) failed(new Error('no picture from camera')); }, 8000);
       }).catch(function (e) { if (my === turn) failed(e); });
     }
     // coming back from another app: iOS may have stopped the camera
-    function vis() { if (!document.hidden && !pic && stream && stream.getVideoTracks().every(function (t) { return t.readyState === 'ended'; })) live(); }
+    function vis() { if (!document.hidden && !pic && stream && v.paused) { var pl = v.play(); if (pl && pl.catch) pl.catch(function () {}); } if (!document.hidden && !pic && stream && stream.getVideoTracks().every(function (t) { return t.readyState === 'ended'; })) live(); }
     document.addEventListener('visibilitychange', vis);
     live();
   }
@@ -2610,7 +2613,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = 'sb20261228c';
+  var BUILD = 'sb20261228d';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
