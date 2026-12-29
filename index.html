@@ -605,6 +605,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       S.home = r; S.me = r.user;
       var c = r.close, done = c.done;
       var msg = done ? 'วันนี้เสร็จแล้ว เจอกันพรุ่งนี้!' : r.receive ? 'มีของรอรับ ' + r.receive + ' ใบ เริ่มที่รับของก่อนนะ' : c.open ? 'ได้เวลาปิดร้านแล้ว ทำทีละรายการ ง่ายมาก' : 'ตอนนี้ไม่มีงานค้าง ขายให้สนุก!';
+      msg = '<span id="homeMsg">' + msg + '</span>';
       var g = r.game;
       // Tee 8 Dec: cup on top, then today's jobs, then the branch targets
       var greet = '<div style="font-size:14px;color:var(--mute);margin-bottom:4px">สวัสดี คุณ' + h(r.user.name) + ' · สาขา' + h(r.user.branch) + '</div>';
@@ -619,6 +620,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
         P.today += '<button class="job" data-tip="' + i + '" style="border-color:var(--go)"><div class="ic" style="background:var(--go-soft)">🔁</div><div><b>ส่งต่อ ' + h(x.name) + ' ' + x.qty + ' ชิ้น</b><span>' + h(x.to) + ' ขายหมด ' + x.nights + ' ใน 3 คืนล่าสุด · ที่นี่ขายได้ถึง ' + h(thDate(x.last)) + '</span></div><div class="go">›</div></button>';
         badge.today++;
       });
+      if (r.user.manager && !r.user.admin) P.today += '<div id="ordDue"></div>';
       P.today += jobBtn('close', '🌙', 'var(--go-soft)', 'ปิดร้าน', done ? 'ส่งแล้ว' + (c.by ? ' โดย ' + h(c.by) : '') : c.open ? 'นับของที่เหลือ และของที่ทิ้ง' : 'เปิดให้ทำตอน ' + c.opensAt + ':00 น.', done ? 'done' : c.open ? '' : 'wait');
       if (c.open && !done) badge.today++;
       var au = r.audit || {};
@@ -688,6 +690,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       var html = TABS.map(function (x) { return '<div class="pane' + (x[0] === cur ? ' on' : '') + '" data-pane="' + x[0] + '">' + P[x[0]] + '</div>'; }).join('') +
         '<nav class="tabs"><div>' + TABS.map(function (x) { return '<button class="' + (x[0] === cur ? 'on' : '') + '" data-tab="' + x[0] + '"><span>' + x[1] + '</span>' + x[2] + (badge[x[0]] ? '<i>' + badge[x[0]] + '</i>' : '') + '</button>'; }).join('') + '</div></nav>';
       view(html);
+      if (document.getElementById('ordDue')) ordDue(r.user.branch, badge.today);
       var tb = $app.querySelector('.tabs'); if (tb) $app.style.paddingBottom = (tb.offsetHeight + 20) + 'px';
       $app.querySelectorAll('[data-tab]').forEach(function (b) {
         b.onclick = function () {
@@ -2108,6 +2111,23 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     call('aud.order', { branch: b }).then(function (r) { if (!r.ok) return toast(r.message, true); r.t = Date.now(); S.ord = S.ord || {}; S.ord[b] = r; cb(r); }).catch(net);
   }
   function ordQty(x) { return x.want + (x.topup || 0); }
+  /* order rounds with no number yet (Tee 29 Dec): one card per supplier until it is saved, 0 pieces counts as saved */
+  function ordDue(b, n) {
+    call('order.due').then(function (r) {
+      var el = document.getElementById('ordDue'); if (!el || !r || !r.ok || !r.due.length) return;
+      el.innerHTML = r.due.map(function (x) { return '<button class="job" data-due="1" style="border-color:var(--amber)"><div class="ic" style="background:var(--amber-soft)">🧮</div><div><b>' + (x.late ? 'ยังไม่ได้บันทึกยอดสั่ง ' : 'วันนี้วันสั่ง ') + h(x.th) + '</b><span>' + (x.late ? 'รอบสั่ง ' + h(thDate(x.order)) : 'ยังไม่ได้บันทึกยอดสั่ง') + '</span></div><div class="go">›</div></button>'; }).join('');
+      el.querySelectorAll('[data-due]').forEach(function (k) { k.onclick = function () { orderView(b); }; });
+      var m = document.getElementById('homeMsg'); if (m && /ไม่มีงานค้าง/.test(m.textContent)) m.textContent = 'มียอดสั่งรอบันทึก ' + r.due.length + ' รอบ';
+      var t = $app.querySelector('[data-tab="today"]'), i = t && t.querySelector('i'); if (!t) return;
+      if (!i) { i = document.createElement('i'); t.appendChild(i); } i.textContent = n + r.due.length;
+    }).catch(function (e) { console.log(e); });
+  }
+  /* stock left on delivery day + this order, against normal sales until the next delivery (or until it expires, if sooner) */
+  function ordLow(x, q) {
+    if (x.extra || !(x.rate > 0) || !(x.cover > 0) || x.left == null) return '';
+    var have = x.left + q; if (have >= Math.floor(x.rate * Math.min(x.cover, x.life))) return '';
+    return '⚠️ อาจหมดก่อนรอบหน้า · ' + (have ? 'พอขายราว ' + Math.max(1, Math.floor(have / x.rate)) + ' จาก ' + x.cover + ' วัน' : 'ไม่มีของขาย');
+  }
   /* สั่งจริง (Tee 29 Dec): every item starts at the app's number (or what was saved); the manager moves it to what they really order, then saves. */
   function ordKey(b, g) { return b + '|' + g.sup + '|' + g.order; }
   function ordDraft(b, g) {
@@ -2131,10 +2151,11 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     return r;
   }
   function ordPaint(b, g, gi) {
-    var D = ordDraft(b, g), t = ordSum(g, D), e = document.getElementById('os' + gi), btn = $app.querySelector('[data-osv="' + gi + '"]'); if (!e) return;
+    var low = 0, D = ordDraft(b, g), t = ordSum(g, D), e = document.getElementById('os' + gi), btn = $app.querySelector('[data-osv="' + gi + '"]'); if (!e) return;
     e.innerHTML = '<div style="display:flex;gap:8px;text-align:center"><div style="flex:1"><div class="note">แอปแนะนำ</div><b style="font-size:22px">' + t.s + '</b></div><div style="flex:1"><div class="note">สั่งจริง</div><b style="font-size:22px;color:var(--go-dark)">' + t.q + '</b></div><div style="flex:1"><div class="note">ต่างกัน</div><b style="font-size:22px">' + (t.q > t.s ? '+' : '') + (t.q - t.s) + '</b></div></div>' +
       '<div class="note" style="text-align:center;margin-top:2px">' + baht(Math.round(t.b)) + (t.no ? ' (ไม่รวม ' + t.no + ' รายการที่ไม่มีราคาทุน)' : '') + ' · ขั้นต่ำ ' + baht(g.min) + (t.q && t.b < g.min && !t.no ? ' · <b style="color:var(--amber-dark)">ยังขาด ' + baht(Math.ceil(g.min - t.b)) + '</b>' : '') + '</div>';
-    g.items.forEach(function (x, i) { var r = document.getElementById('od' + gi + '_' + i), n = D[x.sku] - ordSug(g, x); if (r) { r.textContent = 'แนะนำ ' + ordSug(g, x) + (n ? ' (' + (n > 0 ? '+' : '') + n + ')' : ''); r.style.color = n ? 'var(--amber-dark)' : ''; } });
+    g.items.forEach(function (x, i) { var r = document.getElementById('od' + gi + '_' + i), n = D[x.sku] - ordSug(g, x); if (r) { r.textContent = 'แนะนำ ' + ordSug(g, x) + (n ? ' (' + (n > 0 ? '+' : '') + n + ')' : ''); r.style.color = n ? 'var(--amber-dark)' : ''; } var w = document.getElementById('ol' + gi + '_' + i), lw = g.late ? '' : ordLow(x, D[x.sku]); if (w) { w.textContent = lw; w.style.display = lw ? '' : 'none'; if (lw) low++; } });
+    if (low) e.innerHTML += '<div style="text-align:center;margin-top:6px;font-weight:700;color:var(--amber-dark)">⚠️ ' + low + ' รายการ อาจหมดก่อนรอบหน้า</div>';
     btn.className = 'btn' + (t.dirty ? '' : ' ghost');
     btn.textContent = !t.dirty ? (g.late || !t.q ? '✓ บันทึกแล้ว' : '📋 คัดลอกรายการสั่งอีกครั้ง') : !t.q ? 'บันทึกว่าไม่สั่งรอบนี้' : g.late ? '✓ บันทึกยอดสั่งจริง ' + t.q + ' ชิ้น' : '✓ บันทึกและคัดลอก ' + t.q + ' ชิ้น';
     document.getElementById('ow' + gi).textContent = g.saved ? (t.dirty ? 'แก้แล้ว ยังไม่ได้บันทึก' : 'บันทึกโดย ' + g.saved.by + ' · ' + thDate(g.saved.day) + ' ' + g.saved.at) : 'ยังไม่ได้บันทึก';
@@ -2194,7 +2215,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
         if (!g.late && (g.decision === 'skip' || g.decision === 'topup')) html += '<div class="card soft" style="padding:8px 12px;margin:0 0 6px;border-left:4px solid ' + (g.decision === 'skip' ? 'var(--amber-dark)' : 'var(--go)') + '"><b>' + (g.decision === 'skip' ? '⏭️ แนะนำข้ามรอบนี้' : '➕ เติมให้ถึงขั้นต่ำ') + '</b><div class="note">' + h(g.reason || '') + '</div></div>';
         html += '<div class="card soft" style="padding:4px 14px">' + g.items.map(function (x, i) {
           var q = ordQty(x), id = gi + '_' + i, meta = x.extra ? 'เพิ่มเอง' : 'ขาย ' + x.rate + '/วัน · เหลือ ' + x.onHand + ' · อายุ ' + x.life + ' วัน';
-          if (sv) return '<div class="row" style="padding:9px 0' + (i ? '' : ';border-top:0') + '"><div' + (x.extra || g.late ? '' : ' data-oi="' + id + '" role="button"') + ' style="flex:1;min-width:0;cursor:pointer"><div style="line-height:1.3">' + (x.hero ? '⭐ ' : '') + h(x.name) + '</div><div class="note">' + (g.late ? '' : meta + '<br>') + '<b id="od' + id + '"></b></div></div>' +
+          if (sv) return '<div class="row" style="padding:9px 0' + (i ? '' : ';border-top:0') + '"><div' + (x.extra || g.late ? '' : ' data-oi="' + id + '" role="button"') + ' style="flex:1;min-width:0;cursor:pointer"><div style="line-height:1.3">' + (x.hero ? '⭐ ' : '') + h(x.name) + '</div><div class="note">' + (g.late ? '' : meta + '<br>') + '<b id="od' + id + '"></b></div><div id="ol' + id + '" style="display:none;font-size:13px;font-weight:700;line-height:1.35;color:var(--amber-dark)"></div></div>' +
             '<div class="ostp"><button data-ob="' + id + '" data-d="-1" aria-label="ลด">−</button><input id="oq' + id + '" inputmode="numeric" aria-label="สั่งจริง ' + h(x.name) + '" value="' + ordDraft(b, g)[x.sku] + '"><button data-ob="' + id + '" data-d="1" aria-label="เพิ่ม">+</button></div></div>';
           return '<div class="row" data-oi="' + gi + '_' + i + '" style="cursor:pointer' + (i ? '' : ';border-top:0') + '"><div>' + (x.hero ? '⭐ ' : '') + h(x.name) + '<div class="note">' + x.rate + '/วัน · เหลือ ' + x.onHand + ' · อายุ ' + x.life + ' วัน' + (x.out ? ' · หมดก่อนปิด ' + x.out + ' วัน' : '') + (x.short ? ' · ⚠️ อายุสั้นกว่ารอบส่ง ' + x.short + ' วัน' : '') + '</div></div><b>' + q + ' ชิ้น' + (x.topup ? ' <small class="note">(+' + x.topup + ')</small>' : '') + ' ›</b></div>';
         }).join('') + (sv ? (g.more && g.more.length ? '<select id="oa' + gi + '" class="oadd"><option value="">＋ เพิ่มสินค้าอื่นของ ' + h(g.th) + '</option>' + g.more.map(function (m) { return '<option value="' + h(m.sku) + '">' + h(m.name) + '</option>'; }).join('') + '</select>' : '') +
@@ -2841,6 +2862,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     else if (a === 'product.decide') { D.preq = (D.preq || []).filter(function (x) { return d.ids.indexOf(x.id) < 0; }); if (d.act === 'name') D.unn = (D.unn || []).filter(function (x) { return x.sku !== d.sku; }); r = { ok: true, done: d.ids.length }; }
     else if (a === 'product.create') r = d.boxCode === '1005122' ? { ok: false, dup: { sku: '1005122', name: 'ครัวซองเนยสด' }, message: 'มีแล้ว' } : { ok: true };
     else if (a === 'aud.board') r = demoAudBoard();
+    else if (a === 'order.due') r = { ok: true, due: [] };
     else if (a === 'order.submit') r = { ok: true, by: 'บัว', at: '10:32', day: '2026-12-21' };
     else if (a === 'aud.order') r = { ok: true, canSave: !/[?&]aud=1/.test(location.search), branch: d.branch, day: '2026-12-19', from: '2026-12-07', to: '2026-12-18', days: 12, rule: 'profit', hero: 20, sups: [
       { sup: 'AMZ', th: 'อบเอง AMZ', order: '2026-12-21', orderDow: 'จันทร์', arrive: '2026-12-25', arriveDow: 'ศุกร์', next: '2026-12-29', min: 1200, baht: 1222, under: 0, decision: 'topup', profit: 23, reason: 'ยอดที่คุ้มสั่ง ฿579 ต่ำกว่าขั้นต่ำ ฿1200 · เติมให้ถึงขั้นต่ำคาดกำไร ฿23 ดีกว่าข้ามรอบ (฿-149)', items: [
@@ -2890,7 +2912,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = 'sb20261229p';
+  var BUILD = 'sb20261229q';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
