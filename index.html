@@ -1256,7 +1256,8 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     });
     function restOf(g) { return C.items.filter(function (it) { return it.cat === 'เบเกอรี่' && grpOf(it) === g && !it.pin && !it.recount && two(it) && !dr.pick[it.sku] && !dr.out[it.sku]; }); }
     function restDraw() {
-      $app.querySelectorAll('.rest').forEach(function (b) { var n = restOf(b.getAttribute('data-rest')).length, g = b.getAttribute('data-rest'); b.classList.remove('ask'); b.style.display = n ? '' : 'none'; b.textContent = 'ที่ยังไม่ใส่ใน ' + grpShort(g) + ' อีก ' + n + ' ตัว = หมด'; });
+      var cqe = document.getElementById('cq'), srch = cqe && cqe.value.trim().length >= 2; // hidden while searching
+      $app.querySelectorAll('.rest').forEach(function (b) { var n = restOf(b.getAttribute('data-rest')).length, g = b.getAttribute('data-rest'); b.classList.remove('ask'); b.style.display = n && !srch ? '' : 'none'; b.textContent = 'ที่ยังไม่ใส่ใน ' + grpShort(g) + ' อีก ' + n + ' ตัว = หมด'; });
     }
     if (!C.opening) $app.querySelectorAll('.chd').forEach(function (hd) {
       var g = hd.getAttribute('data-gh'), box = hd.nextElementSibling;
@@ -2705,7 +2706,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = 'sb20261229a';
+  var BUILD = 'sb20261229b';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
