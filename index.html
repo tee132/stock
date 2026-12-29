@@ -1073,7 +1073,8 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
   function soonList() {
     view(topBar(true) + '<h1>📦 ของที่กำลังจะมา</h1><p class="sub">ยังไม่ถึงกำหนดส่ง ถ้าของมาถึงแล้ว กดรับได้เลย</p>' +
       S.soon.map(function (d, i) {
-        return '<div class="card"><div class="row"><div><b>' + h(d.no) + '</b><br><small>กำหนดส่ง ' + thDate(d.due) + ' · ' + d.lines.length + ' รายการ</small></div><button class="fix" data-i="' + i + '">มาแล้ว รับเลย</button></div></div>';
+        return '<div class="card"><div class="row"><div><b>' + h(d.sup || (d.from ? 'ของโอนจาก' + d.from : d.no)) + '</b><br><small>กำหนดส่ง <b>' + thDate(d.due) + '</b>' + (d.sup ? '<br>ใบกำกับ ' + h(d.no) : '') + '</small></div><button class="fix" data-i="' + i + '">มาแล้ว รับเลย</button></div>' +
+          '<details' + (d.lines.length <= 8 ? ' open' : '') + ' style="padding:2px 0 8px"><summary style="padding:8px 0;color:var(--sky);font-weight:600;font-size:15px;cursor:pointer">รายการในใบ ' + d.lines.length + ' รายการ</summary>' + d.lines.map(function (l) { return '<div class="row"><div>' + h(l.name) + '</div><span class="q">' + l.qty + '</span></div>'; }).join('') + '</details></div>';
       }).join(''), '<button class="btn ghost" id="hm">กลับหน้าแรก</button>');
     onBack(home);
     document.getElementById('hm').onclick = home;
@@ -3074,7 +3075,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = 'sb20261229t';
+  var BUILD = 'sb20261229u';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
