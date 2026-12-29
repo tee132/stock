@@ -119,6 +119,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
 .stepper input{box-sizing:border-box;width:76px;height:56px;line-height:56px;padding:0;margin:0;border:0;border-radius:0;text-align:center;vertical-align:middle;font-size:32px;font-weight:800;font-family:-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);background:transparent;-webkit-appearance:none;appearance:none;-moz-appearance:textfield}
 .stepper input::-webkit-inner-spin-button,.stepper input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .stepper.waste input{color:var(--red)}
+.ostp{flex:none;display:flex;align-items:center;gap:4px}.ostp button{width:44px;height:44px;border-radius:12px;border:2px solid #8793A0;background:#fff;font-size:24px;font-weight:700;color:var(--ink);cursor:pointer;padding:0}.ostp input{width:46px;height:44px;border:0;text-align:center;font:inherit;font-size:22px;font-weight:800;padding:0;background:transparent;color:var(--ink)}.oadd{width:100%;height:46px;margin:8px 0 0;border:2px dashed #8793A0;border-radius:12px;background:#fff;font:inherit;font-size:15px;color:var(--ink);padding:0 10px}
 .row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);gap:8px}
 .row:last-child{border-bottom:0}
 .row .q{font-weight:700;white-space:nowrap}
@@ -1998,38 +1999,105 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     call('aud.order', { branch: b }).then(function (r) { if (!r.ok) return toast(r.message, true); r.t = Date.now(); S.ord = S.ord || {}; S.ord[b] = r; cb(r); }).catch(net);
   }
   function ordQty(x) { return x.want + (x.topup || 0); }
+  /* สั่งจริง (Tee 29 Dec): every item starts at the app's number (or what was saved); the manager moves it to what they really order, then saves. */
+  function ordKey(b, g) { return b + '|' + g.sup + '|' + g.order; }
+  function ordDraft(b, g) {
+    var k = ordKey(b, g), D = S.odq = S.odq || {};
+    if (!D[k]) {
+      D[k] = {};
+      (g.more || []).slice().forEach(function (m) { if (g.saved && g.saved.q[m.sku] > 0) ordExtra(g, m.sku); });
+      g.items.forEach(function (x) { D[k][x.sku] = g.saved ? g.saved.q[x.sku] || 0 : ordQty(x); });
+    }
+    g.items.forEach(function (x) { if (D[k][x.sku] == null) D[k][x.sku] = g.saved ? g.saved.q[x.sku] || 0 : ordQty(x); });
+    return D[k];
+  }
+  function ordExtra(g, sku) {
+    var m = g.more.filter(function (y) { return y.sku === sku; })[0]; if (!m) return;
+    g.more = g.more.filter(function (y) { return y !== m; }); g.items.push({ sku: m.sku, name: m.name, want: 0, topup: 0, extra: true });
+  }
+  function ordSug(g, x) { return g.saved && g.saved.s[x.sku] != null ? g.saved.s[x.sku] : ordQty(x); }
+  function ordSum(g, D) {
+    var r = { s: 0, q: 0, b: 0, no: 0, dirty: !g.saved };
+    g.items.forEach(function (x) { var q = D[x.sku]; r.s += ordSug(g, x); r.q += q; r.b += q * (x.cost || 0); if (q && !x.cost) r.no++; if (g.saved && q !== (g.saved.q[x.sku] || 0)) r.dirty = true; });
+    return r;
+  }
+  function ordPaint(b, g, gi) {
+    var D = ordDraft(b, g), t = ordSum(g, D), e = document.getElementById('os' + gi), btn = $app.querySelector('[data-osv="' + gi + '"]'); if (!e) return;
+    e.innerHTML = '<div style="display:flex;gap:8px;text-align:center"><div style="flex:1"><div class="note">แอปแนะนำ</div><b style="font-size:22px">' + t.s + '</b></div><div style="flex:1"><div class="note">สั่งจริง</div><b style="font-size:22px;color:var(--go-dark)">' + t.q + '</b></div><div style="flex:1"><div class="note">ต่างกัน</div><b style="font-size:22px">' + (t.q > t.s ? '+' : '') + (t.q - t.s) + '</b></div></div>' +
+      '<div class="note" style="text-align:center;margin-top:2px">' + baht(Math.round(t.b)) + (t.no ? ' (ไม่รวม ' + t.no + ' รายการที่ไม่มีราคาทุน)' : '') + ' · ขั้นต่ำ ' + baht(g.min) + (t.q && t.b < g.min && !t.no ? ' · <b style="color:var(--amber-dark)">ยังขาด ' + baht(Math.ceil(g.min - t.b)) + '</b>' : '') + '</div>';
+    g.items.forEach(function (x, i) { var r = document.getElementById('od' + gi + '_' + i), n = D[x.sku] - ordSug(g, x); if (r) { r.textContent = 'แนะนำ ' + ordSug(g, x) + (n ? ' (' + (n > 0 ? '+' : '') + n + ')' : ''); r.style.color = n ? 'var(--amber-dark)' : ''; } });
+    btn.className = 'btn' + (t.dirty ? '' : ' ghost');
+    btn.textContent = !t.dirty ? (g.late || !t.q ? '✓ บันทึกแล้ว' : '📋 คัดลอกรายการสั่งอีกครั้ง') : !t.q ? 'บันทึกว่าไม่สั่งรอบนี้' : g.late ? '✓ บันทึกยอดสั่งจริง ' + t.q + ' ชิ้น' : '✓ บันทึกและคัดลอก ' + t.q + ' ชิ้น';
+    document.getElementById('ow' + gi).textContent = g.saved ? (t.dirty ? 'แก้แล้ว ยังไม่ได้บันทึก' : 'บันทึกโดย ' + g.saved.by + ' · ' + thDate(g.saved.day) + ' ' + g.saved.at) : 'ยังไม่ได้บันทึก';
+  }
+  function ordCopy(t) {
+    var done = function () { toast('คัดลอกแล้ว วางในแชท LINE ได้เลย'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { window.prompt('คัดลอกข้อความนี้', t); });
+    else window.prompt('คัดลอกข้อความนี้', t);
+  }
+  function ordSave(b, g, gi, btn) {
+    var D = ordDraft(b, g), t = ordSum(g, D);
+    if (t.q && !g.late) ordCopy(ordText(b, g)); // first: iPhone only allows copying inside the tap
+    if (!t.dirty) return;
+    btn.disabled = true; g.key = g.key || ('ord-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10));
+    call('order.submit', { branch: b, sup: g.sup, order: g.order, lines: g.items.map(function (x) { return { sku: x.sku, s: ordSug(g, x), q: D[x.sku] }; }) }, g.key).then(function (r) {
+      btn.disabled = false; g.key = null;
+      if (!r.ok) return toast(r.message, true);
+      var was = g.saved && g.saved.s, q = {}, sg = {};
+      g.items.forEach(function (x) { sg[x.sku] = was && was[x.sku] != null ? was[x.sku] : ordQty(x); q[x.sku] = D[x.sku]; });
+      g.saved = { by: r.by, at: r.at, day: r.day, q: q, s: sg };
+      ordPaint(b, g, gi); if (g.late || !t.q) toast('บันทึกแล้ว');
+    }).catch(function (e) { btn.disabled = false; net(e); }); // same key on retry: never saved twice
+  }
+  function ordBind(b, P) {
+    P.sups.forEach(function (g, gi) {
+      var D = ordDraft(b, g);
+      g.items.forEach(function (x, i) {
+        var inp = document.getElementById('oq' + gi + '_' + i); if (!inp) return;
+        var set = function (v) { D[x.sku] = Math.max(0, Math.min(999, v)); g.key = null; ordPaint(b, g, gi); };
+        inp.oninput = function () { inp.value = inp.value.replace(/\D/g, '').slice(0, 3); set(Number(inp.value || 0)); };
+        inp.onfocus = function () { inp.select(); }; inp.onblur = function () { inp.value = D[x.sku]; };
+        $app.querySelectorAll('[data-ob="' + gi + '_' + i + '"]').forEach(function (k) { k.onclick = function () { set(D[x.sku] + Number(k.getAttribute('data-d'))); inp.value = D[x.sku]; }; });
+      });
+      var add = document.getElementById('oa' + gi); if (add) add.onchange = function () { var y = window.scrollY; ordExtra(g, add.value); D[g.items[g.items.length - 1].sku] = 1; g.key = null; orderView(b); window.scrollTo(0, y); };
+      var btn = $app.querySelector('[data-osv="' + gi + '"]'); if (btn) { btn.onclick = function () { ordSave(b, g, gi, btn); }; ordPaint(b, g, gi); }
+    });
+  }
   function ordText(b, g) {
-    var L = g.items.filter(function (x) { return ordQty(x) > 0; });
-    return 'สั่ง ' + g.th + ' · ' + b + '\nส่งวัน' + g.arriveDow + ' ' + thDate(g.arrive) + '\n' + L.map(function (x) { return '- ' + x.name + ' ' + ordQty(x) + ' ชิ้น'; }).join('\n') +
-      '\nรวม ' + L.reduce(function (s, x) { return s + ordQty(x); }, 0) + ' ชิ้น';
+    var D = S.ord[b] && S.ord[b].canSave ? ordDraft(b, g) : g.saved ? g.saved.q : null, qty = function (x) { return D ? D[x.sku] || 0 : ordQty(x); };
+    var L = g.items.filter(function (x) { return qty(x) > 0; });
+    return 'สั่ง ' + g.th + ' · ' + b + '\nส่งวัน' + g.arriveDow + ' ' + thDate(g.arrive) + '\n' + L.map(function (x) { return '- ' + x.name + ' ' + qty(x) + ' ชิ้น'; }).join('\n') +
+      '\nรวม ' + L.reduce(function (s, x) { return s + qty(x); }, 0) + ' ชิ้น';
   }
   function orderView(b, sku) {
     orderLoad(b, function (P) {
       if (sku) { var hit = null; P.sups.forEach(function (g) { g.items.forEach(function (x) { if (x.sku === sku) hit = { g: g, x: x }; }); }); if (hit) return orderItem(b, hit.g, hit.x); toast('ไม่มีข้อมูลรอบสั่งของสินค้านี้', true); }
-      var html = topBar(true, null) + '<h1>ยอดสั่งเบเกอรี่แนะนำ</h1><p class="sub">' + h(b) + ' · ขายจริง ' + P.days + ' วัน (' + h(thDate(P.from)) + '–' + h(thDate(P.to)) + ')</p>';
+      var html = topBar(true, null) + '<h1>' + (P.canSave ? 'สั่งเบเกอรี่' : 'ยอดสั่งเบเกอรี่แนะนำ') + '</h1><p class="sub">' + h(b) + ' · ขายจริง ' + P.days + ' วัน (' + h(thDate(P.from)) + '–' + h(thDate(P.to)) + ')</p>';
       if (!P.sups.length) html += '<div class="card soft note">ยังไม่มีข้อมูลเบเกอรี่ของสาขานี้</div>';
       P.sups.forEach(function (g, gi) {
+        if (P.canSave) ordDraft(b, g);
+        var sv = P.canSave;
+        if (g.late) html += '<div class="card soft" style="padding:8px 12px;margin:14px 0 0;border-left:4px solid var(--amber-dark)"><b>รอบที่ผ่านมา ยังไม่ได้บันทึกยอดสั่งจริง</b></div>';
         var pcs = g.items.reduce(function (s, x) { return s + ordQty(x); }, 0);
         html += '<div class="cat">🚚 ' + h(g.th) + ' · สั่ง' + h(g.orderDow) + ' ' + h(thDate(g.order)) + ' → ถึง' + h(g.arriveDow) + ' ' + h(thDate(g.arrive)) + '</div>';
-        html += '<p class="note" style="margin:0 0 6px">รวม ' + pcs + ' ชิ้น · ' + baht(g.baht) + ' · ขั้นต่ำ ' + baht(g.min) + (g.under ? ' · <b style="color:var(--amber-dark)">ยังขาด ' + baht(g.under) + '</b>' : g.baht ? ' · <b style="color:var(--go)">ถึงขั้นต่ำ</b>' : '') + (g.decision === 'order' && g.profit != null ? ' · คาดกำไร ' + baht(g.profit) : '') + '</p>';
-        if (g.pending && g.pending.length) html += '<div class="card soft" style="padding:8px 12px;margin:0 0 6px;border-left:4px solid var(--sky,#0369A1)"><b>📄 มีใบกำกับรอส่งแล้ว</b><div class="note">' + g.pending.map(function (p) { return h(p.ref) + ' ถึง ' + h(thDate(p.day)); }).join(' · ') + ' · อาจสั่งรอบนี้ไปแล้ว ตรวจก่อนสั่งซ้ำ</div></div>';
-        if (g.decision === 'skip' || g.decision === 'topup') html += '<div class="card soft" style="padding:8px 12px;margin:0 0 6px;border-left:4px solid ' + (g.decision === 'skip' ? 'var(--amber-dark)' : 'var(--go)') + '"><b>' + (g.decision === 'skip' ? '⏭️ แนะนำข้ามรอบนี้' : '➕ เติมให้ถึงขั้นต่ำ') + '</b><div class="note">' + h(g.reason || '') + '</div></div>';
+        if (!sv) html += '<p class="note" style="margin:0 0 6px">รวม ' + pcs + ' ชิ้น · ' + baht(g.baht) + ' · ขั้นต่ำ ' + baht(g.min) + (g.under ? ' · <b style="color:var(--amber-dark)">ยังขาด ' + baht(g.under) + '</b>' : g.baht ? ' · <b style="color:var(--go)">ถึงขั้นต่ำ</b>' : '') + (g.decision === 'order' && g.profit != null ? ' · คาดกำไร ' + baht(g.profit) : '') + '</p>' + (g.saved ? '<p class="note" style="margin:0 0 6px"><b>สั่งจริง ' + Object.keys(g.saved.q).reduce(function (a, k) { return a + g.saved.q[k]; }, 0) + ' ชิ้น</b> · บันทึกโดย ' + h(g.saved.by) + ' ' + h(thDate(g.saved.day)) + ' ' + h(g.saved.at) + '</p>' : '');
+        if (!g.late && g.pending && g.pending.length) html += '<div class="card soft" style="padding:8px 12px;margin:0 0 6px;border-left:4px solid var(--sky,#0369A1)"><b>📄 มีใบกำกับรอส่งแล้ว</b><div class="note">' + g.pending.map(function (p) { return h(p.ref) + ' ถึง ' + h(thDate(p.day)); }).join(' · ') + ' · อาจสั่งรอบนี้ไปแล้ว ตรวจก่อนสั่งซ้ำ</div></div>';
+        if (!g.late && (g.decision === 'skip' || g.decision === 'topup')) html += '<div class="card soft" style="padding:8px 12px;margin:0 0 6px;border-left:4px solid ' + (g.decision === 'skip' ? 'var(--amber-dark)' : 'var(--go)') + '"><b>' + (g.decision === 'skip' ? '⏭️ แนะนำข้ามรอบนี้' : '➕ เติมให้ถึงขั้นต่ำ') + '</b><div class="note">' + h(g.reason || '') + '</div></div>';
         html += '<div class="card soft" style="padding:4px 14px">' + g.items.map(function (x, i) {
-          var q = ordQty(x);
+          var q = ordQty(x), id = gi + '_' + i, meta = x.extra ? 'เพิ่มเอง' : 'ขาย ' + x.rate + '/วัน · เหลือ ' + x.onHand + ' · อายุ ' + x.life + ' วัน';
+          if (sv) return '<div class="row" style="padding:9px 0' + (i ? '' : ';border-top:0') + '"><div' + (x.extra || g.late ? '' : ' data-oi="' + id + '" role="button"') + ' style="flex:1;min-width:0;cursor:pointer"><div style="line-height:1.3">' + (x.hero ? '⭐ ' : '') + h(x.name) + '</div><div class="note">' + (g.late ? '' : meta + '<br>') + '<b id="od' + id + '"></b></div></div>' +
+            '<div class="ostp"><button data-ob="' + id + '" data-d="-1" aria-label="ลด">−</button><input id="oq' + id + '" inputmode="numeric" aria-label="สั่งจริง ' + h(x.name) + '" value="' + ordDraft(b, g)[x.sku] + '"><button data-ob="' + id + '" data-d="1" aria-label="เพิ่ม">+</button></div></div>';
           return '<div class="row" data-oi="' + gi + '_' + i + '" style="cursor:pointer' + (i ? '' : ';border-top:0') + '"><div>' + (x.hero ? '⭐ ' : '') + h(x.name) + '<div class="note">' + x.rate + '/วัน · เหลือ ' + x.onHand + ' · อายุ ' + x.life + ' วัน' + (x.out ? ' · หมดก่อนปิด ' + x.out + ' วัน' : '') + (x.short ? ' · ⚠️ อายุสั้นกว่ารอบส่ง ' + x.short + ' วัน' : '') + '</div></div><b>' + q + ' ชิ้น' + (x.topup ? ' <small class="note">(+' + x.topup + ')</small>' : '') + ' ›</b></div>';
-        }).join('') + (pcs ? '<button class="btn ghost" data-oc="' + gi + '" style="margin:6px 0 8px;font-size:15px">📋 คัดลอกรายการสั่ง ' + h(g.th) + '</button>' : '') + '</div>';
+        }).join('') + (sv ? (g.more && g.more.length ? '<select id="oa' + gi + '" class="oadd"><option value="">＋ เพิ่มสินค้าอื่นของ ' + h(g.th) + '</option>' + g.more.map(function (m) { return '<option value="' + h(m.sku) + '">' + h(m.name) + '</option>'; }).join('') + '</select>' : '') +
+          '<div id="os' + gi + '" style="padding:10px 0 4px"></div><button class="btn" data-osv="' + gi + '" style="margin:6px 0 4px;font-size:17px"></button><div class="note" id="ow' + gi + '" style="text-align:center;margin-bottom:8px"></div>' : pcs ? '<button class="btn ghost" data-oc="' + gi + '" style="margin:6px 0 8px;font-size:15px">📋 คัดลอกรายการสั่ง ' + h(g.th) + '</button>' : '') + '</div>';
       });
-      html += '<p class="note" style="margin:8px 0">(+n) = เติมให้ถึงขั้นต่ำของผู้ขาย' + (P.rule === 'profit' ? ' · ⭐ = ตัวขายดีของสาขา · ยอดแนะนำคิดจากกำไรที่คาดว่าจะได้ หักของที่อาจหมดอายุ' : '') + '</p>';
+      html += '<p class="note" style="margin:8px 0">' + (P.canSave ? 'แนะนำ = ยอดที่แอปแนะนำ · ในวงเล็บ = สั่งจริงต่างจากที่แนะนำกี่ชิ้น' : '(+n) = เติมให้ถึงขั้นต่ำของผู้ขาย') + (P.rule === 'profit' ? ' · ⭐ = ตัวขายดีของสาขา · ยอดแนะนำคิดจากกำไรที่คาดว่าจะได้ หักของที่อาจหมดอายุ' : '') + '</p>';
       view(html, '<button class="btn ghost" id="bk">กลับ</button>');
       var back = function () { if (isAud()) audBranch(b); else { S.tab = 'stock'; home(); } };
       onBack(back); document.getElementById('bk').onclick = back;
       $app.querySelectorAll('[data-oi]').forEach(function (el) { el.onclick = function () { var p = el.getAttribute('data-oi').split('_'), g = P.sups[+p[0]]; orderItem(b, g, g.items[+p[1]]); }; });
-      $app.querySelectorAll('[data-oc]').forEach(function (el) { el.onclick = function () {
-        var t = ordText(b, P.sups[+el.getAttribute('data-oc')]);
-        var done = function () { toast('คัดลอกแล้ว วางในแชท LINE ได้เลย'); };
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { window.prompt('คัดลอกข้อความนี้', t); });
-        else window.prompt('คัดลอกข้อความนี้', t);
-      }; });
+      $app.querySelectorAll('[data-oc]').forEach(function (el) { el.onclick = function () { ordCopy(ordText(b, P.sups[+el.getAttribute('data-oc')])); }; });
+      if (P.canSave) ordBind(b, P);
     });
   }
   function orderItem(b, g, x) {
@@ -2658,7 +2726,8 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     else if (a === 'product.decide') { D.preq = (D.preq || []).filter(function (x) { return d.ids.indexOf(x.id) < 0; }); if (d.act === 'name') D.unn = (D.unn || []).filter(function (x) { return x.sku !== d.sku; }); r = { ok: true, done: d.ids.length }; }
     else if (a === 'product.create') r = d.boxCode === '1005122' ? { ok: false, dup: { sku: '1005122', name: 'ครัวซองเนยสด' }, message: 'มีแล้ว' } : { ok: true };
     else if (a === 'aud.board') r = demoAudBoard();
-    else if (a === 'aud.order') r = { ok: true, branch: d.branch, day: '2026-12-19', from: '2026-12-07', to: '2026-12-18', days: 12, rule: 'profit', hero: 20, sups: [
+    else if (a === 'order.submit') r = { ok: true, by: 'บัว', at: '10:32', day: '2026-12-21' };
+    else if (a === 'aud.order') r = { ok: true, canSave: !/[?&]aud=1/.test(location.search), branch: d.branch, day: '2026-12-19', from: '2026-12-07', to: '2026-12-18', days: 12, rule: 'profit', hero: 20, sups: [
       { sup: 'AMZ', th: 'อบเอง AMZ', order: '2026-12-21', orderDow: 'จันทร์', arrive: '2026-12-25', arriveDow: 'ศุกร์', next: '2026-12-29', min: 1200, baht: 1222, under: 0, decision: 'topup', profit: 23, reason: 'ยอดที่คุ้มสั่ง ฿579 ต่ำกว่าขั้นต่ำ ฿1200 · เติมให้ถึงขั้นต่ำคาดกำไร ฿23 ดีกว่าข้ามรอบ (฿-149)', items: [
         { sku: '1005236', name: 'ครอฟเฟิลชูการ์ AMZ', life: 6, cost: 24.85, est: false, price: 41.58, hero: true, pexp: 0.31, rate: 2.5, rate7: 3, out: 2, waste: 0, recv: 12, onHand: 7, left: 0, cover: 4, short: 0, want: 11, topup: 0,
           daily: [['07/12', 4, 0], ['08/12', 1, 0], ['09/12', 2, 1], ['10/12', 1, 0], ['11/12', 0, 0], ['12/12', 1, 0], ['13/12', 7, 1], ['14/12', 1, 0], ['15/12', 6, 0], ['16/12', 3, 0], ['17/12', 2, 0], ['18/12', 3, 0]] },
@@ -2706,7 +2775,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = 'sb20261229b';
+  var BUILD = 'sb20261229o';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
