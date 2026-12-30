@@ -12,7 +12,7 @@
 // TEST copy of the stall stock app on Cloudflare. Nothing here is secret; records need LINE sign-in.
 var BASE='https://stall-app.stall-apps.workers.dev',LIFF_ID='2013002799-EAkjWllS';
 fetch(BASE+'/page?liff='+LIFF_ID).then(function(r){if(!r.ok)throw r.status;return r.text()})
-.then(function(h){document.open();document.write(h+'<div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99999;background:#B3261E;color:#fff;font:12px Tahoma,sans-serif;padding:2px 10px;border-radius:0 0 8px 8px;pointer-events:none">ระบบทดสอบ ไม่ใช่ของจริง</div>');document.close()})
+.then(function(h){h=h.replace('{liff.login();return}','{liff.login({redirectUri:location.origin+location.pathname});return}');document.open();document.write(h+'<div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99999;background:#B3261E;color:#fff;font:12px Tahoma,sans-serif;padding:2px 10px;border-radius:0 0 8px 8px;pointer-events:none">ระบบทดสอบ ไม่ใช่ของจริง</div>');document.close()})
 .catch(function(e){document.body.textContent='เปิดแอปไม่ได้ ลองปิดแล้วเปิดใหม่ ('+e+')'});
 </script>
 </body>
