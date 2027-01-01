@@ -2402,8 +2402,8 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     html += '<div class="card soft" style="padding:4px 14px">' +
       row('ขายต่อวัน (รวมวันที่ของหมด)', x.rate + ' ชิ้น') + (x.rate7 != null ? row('ขายต่อวัน 7 วันล่าสุด', x.rate7 + ' ชิ้น') : '') +
       row('หมดก่อนปิดร้าน', x.out + ' วัน') + row('รับเข้า / ทิ้ง', x.recv + ' / ' + x.waste + ' ชิ้น') +
-      row('เหลือตอนนี้', x.onHand + ' ชิ้น') + row('อายุสินค้า', x.life + ' วัน') + row('ต้นทุน', baht(x.cost) + (x.est ? ' <small class="note">(ประมาณ)</small>' : '')) +
-      (x.price != null ? row('ราคาขายเฉลี่ย', baht(x.price)) + row('กำไรต่อชิ้นที่ขายได้', baht(Math.round((x.price - x.cost) * 100) / 100)) : '') +
+      row('เหลือตอนนี้', x.onHand + ' ชิ้น') + row('อายุสินค้า', x.life + ' วัน') + row('ต้นทุน (ก่อน VAT)', baht(x.cost) + (x.est ? ' <small class="note">(ประมาณ)</small>' : '')) +
+      (x.price != null ? row('ราคาขายเฉลี่ย (ก่อน VAT)', baht(x.price)) + row('กำไรต่อชิ้นที่ขายได้', baht(Math.round((x.price - x.cost) * 100) / 100)) : '') +
       (x.hero ? row('⭐ ตัวขายดีของสาขา', 'ของหมด = เสียโอกาสเพิ่ม ' + baht(P.hero || 20) + '/ชิ้น') : '') + '</div>';
     html += '<div class="cat">🚚 รอบสั่ง ' + h(g.th) + '</div><div class="card soft" style="padding:4px 14px">' +
       row('สั่งวัน' + h(g.orderDow), h(thDate(g.order))) + row('ของถึงวัน' + h(g.arriveDow), h(thDate(g.arrive))) + row('รอบส่งถัดไป', h(thDate(g.next)) + ' (' + x.cover + ' วัน)') +
@@ -3075,7 +3075,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = 'sb20261229u';
+  var BUILD = 'sb20270101a';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
