@@ -274,7 +274,14 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
 
   /* ---------------- game (cups vs rival, league, audit) ---------------- */
   var CMC = { 3: ['เขียว', '#1E8E3E', '#E6F4EA'], 2: ['เหลือง', '#D9A300', '#FFF6D6'], 1: ['แดง', '#C5221F', '#FCE8E6'] };
+  /* Tee 2 Jan 2027: a branch given full sales points (over 500 cups a day, or growth above the line) shows a passed sales ring, so ring, star count and score agree. Display only. */
+  function kpiFull(g) {
+    var x = g && g.comm && g.comm.x; if (!x || !(x.big || x.hot) || !g.kpi) return;
+    g.kpi.forEach(function (k) { if (k.k === 'tgt') { k.ok = true; k.p = 100; } });
+    g.stars = g.kpi.filter(function (k) { return k.ok; }).length;
+  }
   function gameStats(g) {
+    kpiFull(g);
     var a = g.audit, pass = a && a.score >= 95;
     return '<div class="gst"><div>' + (g.streak ? '🔥' : '⚡') + ' ' + g.streak + ' <small>ถึงเป้าติด</small></div>' +
       (g.comm ? '<div><span style="color:' + CMC[g.comm.c][1] + '">●</span> ' + CMC[g.comm.c][0] + ' <small>สีสาขา</small></div>' : g.rank ? '<div>🏆 ' + g.rank + ' <small>จาก ' + g.of + '</small></div>' : g.score != null ? '<div>🏅 ' + g.score + ' <small>คะแนนรวม</small></div>' : '') +
@@ -302,6 +309,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
   function tagHtml(k) { var x = TAGS[k]; return x ? '<span class="tg ' + x[1] + '">' + x[0] + '</span>' : ''; }
   function gameCards(g, parts) {
     parts = parts || { kpi: 1, mission: 1, league: 1, audit: 1 };
+    kpiFull(g);
     var days = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
     var html = '';
     if (g.kpi && parts.kpi) {
@@ -309,7 +317,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       var lv = commLever(g);
       html += '<div class="gkp">' + g.kpi.map(function (k) {
         var col = k.ok ? 'var(--go)' : 'var(--amber)', none = k.v === null;
-        var val = none ? (k.k === 'cnt' ? 'เริ่มนับแล้ว' : '-') : k.k === 'tgt' ? k.v + '% ของเป้า' : k.k === 'sales' ? (k.v >= 0 ? '+' : '') + k.v + '%' : k.k === 'bpc' ? bpcB(k.v, g.comm && g.comm.x && g.comm.x.bt) : k.k === 'spe' ? 'ขั้น ' + (k.v - 5) + ' จาก 5' : k.v + (k.k === 'cnt' ? ' คะแนน' : '%');
+        var val = none ? (k.k === 'cnt' ? 'เริ่มนับแล้ว' : '-') : k.k === 'tgt' ? (g.comm && g.comm.x && g.comm.x.big ? 'เกิน ' + g.comm.x.big + ' แก้ว/วัน<br>ได้คะแนนเต็ม' : k.v + '% ของเป้า') : k.k === 'sales' ? (k.v >= 0 ? '+' : '') + k.v + '%' : k.k === 'bpc' ? bpcB(k.v, g.comm && g.comm.x && g.comm.x.bt) : k.k === 'spe' ? 'ขั้น ' + (k.v - 5) + ' จาก 5' : k.v + (k.k === 'cnt' ? ' คะแนน' : '%');
         var tgt = k.k === 'sales' ? 'เป้า +' + k.t + '%' : k.k === 'bpc' ? 'เป้า ' + (g.comm && g.comm.x && g.comm.x.bt || 76) + ' บาท' : k.k === 'spe' || k.k === 'tgt' ? '' : k.k === 'cnt' ? 'เป้า ' + k.t + (k.w != null ? ' · เสีย ' + k.w + '%' : '') : 'เป้า ' + k.t + '%';
         return '<div' + (lv ? ' onclick="commLv(this,\'' + k.k + '\')" style="cursor:pointer"' : '') + '><div class="rg" style="background:conic-gradient(' + (none ? '#E5E8EC' : col) + ' ' + k.p + '%,#E5E8EC 0)"><i style="color:' + col + '">' + (k.ok ? '✓' : '') + '</i></div><b>' + KL[k.k] + '</b><small>' + val + (tgt ? '<br>' + tgt : '') + '</small></div>';
       }).join('') + '</div>' + lv + '<div class="note" style="font-size:12px;margin-bottom:8px">เขียว = ถึงเป้า · เหลือง = อีกนิด' + (lv ? ' · <b>แตะแต่ละวง ดูวิธีคิดคะแนน</b>' : '') + '</div>';
@@ -328,7 +336,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
         (au && au.d && g.d && String(au.d).slice(0, 7) < String(g.d).slice(0, 7) ? '<div style="font-size:13px;margin-top:6px;color:var(--mute)">📋 ใช้ผลออดิทรอบเดือนที่แล้ว (' + dTh(au.d) + ') · จะเปลี่ยนเมื่อมีผลตรวจรอบใหม่</div>' : '') +
         commExplain(g) +
         '<details style="margin-top:6px;font-size:12px;color:var(--mute);line-height:1.5"><summary style="cursor:pointer;font-weight:700">สีคิดยังไง</summary>' +
-        '• นับตั้งแต่วันที่ 1 ถึงเมื่อวาน เริ่มใหม่ทุกต้นเดือน<br>• คะแนนส่วนใหญ่มาจากยอดขายเทียบเป้าของสาขาเราเอง<br>• ที่เหลือมาจาก ยอดต่อแก้ว Selected เบเกอรี่<br>• สีก่อนออดิท: รวม 4 เรื่อง 93 ขึ้นไป = เขียว · 80 ถึง 92 = เหลือง · ต่ำกว่า 80 = แดง<br>• ออดิท 95 ขึ้นไป สีขยับขึ้น 1 ขั้น และคะแนน +10%<br>• ออดิทต่ำกว่า 90 สีขยับลง 1 ขั้น และคะแนน −10%<br>• ออดิท 90 ถึง 94.9 สีและคะแนนเท่าเดิม</details></div>';
+        '• นับตั้งแต่วันที่ 1 ถึงเมื่อวาน เริ่มใหม่ทุกต้นเดือน<br>• คะแนนส่วนใหญ่มาจากยอดขายเทียบเป้าของสาขาเราเอง<br>• ที่เหลือมาจาก ยอดต่อแก้ว Selected เบเกอรี่<br>• สีก่อนออดิท: รวม 4 เรื่อง 93 ขึ้นไป = เขียว · 80 ถึง 92 = เหลือง · ต่ำกว่า 80 = แดง<br>• ขายเฉลี่ยเดือนนี้เกิน 500 แก้วต่อวัน หรือยอดขายโตเกิน 15% (สาขาต่ำกว่า 225 แก้วต่อวัน เกิน 25%) = ยอดขายได้คะแนนเต็ม และก่อนออดิทเป็นเขียว<br>• ออดิท 95 ขึ้นไป สีขยับขึ้น 1 ขั้น และคะแนน +10%<br>• ออดิทต่ำกว่า 90 สีขยับลง 1 ขั้น และคะแนน −10%<br>• ออดิท 90 ถึง 94.9 สีและคะแนนเท่าเดิม</details></div>';
     } else
     if (g.top && g.top.length && parts.league) { // Tee 8 Dec: branches outside the top 3 see their score, never their rank
       var rows = g.top.map(function (x, i) { return { b: x.b, p: x.p, s: x.s, n: i + 1, me: i + 1 === g.rank }; });
@@ -400,7 +408,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     var tg = x.tg ? (x.tg.m === 'A' ? 'ยอดขายปีที่แล้ว วันที่เดียวกัน' : x.tg.m === 'B' ? 'ยอดขายเฉลี่ย 28 วันก่อนต้นเดือน' : 'ยอดขายเฉลี่ยต่อวันของสาขา ตั้งแต่ 1 เม.ย.') + (x.tg.g ? ' บวก ' + x.tg.g + '%' : '') + (x.tg.g ? ' (' + (x.tg.g >= 15 ? 'สาขาต่ำกว่า 225 แก้วต่อวัน' : x.tg.g >= 7 ? 'สาขา 225 ถึง 400 แก้วต่อวัน' : 'สาขาเกิน 400 แก้วต่อวัน') + ')' : '') : '';
     var sum = '<div style="border-top:1px dashed #C9CED6;margin-top:10px;padding-top:8px"><b>รวมเป็นคะแนนสาขา</b>' + eq(f1(x.pts[0]) + ' + ' + f1(x.pts[1]) + ' + ' + f1(x.pts[2]) + ' + ' + f1(x.pts[3]) + ' = ' + f1(x.pts[0] + x.pts[1] + x.pts[2] + x.pts[3]) + ((x.big || x.hot) && x.raw > x.pts[0] + x.pts[1] + x.pts[2] + x.pts[3] + 0.05 ? ' → นับ ' + f1(x.raw) + (x.big ? ' (เกิน ' + x.big + ' แก้ว)' : ' (โตเกิน ' + (x.hot ? x.hot.t : '') + '%)') : '')) + '<div style="margin-top:6px">ก่อนออดิท ' + commChip(x.base, x.raw) + ' <span style="color:var(--mute);font-size:12px">93 ขึ้นไป เขียว · 80 ถึง 92 เหลือง · ต่ำกว่า 80 แดง</span></div>' + eq('ออดิท ' + (x.aud == null ? '-' : x.aud) + ' · ' + (x.mult > 1 ? (x.base < 3 ? 'ขึ้น 1 สี' : 'เขียวอยู่แล้ว') : x.mult < 1 ? (x.base > 1 ? 'ลง 1 สี' : 'สีเดิม') : 'สีเดิม') + ' · ' + f1(x.raw) + ' × ' + x.mult.toFixed(2) + ' = ' + f1(x.sc)) + '<div style="margin-top:6px">หลังออดิท ' + commChip(g.comm.c, x.sc) + '</div></div>';
     var P = {}, p = x.v[0], d;
-    if (x.big) P.tgt = st(1, 'สาขาขายเกิน <b>' + x.big + ' แก้วต่อวัน</b> (เฉลี่ยเดือนนี้)') + st(2, 'ได้คะแนนยอดขายสูงสุดทันที ไม่ดูว่าโตกี่ %' + eq('ยอดขาย = ' + f1(x.pts[0]) + ' คะแนน')) + st(3, 'คะแนนรวมก่อนออดิท ไม่ต่ำกว่า 93 (สีเขียว) · จากนั้นออดิทปรับตามปกติ'); else
+    if (x.big) P.tgt = st(1, 'สาขาขายเกิน <b>' + x.big + ' แก้วต่อวัน</b> (เฉลี่ยเดือนนี้)') + st(2, 'ได้คะแนนยอดขายสูงสุดทันที ไม่ดู % ของเป้า' + eq('ยอดขาย = ' + f1(x.pts[0]) + ' คะแนน') + (p == null ? '' : '<div style="color:var(--mute);font-size:12px;margin-top:4px">ตอนนี้ขายได้ ' + p + '% ของเป้า (ดูไว้เฉยๆ ไม่มีผลกับคะแนน)</div>')) + st(3, 'คะแนนรวมก่อนออดิท ไม่ต่ำกว่า 93 (สีเขียว) · จากนั้นออดิทปรับตามปกติ'); else
     if (x.hot) P.tgt = st(1, 'ยอดขายโต <b>' + (x.hot.g >= 0 ? '+' : '') + x.hot.g + '%</b> เทียบ' + (x.tg && x.tg.m === 'A' ? 'ปีที่แล้ว วันที่เดียวกัน' : 'ยอดขายเฉลี่ยของสาขา ตั้งแต่ 1 เม.ย.')) + st(2, 'โตเกิน ' + x.hot.t + '% ได้คะแนนยอดขายสูงสุดทันที' + eq('ยอดขาย = ' + f1(x.pts[0]) + ' คะแนน')) + st(3, 'คะแนนรวมก่อนออดิท ไม่ต่ำกว่า 93 (สีเขียว) · จากนั้นออดิทปรับตามปกติ'); else
     P.tgt = st(1, 'เป้าของสาขา = ' + tg) + st(2, 'ขายได้ <b>' + p + '%</b> ของเป้า' + (x.car ? ' (รวมยอดยกมาจากเดือนก่อน +' + x.car + '%)' : '')) +
       st(3, p >= x.cap ? 'เกิน ' + x.cap + '% นับที่ ' + x.cap + '%' + eq('60 × ' + x.cap + '% = ' + f1(x.pts[0]) + ' คะแนน') : p >= 100 ? 'ถึงเป้าแล้ว ได้ 60 และเพิ่มตามที่เกิน' + eq('60 × ' + p + '% = ' + f1(x.pts[0]) + ' คะแนน') : 'ยังขาดเป้า ' + f1(100 - p) + '% · หัก ' + x.under + ' คะแนนต่อ 1%' + eq('60 − (' + x.under + ' × ' + f1(100 - p) + ') = ' + f1(x.pts[0]) + ' คะแนน')) + '<div style="color:var(--mute);font-size:12px;margin-top:4px">เต็ม 60 · สูงสุด 63 เมื่อขายได้ ' + x.cap + '% ของเป้า</div>';
@@ -3135,7 +3143,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = 'sb20270102b';
+  var BUILD = 'sb20270102c';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
