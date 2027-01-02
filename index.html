@@ -680,7 +680,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       P.more = '<h1>อื่นๆ</h1>' + P.more + '<div class="card soft" style="padding:10px 14px"><b>คุณ' + h(r.user.name) + '</b><div class="note">สาขา' + h(r.user.branch) + (r.user.manager ? ' · ผู้จัดการ' : '') + '</div></div>';
       if (au.tickets) P.more += '<button class="job" id="tkt"><div class="ic" style="background:var(--amber-soft)">🎫</div><div><b>ตั๋วผลต่างจากการตรวจ</b><span>' + au.tickets + ' รายการรอตัดสิน</span></div><div class="go">›</div></button>';
       if (r.user.admin) P.more += '<button class="job" id="audPeek"><div class="ic" style="background:var(--sky-soft)">👀</div><div><b>หน้าทีมออดิท (ดูอย่างเดียว)</b><span>เห็นเหมือนผู้ตรวจ ทั้ง 4 แท็บ</span></div><div class="go">›</div></button>';
-      if (r.user.admin) P.more += '<button class="job" id="holGo"><div class="ic" style="background:var(--go-soft)">📅</div><div><b>วันหยุดและวันงดส่ง</b><span>ใช้คิดยอดสั่งเบเกอรี่แนะนำ</span></div><div class="go">›</div></button>';
+      if (r.user.admin || r.user.manager) P.more += '<button class="job" id="holGo"><div class="ic" style="background:var(--go-soft)">📅</div><div><b>วันหยุดและวันงดส่ง</b><span>ใช้คิดยอดสั่งเบเกอรี่แนะนำ</span></div><div class="go">›</div></button>';
       if (r.user.admin && !r.readOnly) P.more += '<button class="job" id="audGo"><div class="ic" style="background:var(--card)">🔎</div><div><b>ตรวจนับสต็อก (ผู้ตรวจ)</b><span>นับทุกรายการก่อนเที่ยง</span></div><div class="go">›</div></button>';
       if (r.book && r.book.pending && r.book.pending.length) P.more += bookPending(r.book.pending, r.user.admin);
       var cp = money && r.game && r.game.comm && r.game.comm.pay; // Tee 12 Dec: commission so far, managers and owner only
@@ -1872,7 +1872,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       return '<button class="job" data-hid="' + x.id + '"><div style="flex:1;min-width:0"><b>' + h(x.name) + '</b><span>' + h(holSpan(x)) + ' · ' + (lo === hi ? holPct(lo) : holPct(lo) + ' ถึง ' + holPct(hi) + ' แล้วแต่สาขา') + '</span>' + (sk.length ? '<span style="display:block;color:var(--amber-dark)">🚫 งดส่ง: ' + sk.map(function (c) { return h(th[c.sup] || c.sup); }).join(', ') + '</span>' : '') + '</div><div class="go">›</div></button>';
     };
     var up = r.list.filter(function (x) { return x.to >= r.day; }), old = r.list.filter(function (x) { return x.to < r.day; }).reverse();
-    var html = topBar(true, null) + '<h1>📅 วันหยุดและวันงดส่ง</h1><p class="sub">ยอดขายเบเกอรี่ที่เพิ่มหรือลดในวันหยุด แยกสาขา</p>' + up.map(row).join('') +
+    var html = topBar(true, null) + '<h1>📅 วันหยุดและวันงดส่ง</h1><p class="sub">ยอดขายเบเกอรี่ที่เพิ่มหรือลดในวันหยุด ' + (r.branches.length > 1 ? 'แยกสาขา' : h(r.branches[0].name)) + '</p>' + up.map(row).join('') +
       (r.edit ? '<button class="btn ghost" id="hadd">＋ เพิ่มวันหยุด</button>' : '') + (old.length ? '<details style="margin-top:12px"><summary class="note" style="cursor:pointer;padding:10px 0;font-weight:700">ผ่านไปแล้ว ' + old.length + '</summary>' + old.map(row).join('') + '</details>' : '') +
       '<h2>🚫 ผู้ขายงดส่ง</h2><div class="card soft" style="padding:4px 14px">' + (r.closed.length ? r.closed.map(function (c, i) { return '<div class="row"' + (i ? '' : ' style="border-top:0"') + '><div>' + h(th[c.sup] || c.sup) + '<div class="note">' + h(holSpan(c)) + '</div></div>' + (r.edit ? '<button class="linkbtn" data-hre="' + c.id + '" style="min-height:44px">ลบ</button>' : '') + '</div>'; }).join('') : '<div class="note" style="padding:10px 0">ยังไม่มี</div>') + '</div>' +
       (r.edit ? '<div class="card" style="padding:12px 14px"><b>เพิ่มวันงดส่ง</b><select id="hs" aria-label="ผู้ขาย" style="' + HOLIN + ';margin-top:8px"><option value="">เลือกผู้ขาย</option>' + r.sups.map(function (x) { return '<option value="' + h(x.sup) + '">' + h(x.th) + '</option>'; }).join('') + '</select>' + holDates('', '') + '<button class="btn" id="hcl" style="margin:4px 0 0">บันทึกวันงดส่ง</button></div>' : '');
@@ -1890,7 +1890,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     var like = function (k) { return r.list.filter(function (y) { return len(y) === k && !/ปีใหม่/.test(y.name); })[0]; };
     fill(x || like(1));
     var act = x && x.act, past = x && x.to < r.day;
-    view(topBar(true, null) + '<h1>' + (x ? h(x.name) : 'เพิ่มวันหยุด') + '</h1>' + (r.edit ? '<label><span class="note">ชื่อ</span><input id="hn" maxlength="40" style="' + HOLIN + '" value="' + h(x ? x.name : '') + '"></label>' + holDates(x ? x.from : '', x ? x.to : '') : '<p class="sub">' + h(holSpan(x)) + '</p>') +
+    view(topBar(true, null) + '<h1>' + (x ? h(x.name) : 'เพิ่มวันหยุด') + '</h1>' + (r.edit ? '<label><span class="note">ชื่อ</span><input id="hn" maxlength="40" style="' + HOLIN + '" value="' + h(x ? x.name : '') + '"></label>' + holDates(x ? x.from : '', x ? x.to : '') : '<p class="sub">' + h(holSpan(x)) + (r.closed.some(function (c) { return c.from <= x.to && c.to >= x.from; }) ? '<br>🚫 งดส่ง: ' + r.closed.filter(function (c) { return c.from <= x.to && c.to >= x.from; }).map(function (c) { return h((r.sups.filter(function (y) { return y.sup === c.sup; })[0] || {}).th || c.sup) + ' ' + h(holSpan(c)); }).join(', ') : '') + '</p>') +
       '<h2>ยอดขายเบเกอรี่เทียบวันปกติ (%)</h2>' + (act ? '<p class="note" style="margin:0 0 6px">ขายจริง = ' + (past ? 'ทั้งช่วง' : 'ถึงเมื่อวาน') + ' เทียบ 14 วันปกติก่อนหน้า</p>' : '') + (act && r.edit ? '<button class="btn ghost" id="hact" style="font-size:16px">ใช้ตัวเลขขายจริงทุกสาขา</button>' : '') +
       '<div class="card soft" style="padding:4px 14px">' + r.branches.map(function (b, i) { return '<div class="row" style="padding:8px 0' + (i ? '' : ';border-top:0') + '"><div style="flex:1;min-width:0">' + h(b.name) + (act && act[b.id] != null ? '<div class="note">ขายจริง ' + holPct(act[b.id]) + '</div>' : '') + '</div>' + (r.edit ? '<div class="ostp"><button data-hb="' + b.id + '" data-d="-5" aria-label="ลด">−</button><input data-hv="' + b.id + '" aria-label="% ' + h(b.name) + '" style="width:62px" value="' + V[b.id] + '"><button data-hb="' + b.id + '" data-d="5" aria-label="เพิ่ม">+</button></div>' : '<b>' + holPct(V[b.id]) + '</b>') + '</div>'; }).join('') + '</div>' +
       (x && r.edit ? '<p style="text-align:center"><button class="linkbtn" id="hoff" style="min-height:44px">ลบวันหยุดนี้</button></p>' : ''), (r.edit ? '<button class="btn" id="hsv">บันทึก</button>' : '') + '<button class="btn ghost" id="bk">กลับ</button>');
@@ -3135,7 +3135,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = 'sb20270102a';
+  var BUILD = 'sb20270102b';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
