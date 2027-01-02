@@ -309,10 +309,10 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       var lv = commLever(g);
       html += '<div class="gkp">' + g.kpi.map(function (k) {
         var col = k.ok ? 'var(--go)' : 'var(--amber)', none = k.v === null;
-        var val = none ? (k.k === 'cnt' ? 'เริ่มนับแล้ว' : '-') : k.k === 'tgt' ? k.v + '% ของเป้า' : k.k === 'sales' ? (k.v >= 0 ? '+' : '') + k.v + '%' : k.k === 'bpc' ? bpcB(k.v, g.comm && g.comm.x && g.comm.x.bt) : k.k === 'spe' ? 'ขั้น ' + (k.v - 5) + ' จาก 5' : k.v + (k.k === 'cnt' ? ' คะแนน' : '%');
-        var tgt = k.k === 'sales' ? 'เป้า +' + k.t + '%' : k.k === 'bpc' ? 'เป้า ' + (g.comm && g.comm.x && g.comm.x.bt || 76) + ' บาท' : k.k === 'spe' || k.k === 'tgt' ? '' : k.k === 'cnt' ? 'เป้า ' + k.t + (k.w != null ? ' · เสีย ' + k.w + '%' : '') : 'เป้า ' + k.t + '%';
-        return '<div' + (lv ? ' onclick="commLv(this,\'' + k.k + '\')" style="cursor:pointer"' : '') + '><div class="rg" style="background:conic-gradient(' + (none ? '#E5E8EC' : col) + ' ' + k.p + '%,#E5E8EC 0)"><i style="color:' + col + '">' + (k.ok ? '✓' : '') + '</i></div><b>' + KL[k.k] + '</b><small>' + val + (tgt ? '<br>' + tgt : '') + '</small></div>';
-      }).join('') + '</div>' + lv + '<div class="note" style="font-size:12px;margin-bottom:8px">เขียว = ถึงเป้า · เหลือง = อีกนิด' + (lv ? ' · <b>แตะแต่ละวง ดูวิธีคิดคะแนน</b>' : '') + '</div>';
+        var val = none ? (k.k === 'cnt' ? 'เริ่มนับแล้ว' : '-') : k.k === 'tgt' ? (commBaht(g) ? bh(commBaht(g)[0]) : k.v + '% ของเป้า') : k.k === 'sales' ? (k.v >= 0 ? '+' : '') + k.v + '%' : k.k === 'bpc' ? bpcB(k.v, g.comm && g.comm.x && g.comm.x.bt) : k.k === 'spe' ? 'ขั้น ' + (k.v - 5) + ' จาก 5' : k.v + (k.k === 'cnt' ? ' คะแนน' : '%');
+        var tgt = k.k === 'sales' ? 'เป้า +' + k.t + '%' : k.k === 'bpc' ? 'เป้า ' + (g.comm && g.comm.x && g.comm.x.bt || 76) + ' บาท' : k.k === 'tgt' && commBaht(g) ? 'เป้า ' + bh(commBaht(g)[1]) : k.k === 'spe' || k.k === 'tgt' ? '' : k.k === 'cnt' ? 'เป้า ' + k.t + (k.w != null ? ' · เสีย ' + k.w + '%' : '') : 'เป้า ' + k.t + '%';
+        return '<div' + (lv ? ' onclick="commLv(this,\'' + k.k + '\')" style="cursor:pointer"' : '') + '><div class="rg" style="background:conic-gradient(' + (none ? '#E5E8EC' : col) + ' ' + k.p + '%,#E5E8EC 0)"><i style="color:' + col + '">' + (k.ok ? '✓' : '') + '</i></div><b>' + KL[k.k] + '</b><small>' + val + (tgt ? '<br>' + tgt : '') + '</small>' + ringPts(g, k.k) + '</div>';
+      }).join('') + '</div>' + lv + '<div class="note" style="font-size:12px;margin-bottom:8px">เขียว = ถึงเป้า · เหลือง = อีกนิด' + (lv ? ' · <b>แตะแต่ละวง ดูวิธีคิดคะแนน</b><br>สีสาขาดูจาก<b>คะแนนรวม</b> ไม่ใช่จำนวนวงที่ผ่าน ยอดขายมีค่ามากที่สุด' : '') + '</div>';
     }
     if (g.target && parts.mission) html += '<div class="gms"><div class="note" style="font-size:13px;font-weight:700">ภารกิจวันนี้</div><div style="font-size:19px;font-weight:800;margin:2px 0 4px">ขายให้ถึง ' + g.target + ' แก้ว ⚔️</div>' +
       '<div class="gwk">' + g.week.map(function (x) { var wd = days[new Date(x.d + 'T00:00:00Z').getUTCDay()]; return '<div><i class="' + (x.w ? 'w' : 'l') + '">' + (x.w ? '✓' : x.w === false ? '·' : '') + '</i>' + wd + '</div>'; }).join('') + '<div><i class="n">?</i>วันนี้</div></div>' +
@@ -322,8 +322,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       html += '<div class="glg"><div class="note" style="font-size:13px;font-weight:700;margin-bottom:6px">สีสาขาเดือนนี้ <span style="font-weight:400">· เริ่มใหม่ทุกวันที่ 1</span></div>' +
         '<div style="display:flex;align-items:center;gap:14px;background:' + cc[2] + ';border-radius:14px;padding:12px 14px"><div style="width:52px;height:52px;border-radius:50%;background:' + cc[1] + ';flex:none"></div>' +
         '<div><div style="font-size:24px;font-weight:800;color:' + cc[1] + ';line-height:1.2">' + cc[0] + '</div>' + (g.score != null ? '<div style="font-size:14px">คะแนนสาขา <b>' + g.score + '</b></div>' : '') + '</div></div>' +
-        (g.comm.x && g.comm.x.raw != null ? '<div style="font-size:13px;margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px"><span>ก่อนออดิท</span>' + commChip(g.comm.x.base, g.comm.x.raw) + '<span>→ หลังออดิท</span>' + commChip(g.comm.c, g.comm.x.sc) + '</div>' : '') +
-        (g.comm.x && g.comm.x.mult > 1 ? '<div style="font-size:13px;margin-top:6px">⭐ ออดิท 95 ขึ้นไป · ' + (g.comm.x.base < 3 ? 'สีขยับขึ้น 1 ขั้น' : 'สีเขียวอยู่แล้ว') + ' · คะแนน +10%</div>' : g.comm.x && g.comm.x.mult < 1 ? '<div style="font-size:13px;margin-top:6px">ออดิทต่ำกว่า 90 · ' + (g.comm.x.base > 1 ? 'สีขยับลง 1 ขั้น' : 'สีเดิม') + ' · คะแนน −10% · รอบตรวจหน้าเปลี่ยนได้ 💪</div>' : '') +
+        commWhy(g) +
         (commTrial(g) ? '<div style="font-size:13px;margin-top:6px;font-weight:700;color:var(--sky-dark,#1F6FC4)">🧪 เดือนนี้เป็นช่วงทดลอง · เริ่มใช้จริง 1 ม.ค. 2570</div>' : '') +
         (au && au.d && g.d && String(au.d).slice(0, 7) < String(g.d).slice(0, 7) ? '<div style="font-size:13px;margin-top:6px;color:var(--mute)">📋 ใช้ผลออดิทรอบเดือนที่แล้ว (' + dTh(au.d) + ') · จะเปลี่ยนเมื่อมีผลตรวจรอบใหม่</div>' : '') +
         commExplain(g) +
@@ -352,6 +351,45 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     return html;
   }
   var COMM_START = '2027-01-01'; // Tee 12 Dec 20:10: colours count for real from 1 Jan 2027; before that it is a trial
+  /* Tee 2 Jan 2027 "make this so clear in the app": what each ring is worth, the total on the red / yellow / green scale, the audit step, and what lifts the colour */
+  function ringPts(g, k) {
+    var x = g.comm && g.comm.x, i = ['tgt', 'bpc', 'sel', 'bak'].indexOf(k); if (!x || !x.pts) return '';
+    var t = i >= 0 ? pt1(x.pts[i]) + '/' + pt1(x.max[i]) : x.aud == null ? '' : x.mult > 1 ? '▲ ขึ้น 1 สี' : x.mult < 1 ? '▼ ลง 1 สี' : 'สีเท่าเดิม'; if (!t) return '';
+    return '<div style="display:inline-block;margin-top:4px;border-radius:99px;padding:1px 8px;background:#fff;font-size:12px;font-weight:800;white-space:nowrap">' + t + (i >= 0 ? ' คะแนน' : '') + '</div>';
+  }
+  function pt1(v) { return (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, ''); }
+  function commWhy(g) {
+    var x = g.comm && g.comm.x; if (!x || !x.pts) return '';
+    var step = function (n, t) { return '<div style="font-size:14px;font-weight:800;margin-top:12px">' + n + '. ' + t + '</div>'; }, N = ['ยอดขาย', 'ยอดต่อแก้ว', 'Selected', 'เบเกอรี่'];
+    // 1 bars: width = what the ring is worth, so sales is visibly the biggest
+    var rows = N.map(function (n, i) {
+      var m = x.max[i], p = x.pts[i], lost = m - p, w = m / 60 * 100, c = lost < 0.05 ? 'var(--go)' : 'var(--amber)';
+      return '<div style="display:flex;align-items:center;gap:8px;margin-top:5px;font-size:13px"><span style="flex:none;width:66px">' + n + '</span><span style="flex:1"><i style="display:block;height:16px;border-radius:4px;overflow:hidden;width:' + w + '%;background:#DDE1E7"><i style="display:block;height:100%;width:' + Math.min(100, p / m * 100) + '%;background:' + c + '"></i></i></span><b style="flex:none;width:76px;text-align:right">' + pt1(p) + ' / ' + pt1(m) + '</b><span style="flex:none;width:46px;text-align:right;font-weight:800;color:' + (lost >= 0.05 ? '#C5221F' : 'var(--go-dark)') + '">' + (lost >= 0.05 ? '−' + pt1(lost) : lost <= -0.05 ? '+' + pt1(-lost) : '✓') + '</span></div>';
+    }).join('');
+    // 2 scale: three equal zones, marks at 80 and 93
+    var v = x.raw, pos = v < 80 ? Math.max(0, (v - 40) / 40) * 33.3 : v < 93 ? 33.3 + (v - 80) / 13 * 33.3 : 66.6 + Math.min(1, (v - 93) / 10) * 33.4; pos = Math.max(5, Math.min(95, pos));
+    var nx = x.base === 1 ? [80, 2] : x.base === 2 ? [93, 3] : null, zone = function (c, t) { return '<div style="flex:1;background:' + CMC[c][1] + ';opacity:' + (x.base === c ? 1 : .35) + ';color:#fff;font-size:12px;font-weight:800;text-align:center;line-height:22px">' + t + '</div>'; };
+    var scale = '<div style="position:relative;margin-top:6px;padding-top:30px"><div style="position:absolute;top:0;left:' + pos + '%;transform:translateX(-50%);text-align:center;line-height:1"><b style="font-size:17px;color:' + CMC[x.base][1] + '">' + pt1(v) + '</b><div style="font-size:11px;color:' + CMC[x.base][1] + '">▼</div></div><div style="display:flex;border-radius:8px;overflow:hidden">' + zone(1, 'แดง') + zone(2, 'เหลือง') + zone(3, 'เขียว') + '</div><div style="position:relative;height:16px;font-size:12px;color:var(--mute)"><span style="position:absolute;left:33.3%;transform:translateX(-50%)">80</span><span style="position:absolute;left:66.6%;transform:translateX(-50%)">93</span></div></div>' +
+      '<div style="font-size:13px">' + (nx ? 'ขาดอีก <b>' + pt1(Math.ceil((nx[0] - v) * 10 - 1e-9) / 10) + ' คะแนน</b> ถึงสี' + CMC[nx[1]][0] : 'ถึงสีเขียวแล้ว 🎉') + '</div>';
+    // 3 audit
+    var aud = x.aud == null ? 'ยังไม่มีผลออดิท ใช้สีก่อนออดิท' : 'ออดิท <b>' + x.aud + '</b> · ' + (x.mult > 1 ? '95 ขึ้นไป ' + (x.base < 3 ? 'ขึ้น 1 สี' : 'สีเขียวอยู่แล้ว') + ' คะแนน +10%' : x.mult < 1 ? 'ต่ำกว่า 90 ' + (x.base > 1 ? 'ลง 1 สี' : 'สีแดงอยู่แล้ว') + ' คะแนน −10%' : '90 ถึง 94.9 สีเท่าเดิม');
+    var out = '<div style="margin-top:10px;font-size:16px;font-weight:800">ทำไมได้สี' + CMC[g.comm.c][0] + '</div>' + step(1, 'แต่ละวงได้กี่คะแนน') + '<div style="font-size:12px;color:var(--mute)">แท่งยาว = มีค่ามาก · ตัวเลขแดง = คะแนนที่หายไป</div>' + rows +
+      step(2, 'รวม ' + pt1(v) + ' คะแนน = สี' + CMC[x.base][0] + ' (ก่อนออดิท)') + scale + step(3, 'ออดิทขยับสี') + '<div style="font-size:13px;margin-top:2px">' + aud + '</div><div style="display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px">' + commChip(x.base, x.raw) + '<b>→</b>' + commChip(g.comm.c, x.sc) + '</div>';
+    // what lifts the FINAL colour (the audit step is applied to the next colour too)
+    var n = x.need, w = [], mv = x.mult > 1 ? 1 : x.mult < 1 ? -1 : 0;
+    if (g.comm.c < 3 && n) {
+      var li = function (t) { return '<div style="margin-top:3px">👉 ' + t + '</div>'; }, fin = Math.max(1, Math.min(3, x.base + 1 + mv)), ax = '';
+      if (n.gap > 0) { var mb = commBaht(g); if (n.tgt && mb) w.push('ยอดขายเพิ่มอีก <b>' + bh(Math.ceil((n.tgt / 100 * mb[1] - mb[0]) / 10) * 10) + '</b> (เทียบเป้าถึง ' + dTh(g.d) + ')'); else if (n.tgt) w.push('ยอดขายจาก ' + x.v[0] + '% เป็น <b>' + n.tgt + '%</b> ของเป้า'); if (n.sel) w.push('Selected จาก ' + x.v[2] + '% เป็น <b>' + n.sel + '%</b>'); if (n.bak) w.push('เบเกอรี่จาก ' + x.v[3] + '% เป็น <b>' + n.bak + '%</b>'); if (!w.length) w.push('เพิ่มหลายเรื่องรวมกันให้ได้ ' + pt1(n.gap) + ' คะแนน'); }
+      if (n.aud) ax = 'ออดิทรอบใหม่ได้ <b>' + n.aud + ' ขึ้นไป</b>';
+      var hd = fin > g.comm.c || !n.gap ? 'อยากได้สี' + CMC[fin > g.comm.c ? fin : g.comm.c + 1][0] + ' ทำข้อใดข้อหนึ่ง' : 'อยากพ้นสีแดง ต้องทำทั้งสองอย่าง';
+      if (ax && fin > g.comm.c) w.push(ax);
+      if (ax && fin <= g.comm.c) { w = [ax]; hd = 'อยากได้สี' + CMC[g.comm.c + 1][0]; }
+      if (!ax && fin <= g.comm.c) w = [w.join(' หรือ '), 'ออดิทรอบใหม่ได้ <b>90 ขึ้นไป</b> (ตอนนี้ดึงสีลง 1 ขั้น)'];
+      if (w.length === 1) hd = hd.replace(' ทำข้อใดข้อหนึ่ง', '');
+      out += '<div style="margin-top:12px;background:#E6F4EA;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5"><b>' + hd + '</b>' + w.map(li).join('') + '</div>';
+    }
+    return out;
+  }
   /* Tee 12 Dec 21:31: show which number each part of the score comes from, and what is left to the next colour. No baht. */
   function commExplain(g) {
     var x = g.comm && g.comm.x; if (!x) return '';
@@ -366,7 +404,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
       sel: ['ทุกออร์เดอร์กาแฟ ถามว่า "รับเป็น Selected ไหมคะ"', 'เล่าจุดเด่นสั้นๆ หรือให้ลองชิม · วางป้ายให้เห็น'],
       bak: ['ทุกบิล เสนอขนม 1 อย่างคู่เครื่องดื่ม', 'ตู้ขนมเต็ม น่ากิน · ขนมขายดีอย่าให้หมดช่วงเช้า'] };
     var full = x.pct >= x.cap, gT = full ? 0 : Math.max(0, 63 - x.pts[0]);
-    L.push({ k: 'tgt', n: 'ยอดขาย', i: 0, g: gT, goal: full || gT < 0.5 ? 'รักษายอดไว้ให้ถึงภารกิจทุกวัน' + (g.target ? ' (' + g.target + ' แก้ว)' : '') + ' จนจบเดือน' : g.target ? 'ขายให้ถึงภารกิจ <b>' + g.target + ' แก้ว</b> ทุกวัน' + (x.pct < 100 ? ' (ตอนนี้ ' + x.pct + '% ของเป้า)' : '') : 'ขายให้ถึงเป้าเดือนนี้' });
+    L.push({ k: 'tgt', n: 'ยอดขาย', i: 0, g: gT, goal: full || gT < 0.5 ? 'รักษายอดไว้ให้ถึงภารกิจทุกวัน' + (g.target ? ' (' + g.target + ' แก้ว)' : '') + ' จนจบเดือน' : g.target ? 'ขายให้ถึงภารกิจ <b>' + g.target + ' แก้ว</b> ทุกวัน' + (x.pct < 100 ? (commBaht(g) ? ' (ตอนนี้ขาดเป้า ' + bh(commBaht(g)[1] - commBaht(g)[0]) + ')' : ' (ตอนนี้ ' + x.pct + '% ของเป้า)') : '') : 'ขายให้ถึงเป้าเดือนนี้' });
     [['bpc', 'ยอดต่อแก้ว', 1, function (q) { return (Math.round(q * (x.bt || 76)) / 100).toFixed(1) + ' บาท'; }], ['sel', 'Selected', 2, function (q) { return f1(q) + '%'; }], ['bak', 'เบเกอรี่', 3, function (q) { return f1(q) + '%'; }]].forEach(function (r) {
       var v = x.v[r[2]], T = x.tt[r[2]], ok = v != null && v >= T;
       L.push({ k: r[0], n: r[1], i: r[2], g: Math.max(0, x.max[r[2]] - x.pts[r[2]]), goal: v == null ? 'ยังไม่มีข้อมูลเดือนนี้' : ok ? 'ถึงเป้าแล้ว รักษาไว้' : 'จาก ' + r[3](v) + ' ให้ถึง <b>' + r[3](T) + '</b>' + (r[0] === 'sel' && g.y ? ' (เพิ่ม 1% ≈ ' + Math.max(1, Math.round(g.y / 100)) + ' แก้วต่อวัน)' : '') });
@@ -374,33 +412,79 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
     L.sort(function (p, q) { return q.g - p.g; });
     var card = function (head, sub, tips, hi) { return '<div style="background:' + (hi ? '#fff' : 'transparent') + ';border:1px solid var(--line,#E5E8EC);border-radius:12px;padding:8px 10px;margin-top:6px"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + head[0] + '</b><span style="white-space:nowrap;' + (head[2] ? 'color:var(--go-dark,#1E8E3E);font-weight:800' : 'color:var(--mute)') + '">' + head[1] + '</span></div><div style="margin-top:2px">' + sub + '</div>' + (tips && tips.length ? '<ul style="margin:3px 0 0 18px;padding:0;color:var(--mute)">' + tips.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>' : '') + '</div>'; };
     var h2 = '<div style="margin-top:10px;font-size:14px;font-weight:800">ทำยังไงให้คะแนนขึ้น</div>' +
-      '<div style="font-size:12px;color:var(--mute)">ก่อนออดิท ' + f1(x.raw) + (x.raw < 93 ? ' · อีก <b>' + f1(93 - x.raw) + '</b> ถึงเขียว' : ' · เขียวแล้ว') + ' · เรียงจากเรื่องที่เพิ่มได้มากสุด</div><div style="font-size:13px;line-height:1.5">' +
+      '<div style="font-size:12px;color:var(--mute)">เรียงจากเรื่องที่เพิ่มได้มากสุด</div><div style="font-size:13px;line-height:1.5">' +
       L.map(function (l) { var on = l.g >= 0.5; return card([l.n, on ? 'เพิ่มได้ +' + f1(l.g) : 'เต็มแล้ว ✓', on], l.goal, on ? TIP[l.k] : [], on); }).join('');
     var a = x.aud, fx = g.audit && g.audit.fix;
     h2 += card(['ออดิท' + (a != null ? ' ' + a : ''), a == null ? '' : a >= 95 ? 'ขึ้น 1 สีแล้ว ✓' : a >= 90 ? 'ถึง 95 = ขึ้น 1 สี' : 'ต่ำกว่า 90 = ลง 1 สี', a != null && a < 95],
       a == null ? 'ยังไม่มีผลออดิท' : a >= 95 ? 'รักษา 95 ขึ้นไปในรอบหน้า' : a >= 90 ? 'อีก ' + f1(95 - a) + ' ถึง 95 สีขึ้น 1 ขั้น และคะแนน +10%' : 'รอบหน้าให้ถึง 90 ไม่โดนลดสี · ถึง 95 ขึ้น 1 สี',
       a != null && a >= 95 ? [] : (fx ? ['แก้จุดที่โดนหักรอบก่อน: ' + h(fx)] : []).concat(['เช็คความสะอาด วันหมดอายุ ป้ายราคา การแต่งกาย ทุกเช้า']), a != null && a < 95) + '</div>' +
       '<div style="font-size:12px;color:var(--mute);margin-top:6px">แตะแต่ละวงด้านบน ดูว่าทำไมได้คะแนนเท่านี้</div>';
-    var n = x.need;
-    if (n) {
-      var w = [];
-      if (n.tgt) w.push('ยอดขายถึง ' + n.tgt + '% ของเป้า'); if (n.sel) w.push('Selected ถึง ' + n.sel + '%'); if (n.bak) w.push('เบเกอรี่ถึง ' + n.bak + '%');
-      if (n.aud) w.push('ออดิทรอบใหม่ได้ ' + n.aud + ' ขึ้นไป');
-      h2 += '<div style="font-size:13px;margin-top:8px;background:var(--amber-soft,#FFF4D6);border-radius:10px;padding:8px 10px;line-height:1.55"><b>' + (n.gap > 0 ? 'อีก ' + f1(n.gap) + ' คะแนน (รวม 4 เรื่อง) สีขยับขึ้น 1 ขั้น' : 'สีขยับขึ้น 1 ขั้นได้ ถ้า') + '</b>' + (w.length ? '<br>' + (w.length > 1 ? 'อย่างใดอย่างหนึ่ง: ' : '') + w.join(' · ') : '') + '</div>';
-    }
     return h2;
   }
   /* Tee 12 Dec 21:45: tap a ring to see, step by step, how that part of the score is worked out (no baht) */
   function bpcB(v, bt) { return v == null ? '-' : (Math.round(v * (bt || 76)) / 100).toFixed(1) + ' บาท'; }
+  /* Tee 2 Jan 2027: each day's sales against that day's target, as bars to tap. Staff see % and cups; managers also see baht (dyb) */
+  var CMG = null;
+  function commDays(g) {
+    var D = g.comm && g.comm.dy, B = g.comm && g.comm.dyb, x = g.comm.x; if (!D || !D.length) return '';
+    var top = Math.max(120, Math.min(160, Math.max.apply(null, D.map(function (r) { return r[1] || 0; })))), H = 112, px = function (p) { return Math.round(Math.min(p, top) / top * H); };
+    if (B && B.length === D.length) return commDaysB(g);
+    var cols = D.map(function (r, i) {
+      var p = r[1], ok = p >= 100;
+      return '<div data-i="' + i + '" onclick="commDay(this)" style="flex:0 0 38px;text-align:center;cursor:pointer;border-radius:8px;padding:2px 0"><div style="height:' + (H + 6) + 'px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center"><i style="display:block;width:30px;height:' + (p == null ? 18 : Math.max(18, px(p))) + 'px;border-radius:5px 5px 0 0;font-style:normal;font-size:12px;font-weight:800;line-height:18px;padding-top:' + (p >= 88 && p < 112 ? 16 : 0) + 'px;box-sizing:border-box;color:' + (ok ? '#fff' : '#3A2A00') + ';background:' + (p == null ? '#E5E8EC' : ok ? 'var(--go)' : 'var(--amber)') + '">' + (p == null ? '-' : Math.round(p)) + '</i></div><span style="font-size:12px;color:var(--mute)">' + (+r[0].slice(8)) + '</span></div>';
+    }).join('');
+    return '<div class="cdy" style="margin:8px 0 10px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>แต่ละวันขายได้กี่ % ของเป้า</b><span style="font-size:12px;color:var(--mute)">แตะแท่งดูรายวัน</span></div>' +
+      '<div class="cds" style="overflow-x:auto;-webkit-overflow-scrolling:touch"><div style="position:relative;display:flex;width:max-content;min-width:100%"><div style="position:absolute;left:0;right:0;bottom:' + (px(100) + 21) + 'px;border-top:2px dashed #6B7280;pointer-events:none"></div>' + cols + '</div></div>' +
+      '<div style="font-size:12px;color:var(--mute)"><span style="letter-spacing:-1px">- - -</span> เส้นประ = เป้า 100% · <span style="color:var(--go)">■</span> ถึงเป้า · <span style="color:var(--amber)">■</span> ยังไม่ถึง</div>' +
+      '<div class="cdd" style="background:#fff;border-radius:10px;padding:8px 10px;margin-top:6px">' + commDayBox(g, -1) + '</div></div>';
+  }
+  /* same chart in baht: bar = sales, dark line on each bar = that day's own target */
+  function commDaysB(g) {
+    var D = g.comm.dy, B = g.comm.dyb, H = 120, top = Math.max.apply(null, B.map(function (r) { return Math.max(r[0] || 0, r[1] || 0); })) || 1;
+    var cols = D.map(function (r, i) {
+      var a = B[i][0], t = B[i][1], ok = a != null && a >= t, hh = a == null ? 3 : Math.max(3, Math.round(a / top * H));
+      return '<div data-i="' + i + '" onclick="commDay(this)" style="flex:0 0 46px;text-align:center;cursor:pointer;border-radius:8px;padding:2px 0"><div style="font-size:12px;font-weight:800;line-height:16px;color:' + (a == null ? 'var(--mute)' : ok ? 'var(--go-dark)' : '#8A5A00') + '">' + (a == null ? '-' : (a / 1000).toFixed(1) + 'k') + '</div><div style="position:relative;height:' + (H + 4) + 'px"><i style="position:absolute;left:8px;right:8px;bottom:0;height:' + hh + 'px;border-radius:5px 5px 0 0;background:' + (a == null ? '#C9CED6' : ok ? 'var(--go)' : 'var(--amber)') + '"></i><i style="position:absolute;left:3px;right:3px;bottom:' + (Math.round(t / top * H) - 1) + 'px;height:3px;border-radius:2px;background:#1F2A37"></i></div><span style="font-size:12px;color:var(--mute)">' + (+r[0].slice(8)) + '</span></div>';
+    }).join('');
+    return '<div class="cdy" style="margin:8px 0 10px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>ยอดขายแต่ละวัน (บาท) เทียบเป้า</b><span style="font-size:12px;color:var(--mute)">แตะแท่งดูรายวัน</span></div>' +
+      '<div class="cds" style="overflow-x:auto;-webkit-overflow-scrolling:touch"><div style="display:flex;width:max-content;min-width:100%">' + cols + '</div></div>' +
+      '<div style="font-size:12px;color:var(--mute)"><b style="color:#1F2A37">━</b> เป้าของวันนั้น · <span style="color:var(--go)">■</span> ถึงเป้า · <span style="color:var(--amber)">■</span> ยังไม่ถึง · k = พันบาท</div>' +
+      '<div class="cdd" style="background:#fff;border-radius:10px;padding:8px 10px;margin-top:6px">' + commDayBox(g, -1) + '</div></div>';
+  }
+  /* month so far in baht (managers and owner only): [sales, target]; null for staff */
+  function commBaht(g) {
+    var D = g.comm && g.comm.dy, B = g.comm && g.comm.dyb, s = 0, t = 0; if (!D || !B) return null;
+    B.forEach(function (r) { if (r[0] != null) { s += r[0]; t += r[1]; } });
+    return t ? [s, t] : null;
+  }
+  function bh(v) { return Math.round(v).toLocaleString('en-US') + ' บาท'; }
+  function commDayBox(g, i) {
+    var D = g.comm.dy, B = g.comm.dyb, x = g.comm.x, gr = x.tg && x.tg.g || 0, lyOn = x.tg && x.tg.m === 'A', s = [0, 0, 0], c = 0, lc = 0, hl = lyOn;
+    var nf = function (v) { return Math.round(v).toLocaleString('en-US'); }, p = i < 0 ? x.v[0] : D[i][1], rows;
+    D.forEach(function (r, j) { if ((i >= 0 && j !== i) || (r[1] == null && i < 0)) return; c += r[2] || 0; if (r[3] == null) hl = false; lc += r[3] || 0; if (B && B[j]) { s[0] += B[j][0] || 0; s[1] += B[j][1]; s[2] += B[j][2] || 0; } });
+    var hd = i < 0 ? 'รวมทั้งเดือน ถึง ' + dTh(D[D.length - 1][0]) : dTh(D[i][0]);
+    if (p == null) return '<b>' + hd + '</b><div style="color:var(--mute)">ยังไม่มียอดขายของวันนี้ในระบบ</div>';
+    var lp = 100 / (1 + gr / 100), mx = Math.max(p, 100, lyOn ? lp : 0);
+    var bar = function (n, v, col, t) { return '<div style="display:flex;align-items:center;gap:8px;margin-top:5px"><span style="flex:none;width:84px;font-size:12px">' + n + '</span><span style="flex:1"><i style="display:block;height:14px;border-radius:4px;width:' + Math.max(2, v / mx * 100) + '%;background:' + col + '"></i></span><b style="flex:none;min-width:' + (B ? 78 : 48) + 'px;text-align:right;font-size:12px">' + t + '</b></div>'; };
+    rows = (lyOn ? bar('ปีที่แล้ว', lp, '#B6BEC9', B ? nf(s[2]) + ' บาท' : lp.toFixed(1) + '%') : '') + bar(lyOn ? 'เป้า (+' + gr + '%)' : 'เป้า (เฉลี่ย)', 100, '#6B7280', B ? nf(s[1]) + ' บาท' : '100%') + bar('ขายได้จริง', p, p >= 100 ? 'var(--go)' : 'var(--amber)', B ? nf(s[0]) + ' บาท' : p.toFixed(1) + '%');
+    return '<div style="display:flex;justify-content:space-between"><b>' + hd + '</b><b style="color:' + (p >= 100 ? 'var(--go)' : '#A16207') + '">' + (B ? (s[0] >= s[1] ? 'เกินเป้า ' : 'ขาดเป้า ') + bh(Math.abs(s[0] - s[1])) : p.toFixed(1) + '% ของเป้า') + '</b></div>' + rows + '<div style="font-size:12px;color:var(--mute);margin-top:5px">ขายได้ ' + nf(c) + ' แก้ว' + (hl && lc ? ' · ปีที่แล้ว ' + nf(lc) + ' แก้ว' : '') + '</div>';
+  }
+  window.commDay = function (el) {
+    var w = el; while (w && w.className !== 'cdy') w = w.parentNode; if (!w || !w._g) return;
+    var on = el.style.background === '' || el.style.background === 'none';
+    [].forEach.call(el.parentNode.children, function (c) { if (c.hasAttribute('data-i')) c.style.background = ''; });
+    if (on) el.style.background = '#DCE9FB';
+    w.querySelector('.cdd').innerHTML = commDayBox(w._g, on ? +el.getAttribute('data-i') : -1);
+  };
   function commLever(g) {
     var x = g.comm && g.comm.x; if (!x || !x.v) return '';
+    CMG = g;
     var f1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1); }, CN = { 3: 'เขียว', 2: 'เหลือง', 1: 'แดง' };
     var st = function (n, t) { return '<div style="display:flex;gap:8px;margin-top:6px"><b style="flex:none;width:20px;height:20px;border-radius:50%;background:var(--sky,#2E90FA);color:#fff;font-size:12px;text-align:center;line-height:20px">' + n + '</b><div style="flex:1">' + t + '</div></div>'; };
     var eq = function (t) { return '<div style="background:#fff;border-radius:8px;padding:6px 8px;margin-top:4px;font-weight:700">' + t + '</div>'; };
     var tg = x.tg ? (x.tg.m === 'A' ? 'ยอดขายปีที่แล้ว วันที่เดียวกัน' : x.tg.m === 'B' ? 'ยอดขายเฉลี่ย 28 วันก่อนต้นเดือน' : 'ยอดขายเฉลี่ยต่อวันของสาขา ตั้งแต่ 1 เม.ย.') + (x.tg.g ? ' บวก ' + x.tg.g + '%' : '') + (x.tg.g ? ' (' + (x.tg.g >= 15 ? 'สาขาต่ำกว่า 225 แก้วต่อวัน' : x.tg.g >= 7 ? 'สาขา 225 ถึง 400 แก้วต่อวัน' : 'สาขาเกิน 400 แก้วต่อวัน') + ')' : '') : '';
     var sum = '<div style="border-top:1px dashed #C9CED6;margin-top:10px;padding-top:8px"><b>รวมเป็นคะแนนสาขา</b>' + eq(f1(x.pts[0]) + ' + ' + f1(x.pts[1]) + ' + ' + f1(x.pts[2]) + ' + ' + f1(x.pts[3]) + ' = ' + f1(x.pts[0] + x.pts[1] + x.pts[2] + x.pts[3])) + '<div style="margin-top:6px">ก่อนออดิท ' + commChip(x.base, x.raw) + ' <span style="color:var(--mute);font-size:12px">93 ขึ้นไป เขียว · 80 ถึง 92 เหลือง · ต่ำกว่า 80 แดง</span></div>' + eq('ออดิท ' + (x.aud == null ? '-' : x.aud) + ' · ' + (x.mult > 1 ? (x.base < 3 ? 'ขึ้น 1 สี' : 'เขียวอยู่แล้ว') : x.mult < 1 ? (x.base > 1 ? 'ลง 1 สี' : 'สีเดิม') : 'สีเดิม') + ' · ' + f1(x.raw) + ' × ' + x.mult.toFixed(2) + ' = ' + f1(x.sc)) + '<div style="margin-top:6px">หลังออดิท ' + commChip(g.comm.c, x.sc) + '</div></div>';
     var P = {}, p = x.v[0], d;
-    P.tgt = st(1, 'เป้าของสาขา = ' + tg) + st(2, 'ขายได้ <b>' + p + '%</b> ของเป้า' + (x.car ? ' (รวมยอดยกมาจากเดือนก่อน +' + x.car + '%)' : '')) +
+    P.tgt = commDays(g) + st(1, 'เป้าของสาขา = ' + tg) + st(2, (commBaht(g) ? 'ขายได้ <b>' + bh(commBaht(g)[0]) + '</b> จากเป้า ' + bh(commBaht(g)[1]) + ' = ' : 'ขายได้ ') + '<b>' + p + '%</b> ของเป้า' + (x.car ? ' (รวมยอดยกมาจากเดือนก่อน +' + x.car + '%)' : '')) +
       st(3, p >= x.cap ? 'เกิน ' + x.cap + '% นับที่ ' + x.cap + '%' + eq('60 × ' + x.cap + '% = ' + f1(x.pts[0]) + ' คะแนน') : p >= 100 ? 'ถึงเป้าแล้ว ได้ 60 และเพิ่มตามที่เกิน' + eq('60 × ' + p + '% = ' + f1(x.pts[0]) + ' คะแนน') : 'ยังขาดเป้า ' + f1(100 - p) + '% · หัก ' + x.under + ' คะแนนต่อ 1%' + eq('60 − (' + x.under + ' × ' + f1(100 - p) + ') = ' + f1(x.pts[0]) + ' คะแนน')) + '<div style="color:var(--mute);font-size:12px;margin-top:4px">เต็ม 60 · สูงสุด 63 เมื่อขายได้ ' + x.cap + '% ของเป้า</div>';
     [['bpc', 1, 'ยอดต่อแก้ว', '% ของเป้า'], ['sel', 2, 'Selected', '% ของแก้วทั้งหมด'], ['bak', 3, 'เบเกอรี่', '% ของยอดขาย']].forEach(function (r) {
       var i = r[1], v = x.v[i], F = x.fl[i], T = x.tt[i], m = x.max[i];
@@ -421,7 +505,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
   window.commLv = function (el, k) {
     var box = el.parentNode.nextElementSibling; if (!box || box.className !== 'lvp') return;
     [].forEach.call(el.parentNode.children, function (c) { c.style.outline = ''; });
-    [].forEach.call(box.children, function (c) { var on = c.getAttribute('data-lv') === k && c.style.display === 'none'; c.style.display = on ? 'block' : 'none'; if (on) { el.style.outline = '2px solid var(--sky,#2E90FA)'; el.style.borderRadius = '14px'; } });
+    [].forEach.call(box.children, function (c) { var on = c.getAttribute('data-lv') === k && c.style.display === 'none'; c.style.display = on ? 'block' : 'none'; if (on) { el.style.outline = '2px solid var(--sky,#2E90FA)'; el.style.borderRadius = '14px'; var q = c.querySelector('.cdy'), z = c.querySelector('.cds'); if (q) { q._g = CMG; z.scrollLeft = z.scrollWidth; } } });
   };
   function commChip(c, sc) { var k = CMC[c] || CMC[2]; return '<span style="display:inline-block;background:' + k[2] + ';color:' + k[1] + ';border-radius:999px;padding:1px 10px;font-weight:800;white-space:nowrap">● ' + k[0] + (sc != null ? ' ' + (Math.round(sc * 10) / 10).toFixed(1) : '') + '</span>'; }
   function commTrial(g) { return g && g.d && String(g.d) < COMM_START; }
@@ -3133,7 +3217,7 @@ details.tl>div{padding:0 0 10px}details.tl .card{margin:0}
      version.json is tiny; when its build differs from BUILD, fetch the page fresh and reload.
      On first load we reload at once; when the page comes back from the background we wait until
      the next Home screen, so a count or a photo in progress is never interrupted (counts are saved in the phone anyway). */
-  var BUILD = 'sb20270102d';
+  var BUILD = 'sb20270102e';
   function reloadNow() {
     fetch(location.pathname, { cache: 'reload' }).then(function () { location.reload(); }, function () { location.reload(); });
   }
